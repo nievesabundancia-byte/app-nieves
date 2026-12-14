@@ -1,0 +1,20 @@
+[
+  {
+    "id": "prueba-alba",
+    "titulo": "El alba",
+    "ilustracion": "assets/cartas/alba.webp",
+    "mensaje": "Deja que el día empiece poco a poco. Hoy basta con dar ese primer paso que llevas tiempo imaginando."
+  },
+  {
+    "id": "prueba-marea",
+    "titulo": "La marea",
+    "ilustracion": "assets/cartas/marea.webp",
+    "mensaje": "También hay sabiduría en la pausa. Date un momento para escuchar qué necesitas antes de volver a la orilla."
+  },
+  {
+    "id": "prueba-semilla",
+    "titulo": "La semilla",
+    "ilustracion": "assets/cartas/semilla.webp",
+    "mensaje": "Piensa en algo pequeño que te gustaría cuidar. El tiempo que le dediques hoy ya forma parte de su crecimiento."
+  }
+]
