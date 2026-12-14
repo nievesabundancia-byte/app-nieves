@@ -1,7 +1,9 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const version = prefijo + '2';
+const version = prefijo + '3';
+// Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
+const portada = './';
 const catalogo = './modulos/cartas/catalogo.json';
-const base = ['./index.html', './estilo.css', './modulos/cartas/vista.js', './modulos/cartas/diario.js',
+const base = [portada, './estilo.css', './modulos/cartas/vista.js', './modulos/cartas/diario.js',
   './manifest.webmanifest', './assets/icono-180.png', './assets/icono-192.png', './assets/icono-512.png',
   './assets/cartas/reverso.webp', './assets/outfit/latin.woff2', catalogo];
 
@@ -24,7 +26,9 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
     const cache = await caches.open(version);
-    const recurso = event.request.mode === 'navigate' ? './index.html' : event.request;
-    return (await cache.match(recurso)) || fetch(event.request);
+    const navegacion = event.request.mode === 'navigate';
+    const respuesta = await cache.match(navegacion ? portada : event.request);
+    if (!respuesta || (navegacion && respuesta.redirected)) return fetch(event.request);
+    return respuesta;
   })());
 });
