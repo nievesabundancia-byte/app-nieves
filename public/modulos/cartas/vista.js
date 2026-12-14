@@ -10,11 +10,27 @@ const escuchar = porId('escuchar');
 const pregunta = porId('pregunta');
 const preguntaOriginal = pregunta.textContent;
 const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
-const canal = 'BroadcastChannel' in window ? new BroadcastChannel('bendiciones') : null;
+const prueba = new URLSearchParams(location.search).get('prueba') === '1';
+const canal = !prueba && 'BroadcastChannel' in window ? new BroadcastChannel('bendiciones') : null;
 let catalogo, dia, temporizador, revision = 0, ocupada = false;
 
+if (prueba) {
+  porId('titulo-guia').textContent = 'Modo de prueba';
+  porId('regla').textContent = 'Puedes elegir tantas veces como quieras. Tu carta del día se guarda por separado.';
+  porId('otra').addEventListener('click', evento => {
+    detenerLectura();
+    cancelarAnimaciones();
+    mostrarLectura(false);
+    mazo.classList.remove('pausado');
+    estado.textContent = 'Modo de prueba · Toca otra carta.';
+    if (evento.detail === 0) mazo.firstElementChild.focus({ preventScroll: true });
+  });
+}
+
 function mostrarLectura(visible) {
-  pregunta.textContent = visible ? 'Tu carta de hoy' : preguntaOriginal;
+  const titulo = prueba ? 'Tu carta' : 'Tu carta de hoy';
+  pregunta.textContent = visible ? titulo : preguntaOriginal;
+  porId('otra').hidden = !prueba || !visible;
   porId('invitacion').hidden = visible;
   porId('fecha').hidden = !visible;
   mazo.hidden = visible;
@@ -41,14 +57,14 @@ function repartir() {
     boton.addEventListener('click', () => elegir(boton, carta));
     mazo.append(boton);
   }
-  estado.textContent = 'Toca la carta que te llame.';
+  estado.textContent = prueba ? 'Modo de prueba · Toca una carta.' : 'Toca la carta que te llame.';
 }
 
 barajar.addEventListener('click', () => {
   if (ocupada || mazo.hidden) return;
   if (dia !== fechaLocal()) return sincronizar();
   repartir();
-  estado.textContent = 'Mazo mezclado. Elige una carta.';
+  estado.textContent = prueba ? 'Modo de prueba · Mazo mezclado.' : 'Mazo mezclado. Elige una carta.';
   if (!pocoMovimiento.matches) {
     for (const boton of mazo.children) {
       boton.animate([{ transform: 'none' }, { transform: getComputedStyle(boton).transform }],
@@ -98,7 +114,7 @@ function avisar(texto) {
 
 porId('ayuda').addEventListener('click', () => porId('guia').showModal());
 porId('compartir').addEventListener('click', async () => {
-  const url = new URL('./', location.href).href;
+  const url = new URL(prueba ? './?prueba=1' : './', location.href).href;
   try {
     if (navigator.share) {
       await navigator.share({ title: document.title, url });
@@ -125,7 +141,7 @@ function revelar(carta, origen) {
   porId('titulo').textContent = carta.titulo;
   porId('mensaje').textContent = carta.mensaje;
   porId('ilustracion').src = carta.ilustracion;
-  estado.textContent = 'Mañana podrás elegir otra carta.';
+  estado.textContent = prueba ? 'Modo de prueba' : 'Mañana podrás elegir otra carta.';
   if (!origen) return;
   elegida.focus({ preventScroll: true });
   if (pocoMovimiento.matches) {
@@ -144,6 +160,7 @@ function revelar(carta, origen) {
 }
 
 function fallo() {
+  porId('otra').hidden = true;
   mazo.hidden = true;
   barajar.hidden = true;
   escuchar.hidden = true;
@@ -164,7 +181,7 @@ async function elegir(boton, carta) {
   const matriz = new DOMMatrixReadOnly(getComputedStyle(boton).transform);
   origen.angulo = Math.atan2(matriz.b, matriz.a) * 180 / Math.PI;
   try {
-    const guardada = await cartaDiaria(dia, carta);
+    const guardada = prueba ? carta : await cartaDiaria(dia, carta);
     if (turno !== revision) return;
     if (dia !== fechaLocal()) return sincronizar();
     revelar(guardada, guardada.id === carta.id ? origen : null);
@@ -202,6 +219,10 @@ async function sincronizar() {
       const respuesta = await fetch('./modulos/cartas/catalogo.json');
       if (!respuesta.ok) throw new Error('Catálogo no disponible');
       catalogo = await respuesta.json();
+    }
+    if (prueba) {
+      if (turno === revision && (cambio || !mazo.childElementCount)) repartir();
+      return;
     }
     const guardada = await cartaDiaria(hoy);
     if (turno !== revision) return;

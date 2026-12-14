@@ -43,6 +43,7 @@
         </div>
       </article>
       <p id="estado" role="status">Preparando el mazo…</p>
+      <button id="otra" class="accion" hidden>Elegir otra carta</button>
       <button id="barajar" class="accion" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/></svg>
         Barajar cartas
@@ -57,7 +58,7 @@
   <dialog id="guia" aria-labelledby="titulo-guia">
     <h2 id="titulo-guia">Tu carta del día</h2>
     <p>Respira y toca la carta que te llame. Puedes barajar antes de elegir.</p>
-    <p>Tu carta queda guardada en este navegador. Vuelve cuando quieras a leerla. A medianoche podrás elegir otra.</p>
+    <p id="regla">Tu carta queda guardada en este navegador. Vuelve cuando quieras a leerla. A medianoche podrás elegir otra.</p>
     <form method="dialog"><button class="accion">Entendido</button></form>
   </dialog>
   <dialog id="enlace" aria-labelledby="titulo-enlace">

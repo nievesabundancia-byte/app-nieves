@@ -115,6 +115,7 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
 }
 .accion svg { width: 19px; height: 19px; }
 .accion:hover { background: #105753; }
+#otra:not([hidden]) ~ #escuchar { background: transparent; color: var(--verde); margin-top: 5px; }
 .accion:active { background: #113f3d; }
 #elegida {
   width: min(85vw, 42svh, 358px);

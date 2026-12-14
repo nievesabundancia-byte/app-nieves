@@ -36,6 +36,8 @@ Ejemplo de una entrada:
 
 ## Comprobar la experiencia
 
+Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve al mismo reparto. **Barajar cartas** cambia el orden. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
+
 - En una sesión nueva, toca uno de los reversos. Comprueba el título y el mensaje al girar. Repite en sesiones independientes para probar las tres posiciones.
 - Recarga y vuelve a abrir la app. Debes recuperar la carta del día. Prueba tres pulsaciones seguidas y abre una segunda pestaña para comprobar que ambas muestran la primera elección.
 - Con la zona Europe/Madrid, simula las 23:59 y cruza las 00:00 con la app abierta. Debes poder elegir de nuevo. Repite dejando la página en segundo plano y volviendo al día siguiente.
