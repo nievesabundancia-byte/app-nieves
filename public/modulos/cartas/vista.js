@@ -3,6 +3,7 @@ import { cartaDiaria, fechaLocal, hastaMedianoche } from './diario.js';
 const porId = id => document.getElementById(id);
 const mazo = porId('mazo');
 const elegida = porId('elegida');
+const giro = elegida.querySelector('.giro');
 const estado = porId('estado');
 const reintentar = porId('reintentar');
 const barajar = porId('barajar');
@@ -53,6 +54,9 @@ function repartir() {
     boton.className = 'carta';
     boton.type = 'button';
     boton.dataset.carta = carta.id;
+    // Adelanta la descarga de los tres posibles frentes antes del primer giro.
+    const imagen = new Image();
+    imagen.src = carta.ilustracion;
     boton.setAttribute('aria-label', 'Elegir carta ' + (i + 1));
     boton.addEventListener('click', () => elegir(boton, carta));
     mazo.append(boton);
@@ -136,11 +140,24 @@ function cancelarAnimaciones() {
   for (const animacion of elegida.getAnimations({ subtree: true })) animacion.cancel();
 }
 
-function revelar(carta, origen) {
+// Mantén la elección diaria de quienes probaron el catálogo anterior.
+const equivalencias = new Map([
+  ['prueba-alba', 'geo-01'],
+  ['prueba-marea', 'geo-02'],
+  ['prueba-semilla', 'geo-03']
+]);
+
+function revelar(guardada, origen) {
+  const nuevaId = equivalencias.get(guardada.id);
+  const carta = nuevaId ? catalogo.find(c => c.id === nuevaId) : guardada;
   mostrarLectura(true);
   porId('titulo').textContent = carta.titulo;
   porId('mensaje').textContent = carta.mensaje;
-  porId('ilustracion').src = carta.ilustracion;
+  const imagen = porId('ilustracion');
+  imagen.width = carta.ancho;
+  imagen.height = carta.alto;
+  giro.style.setProperty('--proporcion', carta.ancho / carta.alto);
+  imagen.src = carta.ilustracion;
   estado.textContent = prueba ? 'Modo de prueba' : 'Mañana podrás elegir otra carta.';
   if (!origen) return;
   elegida.focus({ preventScroll: true });
@@ -148,15 +165,18 @@ function revelar(carta, origen) {
     elegida.animate([{ opacity: .6 }, { opacity: 1 }], 150);
     return;
   }
-  const destino = elegida.getBoundingClientRect();
+  const destino = giro.getBoundingClientRect();
   const dx = origen.x + origen.width / 2 - destino.x - destino.width / 2;
   const dy = origen.y + origen.height / 2 - destino.y - destino.height / 2;
   const inicio = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + origen.angulo + 'deg) scale(' +
     origen.ancho / destino.width + ',' + origen.alto / destino.height + ')';
-  elegida.animate([{ transform: inicio }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
-  elegida.querySelector('.giro').animate([
-    { transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0)' }
-  ], { delay: 330, duration: 510, easing: 'ease-in-out', fill: 'backwards' });
+  giro.animate([
+    { transform: inicio + ' rotateY(-180deg)', easing: 'ease-out' },
+    { transform: 'rotateY(-180deg)', offset: .4, easing: 'ease-in-out' },
+    { transform: 'rotateY(0)' }
+  ], { duration: 840 });
+  porId('mensaje').animate([{ opacity: 0 }, { opacity: 1 }],
+    { delay: 650, duration: 260, fill: 'backwards' });
 }
 
 function fallo() {

@@ -1,20 +1,514 @@
 [
   {
-    "id": "prueba-alba",
-    "titulo": "El alba",
-    "ilustracion": "assets/cartas/alba.webp",
-    "mensaje": "Deja que el día empiece poco a poco. Hoy basta con dar ese primer paso que llevas tiempo imaginando."
+    "id": "geo-01",
+    "titulo": "Iniciación",
+    "ilustracion": "assets/cartas/01.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Hoy me abro a la posibilidad de que mi vida sea mucho más extraordinaria de lo que jamás imaginé."
   },
   {
-    "id": "prueba-marea",
-    "titulo": "La marea",
-    "ilustracion": "assets/cartas/marea.webp",
-    "mensaje": "También hay sabiduría en la pausa. Date un momento para escuchar qué necesitas antes de volver a la orilla."
+    "id": "geo-02",
+    "titulo": "Presencia",
+    "ilustracion": "assets/cartas/02.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Toda mi capacidad de crear se encuentra en este instante."
   },
   {
-    "id": "prueba-semilla",
-    "titulo": "La semilla",
-    "ilustracion": "assets/cartas/semilla.webp",
-    "mensaje": "Piensa en algo pequeño que te gustaría cuidar. El tiempo que le dediques hoy ya forma parte de su crecimiento."
+    "id": "geo-03",
+    "titulo": "Gratitud",
+    "ilustracion": "assets/cartas/03.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Cuanto más valor doy a lo que tengo, más abundante me siento."
+  },
+  {
+    "id": "geo-04",
+    "titulo": "Abundancia",
+    "ilustracion": "assets/cartas/04.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "La abundancia es mi estado natural. Hoy me permito experimentarla en todas las áreas de mi vida."
+  },
+  {
+    "id": "geo-05",
+    "titulo": "Coherencia",
+    "ilustracion": "assets/cartas/05.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Cuando mi mente y mi corazón están en armonía, mi poder creador se multiplica."
+  },
+  {
+    "id": "geo-06",
+    "titulo": "Intuición",
+    "ilustracion": "assets/cartas/06.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Hay una sabiduría en mí que conoce el camino antes de que pueda verlo."
+  },
+  {
+    "id": "geo-07",
+    "titulo": "Guías",
+    "ilustracion": "assets/cartas/07.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Hay un amor invisible que me acompaña a cada paso de mi camino."
+  },
+  {
+    "id": "geo-08",
+    "titulo": "Supraconsciencia",
+    "ilustracion": "assets/cartas/08.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Soy parte de la misma inteligencia que da vida a todo lo que existe."
+  },
+  {
+    "id": "geo-09",
+    "titulo": "Propósito",
+    "ilustracion": "assets/cartas/09.webp",
+    "ancho": 1000,
+    "alto": 1413,
+    "mensaje": "Hay algo que solo yo puedo aportar al mundo de la manera en que yo lo hago."
+  },
+  {
+    "id": "geo-10",
+    "titulo": "Visión",
+    "ilustracion": "assets/cartas/10.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Me permito tener una visión de mi vida mucho más grande que mis circunstancias actuales."
+  },
+  {
+    "id": "geo-11",
+    "titulo": "Fe",
+    "ilustracion": "assets/cartas/11.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Mi fe es más grande que cualquier circunstancia que pueda hacerme dudar."
+  },
+  {
+    "id": "geo-12",
+    "titulo": "Magnetismo",
+    "ilustracion": "assets/cartas/12.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Cuanto más disfruto de ser quien soy, más magnética me vuelvo."
+  },
+  {
+    "id": "geo-13",
+    "titulo": "Claridad",
+    "ilustracion": "assets/cartas/13.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Cuanto más honesta soy conmigo misma, más claro tengo lo que deseo."
+  },
+  {
+    "id": "geo-14",
+    "titulo": "Sentimiento",
+    "ilustracion": "assets/cartas/14.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Mi imaginación crea la imagen y mi sentimiento le da vida."
+  },
+  {
+    "id": "geo-15",
+    "titulo": "Merecimiento",
+    "ilustracion": "assets/cartas/15.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "¿Y si ya fuera suficiente para recibir todo aquello que llevo tanto tiempo deseando?"
+  },
+  {
+    "id": "geo-16",
+    "titulo": "Riqueza",
+    "ilustracion": "assets/cartas/16.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Amo lo que el dinero me permite hacer por mí y por las personas que amo."
+  },
+  {
+    "id": "geo-17",
+    "titulo": "Mentalidad",
+    "ilustracion": "assets/cartas/17.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Lo que hoy considero imposible puede ser simplemente algo que todavía no he aprendido a pensar como posible."
+  },
+  {
+    "id": "geo-18",
+    "titulo": "Éxito",
+    "ilustracion": "assets/cartas/18.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Me siento segura siendo vista, reconocida y admirada por lo que hago."
+  },
+  {
+    "id": "geo-19",
+    "titulo": "Intención",
+    "ilustracion": "assets/cartas/19.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hoy decido qué quiero crear antes de permitir que el mundo me diga cómo debo sentirme."
+  },
+  {
+    "id": "geo-20",
+    "titulo": "Creatividad",
+    "ilustracion": "assets/cartas/20.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Hay ideas maravillosas esperando encontrar en mí el valor de darles vida."
+  },
+  {
+    "id": "geo-21",
+    "titulo": "Placer",
+    "ilustracion": "assets/cartas/21.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Me permito disfrutar de la vida que tengo mientras creo la vida que deseo."
+  },
+  {
+    "id": "geo-22",
+    "titulo": "Disciplina",
+    "ilustracion": "assets/cartas/22.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Cada vez que cumplo una promesa que me hago, recupero un poco más de confianza en mí."
+  },
+  {
+    "id": "geo-23",
+    "titulo": "Contribución",
+    "ilustracion": "assets/cartas/23.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Hay personas cuya vida puede cambiar gracias a algo que para mí resulta natural hacer."
+  },
+  {
+    "id": "geo-24",
+    "titulo": "Foco",
+    "ilustracion": "assets/cartas/24.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Mi atención es demasiado valiosa para entregársela a aquello que no deseo multiplicar."
+  },
+  {
+    "id": "geo-25",
+    "titulo": "Amor",
+    "ilustracion": "assets/cartas/25.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Antes de que alguien me amara y después de que alguien dejara de hacerlo, yo ya era amor."
+  },
+  {
+    "id": "geo-26",
+    "titulo": "Compasión",
+    "ilustracion": "assets/cartas/26.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hoy me hablo con la misma ternura con la que consolaría a una niña que está aprendiendo a vivir."
+  },
+  {
+    "id": "geo-27",
+    "titulo": "Autoconocimiento",
+    "ilustracion": "assets/cartas/27.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Cada reacción que me sorprende de mí misma es una invitación a conocerme más profundamente."
+  },
+  {
+    "id": "geo-28",
+    "titulo": "Entusiasmo",
+    "ilustracion": "assets/cartas/28.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Hay algo sagrado en aquello que hace que me brillen los ojos."
+  },
+  {
+    "id": "geo-29",
+    "titulo": "Autenticidad",
+    "ilustracion": "assets/cartas/29.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hay una belleza en mí que solo aparece cuando dejo de intentar ser como alguien más."
+  },
+  {
+    "id": "geo-30",
+    "titulo": "Pasión",
+    "ilustracion": "assets/cartas/30.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Me doy permiso para desear intensamente y disfrutar plenamente."
+  },
+  {
+    "id": "geo-31",
+    "titulo": "Alegría",
+    "ilustracion": "assets/cartas/31.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hoy tengo un motivo extraordinario para celebrar. Estoy viva."
+  },
+  {
+    "id": "geo-32",
+    "titulo": "Belleza",
+    "ilustracion": "assets/cartas/32.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "La misma inteligencia que diseñó las estrellas se tomó el tiempo de crearme a mí."
+  },
+  {
+    "id": "geo-33",
+    "titulo": "Ama tu cuerpo",
+    "ilustracion": "assets/cartas/33.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Mi cuerpo merece ser amado hoy, exactamente como es."
+  },
+  {
+    "id": "geo-34",
+    "titulo": "Pareja",
+    "ilustracion": "assets/cartas/34.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Me abro a vivir un amor en el que pueda sentirme profundamente deseada y completamente en paz."
+  },
+  {
+    "id": "geo-35",
+    "titulo": "Limpia las malas energías",
+    "ilustracion": "assets/cartas/35.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Suelto con amor todo aquello que he recogido en mi camino y que no me corresponde llevar."
+  },
+  {
+    "id": "geo-36",
+    "titulo": "Elimina negatividad",
+    "ilustracion": "assets/cartas/36.webp",
+    "ancho": 1000,
+    "alto": 1306,
+    "mensaje": "El hecho de que mi mente imagine el peor escenario posible no significa que tenga que vivir en él."
+  },
+  {
+    "id": "geo-37",
+    "titulo": "Vitalidad",
+    "ilustracion": "assets/cartas/37.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hay una fuerza extraordinaria dentro de mí que lleva sosteniendo mi vida desde mi primer latido."
+  },
+  {
+    "id": "geo-38",
+    "titulo": "Perdón",
+    "ilustracion": "assets/cartas/38.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hoy me doy permiso para estar en paz, incluso si nunca recibo las disculpas que merezco."
+  },
+  {
+    "id": "geo-39",
+    "titulo": "Centro",
+    "ilustracion": "assets/cartas/39.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hay un lugar dentro de mí al que siempre puedo volver."
+  },
+  {
+    "id": "geo-40",
+    "titulo": "Rendición",
+    "ilustracion": "assets/cartas/40.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Dios, te entrego aquello que tanto me está costando sostener."
+  },
+  {
+    "id": "geo-41",
+    "titulo": "Plenitud",
+    "ilustracion": "assets/cartas/41.webp",
+    "ancho": 1000,
+    "alto": 1390,
+    "mensaje": "Hay momentos en los que la vida es tan hermosa que hasta olvido pedirle algo más."
+  },
+  {
+    "id": "geo-42",
+    "titulo": "Manifestación",
+    "ilustracion": "assets/cartas/42.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Todo lo que hoy puedo tocar fue alguna vez una posibilidad invisible."
+  },
+  {
+    "id": "geo-43",
+    "titulo": "3D — Realidad",
+    "ilustracion": "assets/cartas/43.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Lo que mis ojos ven hoy es solo una de las muchas posibilidades que puedo experimentar."
+  },
+  {
+    "id": "geo-44",
+    "titulo": "Sanación",
+    "ilustracion": "assets/cartas/44.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hay partes de mí que llevan años esperando que vuelva a buscarlas con amor."
+  },
+  {
+    "id": "geo-45",
+    "titulo": "Trasciende el dolor",
+    "ilustracion": "assets/cartas/45.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Lo que me sucedió forma parte de mi historia. Todavía me quedan muchos capítulos por escribir."
+  },
+  {
+    "id": "geo-46",
+    "titulo": "Salud",
+    "ilustracion": "assets/cartas/46.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Habito mi cuerpo con la gratitud de quien habita un lugar sagrado."
+  },
+  {
+    "id": "geo-47",
+    "titulo": "Prosperidad",
+    "ilustracion": "assets/cartas/47.webp",
+    "ancho": 1000,
+    "alto": 1250,
+    "mensaje": "Todo lo que cultivo con amor tiene el potencial de multiplicarse."
+  },
+  {
+    "id": "geo-48",
+    "titulo": "Feminidad",
+    "ilustracion": "assets/cartas/48.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hay un poder extraordinario en mi capacidad de ablandarme y permitir que la vida me sostenga."
+  },
+  {
+    "id": "geo-49",
+    "titulo": "Masculinidad",
+    "ilustracion": "assets/cartas/49.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Tengo el coraje de caminar en la dirección que mi alma me señala."
+  },
+  {
+    "id": "geo-50",
+    "titulo": "Relaciones de la más alta vibración",
+    "ilustracion": "assets/cartas/50.webp",
+    "ancho": 1000,
+    "alto": 1094,
+    "mensaje": "Qué hermoso es coincidir con personas con las que puedo ser plenamente yo."
+  },
+  {
+    "id": "geo-51",
+    "titulo": "Sexualidad",
+    "ilustracion": "assets/cartas/51.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Mi placer es una expresión sagrada de la vida que habita en mí."
+  },
+  {
+    "id": "geo-52",
+    "titulo": "4D — Subconsciente",
+    "ilustracion": "assets/cartas/52.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Mi imaginación es el lugar donde puedo experimentar hoy la vida que deseo vivir mañana."
+  },
+  {
+    "id": "geo-53",
+    "titulo": "Fuerza",
+    "ilustracion": "assets/cartas/53.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hay una fuerza en mí que todavía no he terminado de descubrir."
+  },
+  {
+    "id": "geo-54",
+    "titulo": "Poder personal",
+    "ilustracion": "assets/cartas/54.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Recupero mi poder cada vez que dejo de pedir permiso para ser quien soy."
+  },
+  {
+    "id": "geo-55",
+    "titulo": "Atrae suerte",
+    "ilustracion": "assets/cartas/55.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "¡Qué suerte tengo de ser yo y de estar viviendo esta vida!"
+  },
+  {
+    "id": "geo-56",
+    "titulo": "Regalo",
+    "ilustracion": "assets/cartas/56.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hoy dejo espacio en mi vida para algo maravilloso que todavía no se me ha ocurrido pedir."
+  },
+  {
+    "id": "geo-57",
+    "titulo": "Imán del dinero",
+    "ilustracion": "assets/cartas/57.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Me encanta tener dinero y disfrutar de todo lo que puedo hacer con él."
+  },
+  {
+    "id": "geo-58",
+    "titulo": "Comunicación",
+    "ilustracion": "assets/cartas/58.webp",
+    "ancho": 1000,
+    "alto": 1302,
+    "mensaje": "Mi voz merece ser escuchada, incluso cuando tiembla."
+  },
+  {
+    "id": "geo-59",
+    "titulo": "Avance",
+    "ilustracion": "assets/cartas/59.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Hoy puedo hacer algo que ayer solo estaba pensando hacer."
+  },
+  {
+    "id": "geo-60",
+    "titulo": "Libertad",
+    "ilustracion": "assets/cartas/60.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Soy libre de construir una vida que quizás nadie a mi alrededor comprenda."
+  },
+  {
+    "id": "geo-61",
+    "titulo": "Pureza",
+    "ilustracion": "assets/cartas/61.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Hay un lugar en mí que nada de lo que he vivido ha podido ensuciar."
+  },
+  {
+    "id": "geo-62",
+    "titulo": "Silencio",
+    "ilustracion": "assets/cartas/62.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "En el silencio puedo escuchar lo que el ruido de mis pensamientos me impide reconocer."
+  },
+  {
+    "id": "geo-63",
+    "titulo": "Paz",
+    "ilustracion": "assets/cartas/63.webp",
+    "ancho": 1000,
+    "alto": 1500,
+    "mensaje": "Mi paz es demasiado valiosa para entregársela a cualquier pensamiento."
+  },
+  {
+    "id": "geo-64",
+    "titulo": "Campo cuántico",
+    "ilustracion": "assets/cartas/64.webp",
+    "ancho": 1000,
+    "alto": 1333,
+    "mensaje": "Existe una posibilidad para mí mucho más extraordinaria de lo que mi mente alcanza a imaginar."
   }
 ]

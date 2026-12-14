@@ -1,5 +1,5 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const version = prefijo + '4';
+const version = prefijo + '5';
 // Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
 const portada = './';
 const catalogo = './modulos/cartas/catalogo.json';
@@ -11,7 +11,10 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   await cache.addAll(base.map(url => new Request(new URL(url, self.location), { cache: 'reload' })));
   const cartas = await (await cache.match(catalogo)).json();
-  await cache.addAll(cartas.map(carta => new Request(new URL(carta.ilustracion, self.location), { cache: 'reload' })));
+  for (let i = 0; i < cartas.length; i += 6) {
+    const lote = cartas.slice(i, i + 6);
+    await cache.addAll(lote.map(carta => new Request(new URL(carta.ilustracion, self.location), { cache: 'reload' })));
+  }
   await self.skipWaiting();
 })()));
 

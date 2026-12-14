@@ -12,31 +12,35 @@ La vista de lectura muestra la fecha local, la ilustración, el título y el men
 
 La vista calcula el intervalo hasta la siguiente medianoche con el calendario local, incluidos los cambios de hora. También comprueba la fecha al recobrar el foco, al volver a primer plano, al restaurar la página y antes de aceptar un toque. Si el navegador impide guardar la elección, aparece la opción de reintentar. Borrar los datos del sitio borra las elecciones.
 
+## Las 64 cartas de Nieves
+
+Cada anverso es una copia WebP de la ilustración original a 1000 píxeles de ancho. Las 64 copias ocupan unos 6 MB en total. El título está impreso en cada ilustración y también se incluye en el HTML para los lectores de pantalla y la voz. El mensaje aparece debajo al terminar el giro. La prueba utiliza el primer mensaje de cada geometría. Para «Regalo» se eligió la versión 1. El reverso común de loto turquesa y dorado sigue siendo provisional.
+
+La vista traduce las elecciones del prototipo al recuperar la carta del día. «El alba» corresponde a «Iniciación», «La marea» a «Presencia» y «La semilla» a «Gratitud». Así se conserva la fecha sin permitir una segunda elección ni borrar datos del navegador.
+
 ## Añadir o sustituir cartas
 
-1. Guarda la ilustración en `public/assets/cartas/`. Para las imágenes de muestra usamos WebP horizontal de 640 × 370. La vista mantiene la proporción de las imágenes.
-2. Añade una entrada a `public/modulos/cartas/catalogo.json`. Usa un identificador estable y único. La ruta de la ilustración se escribe desde `public/`.
-3. Puedes añadir el campo opcional `referenciaLibro` para el número del libro. La interfaz solo muestra la ilustración, el título y el mensaje. El catálogo completo admitirá las 42 entradas.
-4. Si cambias el reverso, sustituye `public/assets/cartas/reverso.webp`. Si actualizas recursos ya publicados, incrementa el sufijo de `version` en `public/sw.js` para que se instale una nueva caché. Al activarse la nueva versión se recargan las pestañas de la versión anterior y se recupera la elección de IndexedDB. El servicio obtiene la lista de ilustraciones directamente del catálogo. Conserva los archivos de ilustraciones ya asignadas mientras haya usuarias que puedan consultarlas ese día.
+1. Guarda la ilustración vertical con el título incorporado en `public/assets/cartas/`. Conserva los originales fuera de la carpeta pública.
+2. Añade una entrada a `public/modulos/cartas/catalogo.json`. Usa un identificador estable y único, una ruta desde `public/` y las dimensiones reales en píxeles. La vista reserva ese espacio durante el giro para evitar saltos y recortes.
+3. Escribe el título en texto para la lectura accesible y el mensaje completo sin numeración. Los números de referencia son internos y nunca se imprimen sobre la carta.
+4. Si cambias el reverso, sustituye `public/assets/cartas/reverso.webp`. Al publicar cambios, incrementa el sufijo de `version` en `public/sw.js`. El servicio descarga el catálogo y las ilustraciones por lotes para usarlos sin conexión. Conserva los archivos de las cartas que se hayan podido elegir ese día.
 
-Ejemplo de una entrada:
+Ejemplo de una entrada del catálogo
 
 ```json
 {
-  "id": "prueba-alba",
-  "titulo": "El alba",
-  "ilustracion": "assets/cartas/alba.webp",
-  "mensaje": "Deja que el día empiece poco a poco. Hoy basta con dar ese primer paso que llevas tiempo imaginando."
+  "id": "geo-01",
+  "titulo": "Iniciación",
+  "ilustracion": "assets/cartas/01.webp",
+  "ancho": 1000,
+  "alto": 1302,
+  "mensaje": "Hoy me abro a la posibilidad de que mi vida sea mucho más extraordinaria de lo que jamás imaginé."
 }
 ```
 
-## Material provisional
-
-«El alba», «La marea» y «La semilla» son cartas de prueba. Sus títulos, paisajes y mensajes se crearon para validar la experiencia. También es provisional el reverso de loto en turquesa y dorado. Para el mazo definitivo faltan las 42 ilustraciones con sus títulos y mensajes aprobados, y el reverso común.
-
 ## Comprobar la experiencia
 
-Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve al mismo reparto. **Barajar cartas** cambia el orden. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
+Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve al mismo reparto. **Barajar cartas** vuelve a repartir tres cartas del catálogo completo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
 
 - En una sesión nueva, toca uno de los reversos. Comprueba el título y el mensaje al girar. Repite en sesiones independientes para probar las tres posiciones.
 - Recarga y vuelve a abrir la app. Debes recuperar la carta del día. Prueba tres pulsaciones seguidas y abre una segunda pestaña para comprobar que ambas muestran la primera elección.
