@@ -1,15 +1,16 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const version = prefijo + '1';
+const version = prefijo + '2';
 const catalogo = './modulos/cartas/catalogo.json';
 const base = ['./index.html', './estilo.css', './modulos/cartas/vista.js', './modulos/cartas/diario.js',
   './manifest.webmanifest', './assets/icono-180.png', './assets/icono-192.png', './assets/icono-512.png',
-  './assets/cartas/reverso.webp', catalogo];
+  './assets/cartas/reverso.webp', './assets/outfit/latin.woff2', catalogo];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   await cache.addAll(base.map(url => new Request(new URL(url, self.location), { cache: 'reload' })));
   const cartas = await (await cache.match(catalogo)).json();
   await cache.addAll(cartas.map(carta => new Request(new URL(carta.ilustracion, self.location), { cache: 'reload' })));
+  await self.skipWaiting();
 })()));
 
 self.addEventListener('activate', event => event.waitUntil((async () => {

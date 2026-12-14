@@ -5,8 +5,23 @@ const mazo = porId('mazo');
 const elegida = porId('elegida');
 const estado = porId('estado');
 const reintentar = porId('reintentar');
+const barajar = porId('barajar');
+const escuchar = porId('escuchar');
+const pregunta = porId('pregunta');
+const preguntaOriginal = pregunta.textContent;
+const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const canal = 'BroadcastChannel' in window ? new BroadcastChannel('bendiciones') : null;
 let catalogo, dia, temporizador, revision = 0, ocupada = false;
+
+function mostrarLectura(visible) {
+  pregunta.textContent = visible ? 'Tu carta de hoy' : preguntaOriginal;
+  porId('invitacion').hidden = visible;
+  porId('fecha').hidden = !visible;
+  mazo.hidden = visible;
+  barajar.hidden = visible || catalogo.length < 2;
+  elegida.hidden = !visible;
+  escuchar.hidden = !visible || !('speechSynthesis' in window);
+}
 
 function repartir() {
   const baraja = [...catalogo];
@@ -14,8 +29,7 @@ function repartir() {
     const j = Math.floor(Math.random() * (i + 1));
     [baraja[i], baraja[j]] = [baraja[j], baraja[i]];
   }
-  elegida.hidden = true;
-  mazo.hidden = false;
+  mostrarLectura(false);
   mazo.classList.remove('pausado');
   mazo.replaceChildren();
   for (const [i, carta] of baraja.slice(0, 3).entries()) {
@@ -30,16 +44,91 @@ function repartir() {
   estado.textContent = 'Toca la carta que te llame.';
 }
 
+barajar.addEventListener('click', () => {
+  if (ocupada || mazo.hidden) return;
+  if (dia !== fechaLocal()) return sincronizar();
+  repartir();
+  estado.textContent = 'Mazo mezclado. Elige una carta.';
+  if (!pocoMovimiento.matches) {
+    for (const boton of mazo.children) {
+      boton.animate([{ transform: 'none' }, { transform: getComputedStyle(boton).transform }],
+        { duration: 450, easing: 'ease-out' });
+    }
+  }
+});
+
+let lectura;
+function finLectura() {
+  lectura = null;
+  escuchar.querySelector('span').textContent = 'Escuchar mensaje';
+  porId('simbolo').setAttribute('d', 'M6 4v16l14-8z');
+}
+
+function detenerLectura() {
+  if (!lectura) return;
+  finLectura();
+  speechSynthesis.cancel();
+}
+
+escuchar.addEventListener('click', () => {
+  if (lectura) return detenerLectura();
+  const voz = new SpeechSynthesisUtterance(porId('titulo').textContent + '. ' + porId('mensaje').textContent);
+  voz.lang = 'es-ES';
+  voz.rate = .94;
+  lectura = voz;
+  voz.onend = () => {
+    if (lectura === voz) finLectura();
+  };
+  voz.onerror = () => {
+    if (lectura !== voz) return;
+    finLectura();
+    avisar('No se pudo reproducir el mensaje.');
+  };
+  escuchar.querySelector('span').textContent = 'Detener lectura';
+  porId('simbolo').setAttribute('d', 'M5 5h14v14H5z');
+  speechSynthesis.speak(voz);
+});
+
+let aviso;
+function avisar(texto) {
+  porId('aviso').textContent = texto;
+  clearTimeout(aviso);
+  aviso = setTimeout(() => { porId('aviso').textContent = ''; }, 3200);
+}
+
+porId('ayuda').addEventListener('click', () => porId('guia').showModal());
+porId('compartir').addEventListener('click', async () => {
+  const url = new URL('./', location.href).href;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: document.title, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    avisar('Enlace de la app copiado');
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    const dialogo = porId('enlace');
+    const campo = dialogo.querySelector('input');
+    campo.value = url;
+    dialogo.showModal();
+    campo.select();
+  }
+});
+
+function cancelarAnimaciones() {
+  for (const animacion of elegida.getAnimations({ subtree: true })) animacion.cancel();
+}
+
 function revelar(carta, origen) {
-  mazo.hidden = true;
-  elegida.hidden = false;
+  mostrarLectura(true);
   porId('titulo').textContent = carta.titulo;
   porId('mensaje').textContent = carta.mensaje;
   porId('ilustracion').src = carta.ilustracion;
-  estado.textContent = 'Tu bendición de hoy. Mañana te espera otra carta.';
+  estado.textContent = 'Mañana podrás elegir otra carta.';
   if (!origen) return;
   elegida.focus({ preventScroll: true });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (pocoMovimiento.matches) {
     elegida.animate([{ opacity: .6 }, { opacity: 1 }], 150);
     return;
   }
@@ -56,6 +145,8 @@ function revelar(carta, origen) {
 
 function fallo() {
   mazo.hidden = true;
+  barajar.hidden = true;
+  escuchar.hidden = true;
   elegida.hidden = true;
   estado.textContent = 'No se pudo abrir o guardar tu carta en este dispositivo.';
   reintentar.hidden = false;
@@ -70,7 +161,8 @@ async function elegir(boton, carta) {
   const origen = boton.getBoundingClientRect().toJSON();
   origen.ancho = boton.offsetWidth;
   origen.alto = boton.offsetHeight;
-  origen.angulo = parseFloat(getComputedStyle(boton).getPropertyValue('--angulo'));
+  const matriz = new DOMMatrixReadOnly(getComputedStyle(boton).transform);
+  origen.angulo = Math.atan2(matriz.b, matriz.a) * 180 / Math.PI;
   try {
     const guardada = await cartaDiaria(dia, carta);
     if (turno !== revision) return;
@@ -93,13 +185,17 @@ async function sincronizar() {
   const cambio = hoy !== dia;
   dia = hoy;
   if (cambio) {
+    detenerLectura();
+    cancelarAnimaciones();
+    barajar.hidden = true;
+    escuchar.hidden = true;
     ocupada = false;
     mazo.hidden = true;
     elegida.hidden = true;
   }
   const fecha = porId('fecha');
   fecha.dateTime = dia;
-  fecha.textContent = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date());
+  fecha.textContent = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' }).format(new Date());
   reintentar.hidden = true;
   try {
     if (!catalogo) {
@@ -126,5 +222,8 @@ document.addEventListener('visibilitychange', () => {
 if (canal) canal.onmessage = sincronizar;
 sincronizar();
 if (window.isSecureContext && 'serviceWorker' in navigator) {
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  }
   navigator.serviceWorker.register('./sw.js').catch(console.error);
 }

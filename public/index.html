@@ -3,45 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#faf6ee">
+  <meta name="theme-color" content="#fffcf9">
   <meta name="description" content="Elige tu Carta de Bendiciones del día con Nieves García Porcel.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icono-180.png">
   <link rel="icon" href="./assets/icono-192.png">
+  <link rel="preload" href="./assets/outfit/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/cartas/reverso.webp" as="image">
   <link rel="stylesheet" href="./estilo.css">
   <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
 </head>
 <body>
   <header>
-    <div class="marca"><span class="sello" aria-hidden="true">✷</span><span>Manifiesta <i>con Nieves</i></span></div>
-    <time id="fecha"></time>
+    <button class="icono" id="ayuda" aria-label="Cómo elegir tu carta" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3.5v.1"/></svg>
+    </button>
+    <div class="marca">Manifiesta <i>con Nieves</i></div>
+    <button class="icono" id="compartir" aria-label="Compartir la app">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></svg>
+    </button>
   </header>
   <main>
     <div class="intro">
-      <p class="etiqueta"><span aria-hidden="true"></span> Cartas de Bendiciones</p>
-      <h1>¿Necesitas <em>una señal?</em></h1>
-      <p class="bajada">Saca una carta y descubre la señal que el universo tiene hoy para ti.</p>
+      <p class="etiqueta">Cartas de Bendiciones</p>
+      <h1 id="pregunta">¿Necesitas una señal?</h1>
+      <p class="bajada" id="invitacion">Saca una carta y descubre la señal que el universo tiene hoy para ti.</p>
+      <time id="fecha" hidden></time>
     </div>
     <section aria-label="Carta del día" class="experiencia">
-      <div class="escena" id="escena">
-        <div class="ornamento" aria-hidden="true"><span>✦</span></div>
-        <div id="mazo" aria-label="Elige una carta"></div>
-        <article id="elegida" tabindex="-1" hidden>
-          <div class="giro">
-            <div class="dorso" aria-hidden="true"></div>
-            <div class="frente">
-              <img id="ilustracion" alt="">
-              <h2 id="titulo"></h2>
-              <p id="mensaje"></p>
-            </div>
+      <div id="mazo" role="group" aria-label="Elige una carta" hidden></div>
+      <article id="elegida" tabindex="-1" aria-labelledby="titulo" hidden>
+        <div class="giro">
+          <div class="dorso" aria-hidden="true"></div>
+          <div class="frente">
+            <img id="ilustracion" alt="">
+            <h2 id="titulo"></h2>
+            <p id="mensaje"></p>
           </div>
-        </article>
-      </div>
+        </div>
+      </article>
       <p id="estado" role="status">Preparando el mazo…</p>
-      <button id="reintentar" type="button" hidden>Volver a intentar</button>
+      <button id="barajar" class="accion" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/></svg>
+        Barajar cartas
+      </button>
+      <button id="escuchar" class="accion" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M6 4v16l14-8z"/></svg>
+        <span>Escuchar mensaje</span>
+      </button>
+      <button id="reintentar" class="accion" hidden>Volver a intentar</button>
     </section>
   </main>
-  <footer><span aria-hidden="true">✧</span> Una carta al día</footer>
+  <dialog id="guia" aria-labelledby="titulo-guia">
+    <h2 id="titulo-guia">Tu carta del día</h2>
+    <p>Respira y toca la carta que te llame. Puedes barajar antes de elegir.</p>
+    <p>Tu carta queda guardada en este navegador. Vuelve cuando quieras a leerla. A medianoche podrás elegir otra.</p>
+    <form method="dialog"><button class="accion">Entendido</button></form>
+  </dialog>
+  <dialog id="enlace" aria-labelledby="titulo-enlace">
+    <h2 id="titulo-enlace">Compartir la app</h2>
+    <input type="text" aria-label="Enlace a la app" readonly>
+    <form method="dialog"><button class="accion">Cerrar</button></form>
+  </dialog>
+  <p id="aviso" role="status"></p>
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
 </body>

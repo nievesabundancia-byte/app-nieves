@@ -2,7 +2,9 @@
 
 ## Experiencia
 
-La pantalla reparte hasta tres cartas de un catálogo barajado. Cada botón queda asociado a su carta antes de que la usuaria lo toque. Los reversos recorren 32 píxeles hacia arriba durante 4,8 segundos. El movimiento se detiene al elegir o al dar foco con el teclado. La animación parte de la posición del reverso elegido y gira en el centro. Con movimiento reducido, el mazo permanece quieto y la carta aparece mediante un fundido breve.
+La pantalla reparte hasta tres cartas de un catálogo barajado. Cada botón queda asociado a su carta antes de que la usuaria lo toque. El mazo se abre en abanico. Las cartas se elevan 15 píxeles en cuatro segundos y vuelven suavemente a su posición inicial. Se puede barajar antes de elegir. El movimiento se detiene al elegir o al dar foco con el teclado. La animación parte de la posición del reverso elegido y gira en el centro. Con movimiento reducido, el mazo permanece quieto y la carta aparece mediante un fundido breve.
+
+La vista de lectura muestra la fecha local, la ilustración, el título y el mensaje. El botón de escucha usa la síntesis de voz en español del dispositivo cuando está disponible. El botón de compartir envía la dirección de la app o permite copiarla. La elección es privada.
 
 ## Elección diaria
 
@@ -15,7 +17,7 @@ La vista calcula el intervalo hasta la siguiente medianoche con el calendario lo
 1. Guarda la ilustración en `public/assets/cartas/`. Para las imágenes de muestra usamos WebP horizontal de 640 × 370. La vista mantiene la proporción de las imágenes.
 2. Añade una entrada a `public/modulos/cartas/catalogo.json`. Usa un identificador estable y único. La ruta de la ilustración se escribe desde `public/`.
 3. Puedes añadir el campo opcional `referenciaLibro` para el número del libro. La interfaz solo muestra la ilustración, el título y el mensaje. El catálogo completo admitirá las 42 entradas.
-4. Si cambias el reverso, sustituye `public/assets/cartas/reverso.webp`. Si actualizas recursos ya publicados, incrementa el sufijo de `version` en `public/sw.js` para que se instale una nueva caché. El servicio obtiene la lista de ilustraciones directamente del catálogo. Conserva los archivos de ilustraciones ya asignadas mientras haya usuarias que puedan consultarlas ese día.
+4. Si cambias el reverso, sustituye `public/assets/cartas/reverso.webp`. Si actualizas recursos ya publicados, incrementa el sufijo de `version` en `public/sw.js` para que se instale una nueva caché. Al activarse la nueva versión se recargan las pestañas de la versión anterior y se recupera la elección de IndexedDB. El servicio obtiene la lista de ilustraciones directamente del catálogo. Conserva los archivos de ilustraciones ya asignadas mientras haya usuarias que puedan consultarlas ese día.
 
 Ejemplo de una entrada:
 
@@ -30,7 +32,7 @@ Ejemplo de una entrada:
 
 ## Material provisional
 
-«El alba», «La marea» y «La semilla» son cartas de prueba. Sus títulos, paisajes y mensajes se crearon para validar la experiencia. También es provisional el reverso azul con el sol grabado. Para el mazo definitivo faltan las 42 ilustraciones con sus títulos y mensajes aprobados, y el reverso común.
+«El alba», «La marea» y «La semilla» son cartas de prueba. Sus títulos, paisajes y mensajes se crearon para validar la experiencia. También es provisional el reverso de loto en turquesa y dorado. Para el mazo definitivo faltan las 42 ilustraciones con sus títulos y mensajes aprobados, y el reverso común.
 
 ## Comprobar la experiencia
 
