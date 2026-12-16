@@ -2,6 +2,7 @@
 export function crearCarrusel(mazo, elegir, pocoMovimiento) {
   let cartas = [], posicion = 0, destino = 0, gesto, fotograma, central;
   let descartarClic = false;
+  const compacto = matchMedia('(max-width: 767px), (pointer: coarse)');
   const lugares = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
   const botones = lugares.map(() => {
     const boton = document.createElement('button');
@@ -9,11 +10,6 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     boton.className = 'carta';
     boton.tabIndex = -1;
     boton.setAttribute('aria-hidden', 'true');
-    boton.addEventListener('click', evento => {
-      if ((evento.detail && descartarClic) || bloqueado() || gesto || fotograma) return;
-      if (boton === central) elegir(boton, cartas[circular(posicion)]);
-      else pasar(Number(boton.dataset.lugar));
-    });
     mazo.append(boton);
     return boton;
   });
@@ -34,6 +30,7 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
 
   function colocar(valor) {
     posicion = valor;
+    const movil = compacto.matches;
     const indice = Math.round(valor);
     for (const lugar of lugares) {
       const boton = botonEn(indice + lugar);
@@ -51,10 +48,13 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
       // El avance horizontal sigue al dedo. La subida se suaviza en la cima y en la base.
       const t = Math.max(0, 1 - distancia);
       const altura = .72 * t * t * (3 - 2 * t);
-      const x = 3.57 * Math.sin(radianes);
+      const x = (movil ? 4.65 : 3.57) * Math.sin(radianes);
       const y = 3.76 - 3.57 * Math.cos(radianes) - altura;
       boton.style.transform = `translate(${100 * x}%, calc(var(--ancho) * ${y})) rotate(${angulo}deg)`;
-      boton.style.opacity = Math.max(0, Math.min(1, 3.4 - distancia));
+      // En el móvil solo quedan el centro y las dos vecinas. La siguiente entra al deslizar.
+      const opacidad = Math.max(0, Math.min(1, (movil ? 2 : 3.4) - distancia));
+      boton.style.opacity = opacidad;
+      boton.style.pointerEvents = opacidad > 0 ? 'auto' : 'none';
     }
   }
 
@@ -119,7 +119,27 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     deslizar(base + paso);
   }
 
+  compacto.addEventListener('change', () => {
+    if (cartas.length) colocar(posicion);
+  });
+
+  mazo.addEventListener('click', evento => {
+    if ((evento.detail && descartarClic) || bloqueado() || gesto || fotograma) return;
+    const boton = evento.target.closest('.carta');
+    if (!boton || boton.style.pointerEvents === 'none') return;
+    if (boton === central) elegir(boton, cartas[circular(posicion)]);
+    else {
+      const lugar = Number(boton.dataset.lugar);
+      pasar(compacto.matches ? Math.sign(lugar) : lugar);
+    }
+  });
+
   mazo.addEventListener('pointerdown', evento => {
+    if (gesto && evento.pointerId !== gesto.id) {
+      gesto.multiple = true;
+      descartarClic = true;
+      return;
+    }
     if (bloqueado() || !evento.isPrimary || evento.button !== 0 || gesto) return;
     // Al interrumpir la inercia se toma exactamente la posición que se ve en pantalla.
     descartarClic = Boolean(fotograma);
@@ -127,7 +147,8 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     fotograma = null;
     gesto = {
       id: evento.pointerId, x: evento.clientX, y: evento.clientY, inicio: posicion,
-      ancho: central.offsetWidth * .62, objetivo: posicion, horizontal: false,
+      ancho: compacto.matches ? Math.max(108, central.offsetWidth * .81) : central.offsetWidth * .62,
+      objetivo: posicion, horizontal: false, multiple: false,
       muestras: [{ x: evento.clientX, tiempo: evento.timeStamp }]
     };
     evento.target.setPointerCapture(evento.pointerId);
@@ -148,7 +169,7 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
   }
 
   function arrastrar(evento) {
-    if (evento.pointerId !== gesto?.id) return;
+    if (evento.pointerId !== gesto?.id || gesto.multiple) return;
     const dx = gesto.x - evento.clientX;
     const dy = gesto.y - evento.clientY;
     if (!gesto.horizontal) {
@@ -172,15 +193,20 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
   mazo.addEventListener('pointerup', evento => {
     if (evento.pointerId !== gesto?.id) return;
     arrastrar(evento);
-    const { objetivo, inicio, muestras, ancho, horizontal } = gesto;
+    const { objetivo, inicio, muestras, ancho, horizontal, multiple } = gesto;
     gesto = null;
     if (!descartarClic) return;
+    if (multiple) return deslizar(Math.round(posicion));
     const recorrido = objetivo - inicio;
     const primera = muestras[0];
     const tiempo = Math.max(35, evento.timeStamp - primera.tiempo);
     const velocidad = (primera.x - evento.clientX) / tiempo / ancho;
-    const impulso = horizontal && Math.abs(recorrido) > .22 && !pocoMovimiento.matches
-      ? Math.max(-2.2, Math.min(2.2, velocidad * 145)) : 0;
+    // Un roce rápido no debe lanzar el abanico. Aumenta la inercia según el recorrido.
+    const limite = compacto.matches
+      ? Math.min(2.2, Math.max(0, (Math.abs(recorrido) - .55) * 2))
+      : Math.abs(recorrido) > .22 ? 2.2 : 0;
+    const impulso = horizontal && !pocoMovimiento.matches
+      ? Math.max(-limite, Math.min(limite, velocidad * 145)) : 0;
     let final = Math.round(objetivo + impulso);
     // Un desplazamiento corto pero deliberado también pasa una carta.
     if (Number.isInteger(inicio) && final === inicio && Math.abs(recorrido) >= .32 &&
