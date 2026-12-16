@@ -1,6 +1,6 @@
 # Manifiesta con Nieves
 
-App web instalable de Nieves García Porcel. Su primer módulo es **Cartas de Bendiciones**. El mazo contiene 64 geometrías de Nieves. Puedes elegir una de las tres cartas que se reparten boca abajo y volver a leerla durante el día.
+App web instalable de Nieves García Porcel. Su primer módulo es **Cartas de Bendiciones**. El mazo contiene 64 geometrías de Nieves. Desliza las cartas en cualquier dirección horizontal y toca la del centro para abrirla. Puedes volver a leerla durante el día.
 
 [Probar las cartas en el móvil](https://manifiesta-con-nieves-prueba.pages.dev/?prueba=1) permite repetir el giro sin cambiar [la carta del día](https://manifiesta-con-nieves-prueba.pages.dev/).
 

@@ -2,7 +2,11 @@
 
 ## Experiencia
 
-La pantalla reparte hasta tres cartas de un catálogo barajado. Cada botón queda asociado a su carta antes de que la usuaria lo toque. El mazo se abre en abanico. Las cartas se elevan 15 píxeles en cuatro segundos y vuelven suavemente a su posición inicial. Se puede barajar antes de elegir. El movimiento se detiene al elegir o al dar foco con el teclado. La animación parte de la posición del reverso elegido y gira en el centro. Con movimiento reducido, el mazo permanece quieto y la carta aparece mediante un fundido breve.
+La pantalla baraja las 64 cartas una vez y las coloca en un carrusel circular. Se puede deslizar en ambos sentidos, tocar una carta lateral para centrarla o usar las flechas de pantalla o del teclado. Retroceder recupera la misma carta. Solo un toque en la carta central o su activación con el teclado confirma la elección.
+
+`public/modulos/cartas/carrusel.js` gestiona los gestos y la posición en el mazo. Usa cinco botones para mostrar el centro, sus dos vecinas y las dos que entran al deslizar. Al mover el dedo 8 píxeles se descarta el clic asociado. Un arrastre horizontal de al menos el 16 % del paso entre cartas avanza una posición. Si queda corto o se cancela, se recupera la anterior. La página conserva el desplazamiento vertical.
+
+Al asentarse, la carta central da dos saltitos suaves de 11 y 5 píxeles y descansa antes de repetirlos. La animación se detiene durante el gesto y al elegir. Con movimiento reducido se omiten los saltitos y el ajuste animado, y la carta se revela con un fundido breve.
 
 La vista de lectura muestra la fecha local, la ilustración, el título y el mensaje. El botón de escucha usa la síntesis de voz en español del dispositivo cuando está disponible. El botón de compartir envía la dirección de la app o permite copiarla. La elección es privada.
 
@@ -40,10 +44,11 @@ Ejemplo de una entrada del catálogo
 
 ## Comprobar la experiencia
 
-Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve al mismo reparto. **Barajar cartas** vuelve a repartir tres cartas del catálogo completo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
+Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve a la misma posición. **Barajar cartas** mezcla todo el catálogo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
 
-- En una sesión nueva, toca uno de los reversos. Comprueba el título y el mensaje al girar. Repite en sesiones independientes para probar las tres posiciones.
+- Desliza hacia un lado y vuelve. Comprueba que se recupera la misma carta central y que ninguna se abre. Prueba también un gesto corto, un desplazamiento vertical y un toque lateral.
+- Recorre 64 posiciones con la flecha derecha. Debes volver al principio. Toca la carta central y comprueba su ilustración y mensaje.
 - Recarga y vuelve a abrir la app. Debes recuperar la carta del día. Prueba tres pulsaciones seguidas y abre una segunda pestaña para comprobar que ambas muestran la primera elección.
 - Con la zona Europe/Madrid, simula las 23:59 y cruza las 00:00 con la app abierta. Debes poder elegir de nuevo. Repite dejando la página en segundo plano y volviendo al día siguiente.
-- Activa «Reducir movimiento». Los tres botones deben seguir operativos y la ilustración debe aparecer sin giro.
+- Activa «Reducir movimiento». El carrusel debe seguir operativo sin saltitos y la ilustración debe aparecer sin giro.
 - En localhost o HTTPS, espera a que se instale el servicio, desconecta la red y recarga. Deben seguir disponibles la elección guardada y el mazo para el día siguiente.

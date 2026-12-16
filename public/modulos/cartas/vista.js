@@ -1,3 +1,4 @@
+import { crearCarrusel } from './carrusel.js';
 import { cartaDiaria, fechaLocal, hastaMedianoche } from './diario.js';
 
 const porId = id => document.getElementById(id);
@@ -6,13 +7,16 @@ const elegida = porId('elegida');
 const giro = elegida.querySelector('.giro');
 const estado = porId('estado');
 const reintentar = porId('reintentar');
-const barajar = porId('barajar');
+const controles = porId('controles');
 const escuchar = porId('escuchar');
 const pregunta = porId('pregunta');
 const preguntaOriginal = pregunta.textContent;
 const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const prueba = new URLSearchParams(location.search).get('prueba') === '1';
 const canal = !prueba && 'BroadcastChannel' in window ? new BroadcastChannel('bendiciones') : null;
+const carrusel = crearCarrusel(mazo, elegir, pocoMovimiento);
+porId('anterior').addEventListener('click', () => carrusel.pasar(-1));
+porId('siguiente').addEventListener('click', () => carrusel.pasar(1));
 let catalogo, dia, temporizador, revision = 0, ocupada = false;
 
 if (prueba) {
@@ -23,8 +27,8 @@ if (prueba) {
     cancelarAnimaciones();
     mostrarLectura(false);
     mazo.classList.remove('pausado');
-    estado.textContent = 'Modo de prueba · Toca otra carta.';
-    if (evento.detail === 0) mazo.firstElementChild.focus({ preventScroll: true });
+    estado.textContent = 'Modo de prueba';
+    if (evento.detail === 0) carrusel.enfocar();
   });
 }
 
@@ -35,7 +39,7 @@ function mostrarLectura(visible) {
   porId('invitacion').hidden = visible;
   porId('fecha').hidden = !visible;
   mazo.hidden = visible;
-  barajar.hidden = visible || catalogo.length < 2;
+  controles.hidden = visible || catalogo.length < 2;
   elegida.hidden = !visible;
   escuchar.hidden = !visible || !('speechSynthesis' in window);
 }
@@ -48,32 +52,17 @@ function repartir() {
   }
   mostrarLectura(false);
   mazo.classList.remove('pausado');
-  mazo.replaceChildren();
-  for (const [i, carta] of baraja.slice(0, 3).entries()) {
-    const boton = document.createElement('button');
-    boton.className = 'carta';
-    boton.type = 'button';
-    boton.dataset.carta = carta.id;
-    // Adelanta la descarga de los tres posibles frentes antes del primer giro.
-    const imagen = new Image();
-    imagen.src = carta.ilustracion;
-    boton.setAttribute('aria-label', 'Elegir carta ' + (i + 1));
-    boton.addEventListener('click', () => elegir(boton, carta));
-    mazo.append(boton);
-  }
-  estado.textContent = prueba ? 'Modo de prueba · Toca una carta.' : 'Toca la carta que te llame.';
+  carrusel.repartir(baraja);
+  estado.textContent = prueba ? 'Modo de prueba' : 'Mazo preparado';
 }
 
-barajar.addEventListener('click', () => {
+porId('barajar').addEventListener('click', () => {
   if (ocupada || mazo.hidden) return;
   if (dia !== fechaLocal()) return sincronizar();
   repartir();
-  estado.textContent = prueba ? 'Modo de prueba · Mazo mezclado.' : 'Mazo mezclado. Elige una carta.';
+  estado.textContent = 'Mazo mezclado';
   if (!pocoMovimiento.matches) {
-    for (const boton of mazo.children) {
-      boton.animate([{ transform: 'none' }, { transform: getComputedStyle(boton).transform }],
-        { duration: 450, easing: 'ease-out' });
-    }
+    mazo.animate([{ opacity: .4, scale: '.94' }, { opacity: 1, scale: '1' }], 350);
   }
 });
 
@@ -168,8 +157,8 @@ function revelar(guardada, origen) {
   const destino = giro.getBoundingClientRect();
   const dx = origen.x + origen.width / 2 - destino.x - destino.width / 2;
   const dy = origen.y + origen.height / 2 - destino.y - destino.height / 2;
-  const inicio = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + origen.angulo + 'deg) scale(' +
-    origen.ancho / destino.width + ',' + origen.alto / destino.height + ')';
+  const inicio = 'translate(' + dx + 'px,' + dy + 'px) scale(' +
+    origen.width / destino.width + ',' + origen.height / destino.height + ')';
   giro.animate([
     { transform: inicio + ' rotateY(-180deg)', easing: 'ease-out' },
     { transform: 'rotateY(-180deg)', offset: .4, easing: 'ease-in-out' },
@@ -182,7 +171,7 @@ function revelar(guardada, origen) {
 function fallo() {
   porId('otra').hidden = true;
   mazo.hidden = true;
-  barajar.hidden = true;
+  controles.hidden = true;
   escuchar.hidden = true;
   elegida.hidden = true;
   estado.textContent = 'No se pudo abrir o guardar tu carta en este dispositivo.';
@@ -196,10 +185,6 @@ async function elegir(boton, carta) {
   const turno = ++revision;
   mazo.classList.add('pausado');
   const origen = boton.getBoundingClientRect().toJSON();
-  origen.ancho = boton.offsetWidth;
-  origen.alto = boton.offsetHeight;
-  const matriz = new DOMMatrixReadOnly(getComputedStyle(boton).transform);
-  origen.angulo = Math.atan2(matriz.b, matriz.a) * 180 / Math.PI;
   try {
     const guardada = prueba ? carta : await cartaDiaria(dia, carta);
     if (turno !== revision) return;
@@ -224,7 +209,7 @@ async function sincronizar() {
   if (cambio) {
     detenerLectura();
     cancelarAnimaciones();
-    barajar.hidden = true;
+    controles.hidden = true;
     escuchar.hidden = true;
     ocupada = false;
     mazo.hidden = true;
@@ -241,14 +226,14 @@ async function sincronizar() {
       catalogo = await respuesta.json();
     }
     if (prueba) {
-      if (turno === revision && (cambio || !mazo.childElementCount)) repartir();
+      if (turno === revision && (cambio || mazo.hidden && elegida.hidden)) repartir();
       return;
     }
     const guardada = await cartaDiaria(hoy);
     if (turno !== revision) return;
     if (hoy !== fechaLocal()) return sincronizar();
     if (guardada) revelar(guardada);
-    else if (cambio || mazo.hidden || !mazo.childElementCount) repartir();
+    else if (cambio || mazo.hidden) repartir();
   } catch {
     if (turno === revision) fallo();
   }

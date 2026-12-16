@@ -9,7 +9,7 @@
   --verde: #176762;
   --suave: #506463;
   --oro: #b18444;
-  --ancho: min(50vw, clamp(158px, 45svh - 135px, 288px));
+  --ancho: min(59vw, clamp(158px, 42svh - 70px, 302px));
   --radio: clamp(14px, 4vw, 23px);
   --sombra: 0 10px 24px #4432221f, 0 2px 6px #44322214;
   --reverso: #116967 url('./assets/cartas/reverso.webp') center / cover;
@@ -71,37 +71,45 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
 .bajada, time { display: block; font-size: clamp(1rem, 4.4vw, 1.16rem); margin: 0 auto; max-width: 35ch; color: var(--suave); text-wrap: balance; }
 .experiencia { display: flex; flex-direction: column; align-items: center; }
 #mazo {
-  width: var(--ancho);
-  aspect-ratio: 2 / 3;
-  margin: clamp(30px, 5svh, 58px) 0 calc(var(--ancho) * .28 + 26px);
-  position: relative;
-  isolation: isolate;
+  width: min(100vw, var(--ancho) * 3.2);
+  height: calc(var(--ancho) * 1.5 + 96px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 .carta, .dorso, .frente {
   border: 3px solid #fffefb;
   border-radius: var(--radio);
   box-shadow: var(--sombra);
 }
-.carta, .dorso { position: absolute; inset: 0; background: var(--reverso); }
+.dorso { position: absolute; inset: 0; background: var(--reverso); }
 .carta {
-  --x: 0%;
-  --y: 0%;
-  --angulo: 0deg;
-  width: 100%;
-  height: 100%;
-  transform: translate(var(--x), var(--y)) rotate(var(--angulo));
-  animation: elevar 4s ease-in-out infinite alternate;
+  grid-area: 1 / 1;
+  width: var(--ancho);
+  aspect-ratio: 2 / 3;
+  background: var(--reverso);
+  touch-action: pan-y pinch-zoom;
+  will-change: transform, opacity;
 }
-.carta:nth-child(2) { z-index: 1; animation-delay: -1s; }
-.carta:first-child:not(:only-child) { --x: -30%; --y: 10%; --angulo: -11deg; }
-.carta:nth-child(3) { --x: 30%; --y: 10%; --angulo: 11deg; animation-delay: -.55s; }
-@keyframes elevar { to { translate: 0 -15px; } }
-#mazo.pausado .carta, #mazo:focus-within .carta, #mazo:active .carta { animation-play-state: paused; }
-@media (hover: hover) {
-  #mazo:hover .carta { animation-play-state: paused; }
-  .carta:hover { filter: brightness(1.08); }
+#mazo.moviendo, #mazo.moviendo .carta { cursor: grabbing; }
+#mazo:not(.moviendo) .central {
+  box-shadow: 0 15px 25px -9px #19494355, 0 3px 8px #44322221;
+  animation: saltitos 3.2s .35s infinite;
 }
-.carta:focus-visible { z-index: 2; }
+#mazo.pausado .central, #mazo:active .central { animation-play-state: paused; }
+@keyframes saltitos {
+  0%, 20%, 34%, 100% { translate: 0 0; animation-timing-function: ease-out; }
+  10% { translate: 0 -11px; animation-timing-function: ease-in; }
+  27% { translate: 0 -5px; animation-timing-function: ease-in; }
+}
+#controles { display: flex; gap: clamp(12px, 5vw, 36px); align-items: center; }
+#barajar { padding-inline: clamp(15px, 5vw, 26px); }
+#controles .icono { border: 1px solid #17676244; background: #fffcf988; }
+#controles .icono:active { background: #17676221; }
 #estado { margin: 0 auto 17px; color: var(--suave); font-size: 1rem; text-wrap: balance; }
 .accion {
   background: var(--verde);
@@ -134,7 +142,7 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
 .dorso { transform: rotateY(180deg); background-size: 100% 100%; }
 .frente { display: block; width: 100%; height: auto; background: #fffdfa; }
 /* El título ya está impreso en cada ilustración. Se conserva para lectura accesible. */
-#titulo {
+#titulo, #mazo:not([hidden]) ~ #estado {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -156,16 +164,16 @@ dialog input { width: 100%; margin: 18px 0; padding: 10px; border: 1px solid #ba
 #aviso { position: fixed; bottom: 8px; align-self: center; padding: 10px 18px; border-radius: 22px; color: white; background: var(--tinta); }
 #aviso:empty { display: none; }
 @media (max-height: 680px) {
-  :root { --ancho: min(50vw, 27svh); }
+  :root { --ancho: min(59vw, 30svh); }
   header { padding-block: 5px; }
   main { padding-block: 17px; }
-  #mazo { margin-block: 29px calc(var(--ancho) * .27 + 16px); }
+  #mazo { height: calc(var(--ancho) * 1.5 + 76px); }
   #estado { margin-bottom: 12px; }
 }
 @media (max-height: 610px) {
   .etiqueta { display: none; }
   main { padding-block: 9px; }
-  #mazo { margin-block: 24px calc(var(--ancho) * .27 + 12px); }
+  #mazo { height: calc(var(--ancho) * 1.5 + 66px); }
   h1 { margin-top: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .carta { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #mazo:not(.moviendo) .central { animation: none; } }
