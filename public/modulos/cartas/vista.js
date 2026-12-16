@@ -160,12 +160,11 @@ function revelar(guardada, origen) {
   const inicio = 'translate(' + dx + 'px,' + dy + 'px) scale(' +
     origen.width / destino.width + ',' + origen.height / destino.height + ')';
   giro.animate([
-    { transform: inicio + ' rotateY(-180deg)', easing: 'ease-out' },
-    { transform: 'rotateY(-180deg)', offset: .4, easing: 'ease-in-out' },
-    { transform: 'rotateY(0)' }
-  ], { duration: 840 });
+    { transform: inicio + ' rotateY(-180deg)' },
+    { transform: 'translate(0, 0) scale(1, 1) rotateY(0)' }
+  ], { duration: 560, easing: 'cubic-bezier(.36, 0, .64, 1)' });
   porId('mensaje').animate([{ opacity: 0 }, { opacity: 1 }],
-    { delay: 650, duration: 260, fill: 'backwards' });
+    { delay: 390, duration: 220, fill: 'backwards' });
 }
 
 function fallo() {
@@ -186,7 +185,10 @@ async function elegir(boton, carta) {
   mazo.classList.add('pausado');
   const origen = boton.getBoundingClientRect().toJSON();
   try {
-    const guardada = prueba ? carta : await cartaDiaria(dia, carta);
+    const [guardada] = await Promise.all([
+      prueba ? carta : cartaDiaria(dia, carta),
+      pocoMovimiento.matches ? null : new Promise(resolve => setTimeout(resolve, 270))
+    ]);
     if (turno !== revision) return;
     if (dia !== fechaLocal()) return sincronizar();
     revelar(guardada, guardada.id === carta.id ? origen : null);
