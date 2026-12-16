@@ -75,7 +75,8 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
   height: calc(var(--ancho) * 2.56 + 54px);
   display: grid;
   place-items: center;
-  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;

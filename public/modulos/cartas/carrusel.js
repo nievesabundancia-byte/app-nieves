@@ -1,25 +1,22 @@
-// La posición es continua durante el gesto. Cada entero corresponde a una carta.
+// Cada entero es una carta. La posición sigue siendo continua al pasar de la última a la primera.
 export function crearCarrusel(mazo, elegir, pocoMovimiento) {
-  let cartas = [], posicion = 0, destino = 0, gesto, fotograma;
+  let cartas = [], posicion = 0, destino = 0, gesto, fotograma, central;
   let descartarClic = false;
   const lugares = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
-  const botones = lugares.map(lugar => {
+  const botones = lugares.map(() => {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'carta';
-    boton.tabIndex = lugar === 0 ? 0 : -1;
-    if (lugar !== 0) boton.setAttribute('aria-hidden', 'true');
+    boton.tabIndex = -1;
+    boton.setAttribute('aria-hidden', 'true');
     boton.addEventListener('click', evento => {
-      // Un arrastre puede terminar en un clic sintético.
       if ((evento.detail && descartarClic) || bloqueado() || gesto || fotograma) return;
-      if (lugar === 0) elegir(boton, cartas[circular(posicion)]);
-      else pasar(lugar);
+      if (boton === central) elegir(boton, cartas[circular(posicion)]);
+      else pasar(Number(boton.dataset.lugar));
     });
     mazo.append(boton);
     return boton;
   });
-  const central = botones[lugares.indexOf(0)];
-  central.classList.add('central');
 
   function bloqueado() {
     return mazo.hidden || mazo.classList.contains('pausado');
@@ -29,101 +26,166 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     return ((i % cartas.length) + cartas.length) % cartas.length;
   }
 
-  // Los centros recorren un arco de radio 3,57 veces el ancho de una carta.
-  // Al cruzar la vertical del abanico, cada carta se eleva en su propio eje.
+  // El mismo nodo acompaña a su carta durante todo el arco. Solo se recicla fuera de vista.
+  function botonEn(indice) {
+    const n = botones.length;
+    return botones[((indice % n) + n) % n];
+  }
+
   function colocar(valor) {
     posicion = valor;
     const indice = Math.round(valor);
-    botones.forEach((boton, i) => {
-      const paso = lugares[i] + indice - valor;
+    for (const lugar of lugares) {
+      const boton = botonEn(indice + lugar);
+      if (boton.dataset.lugar !== String(lugar)) {
+        boton.dataset.lugar = lugar;
+        boton.style.zIndex = lugar + 4;
+        boton.hidden = Math.abs(lugar) > Math.floor(cartas.length / 2);
+      }
+      const id = cartas[circular(indice + lugar)].id;
+      if (boton.dataset.carta !== id) boton.dataset.carta = id;
+      const paso = indice + lugar - valor;
       const distancia = Math.abs(paso);
       const angulo = paso * 10;
       const radianes = angulo * Math.PI / 180;
-      const radio = 3.57 + .72 * Math.max(0, 1 - distancia);
-      const x = radio * Math.sin(radianes);
-      const y = 3.76 - radio * Math.cos(radianes);
+      // El avance horizontal sigue al dedo. La subida se suaviza en la cima y en la base.
+      const t = Math.max(0, 1 - distancia);
+      const altura = .72 * t * t * (3 - 2 * t);
+      const x = 3.57 * Math.sin(radianes);
+      const y = 3.76 - 3.57 * Math.cos(radianes) - altura;
       boton.style.transform = 'translate(' + 100 * x + '%, ' + 69 * y + '%) rotate(' + angulo + 'deg)';
       boton.style.opacity = Math.max(0, Math.min(1, 3.4 - distancia));
-      boton.dataset.carta = cartas[circular(indice + lugares[i])].id;
-    });
+    }
   }
 
   function centrar(indice) {
     cancelAnimationFrame(fotograma);
     fotograma = null;
-    destino = circular(indice);
-    colocar(destino);
-    central.setAttribute('aria-label', 'Abrir carta central, ' + (destino + 1) + ' de ' + cartas.length);
+    destino = indice;
+    colocar(indice);
+    const enfocar = mazo.contains(document.activeElement);
+    if (central) {
+      central.classList.remove('central');
+      central.tabIndex = -1;
+      central.setAttribute('aria-hidden', 'true');
+      central.removeAttribute('aria-label');
+    }
+    central = botonEn(indice);
+    central.classList.add('central');
+    central.tabIndex = 0;
+    central.removeAttribute('aria-hidden');
+    const numero = circular(indice);
+    central.setAttribute('aria-label', 'Abrir carta central, ' + (numero + 1) + ' de ' + cartas.length);
+    if (enfocar) central.focus({ preventScroll: true });
     const imagen = new Image();
-    imagen.src = cartas[destino].ilustracion;
+    imagen.src = cartas[numero].ilustracion;
     mazo.classList.remove('moviendo');
   }
 
-  function deslizar(hasta) {
+  function iniciarMovimiento() {
+    if (mazo.classList.contains('moviendo')) return;
+    // Si el dedo alcanza la carta durante un saltito, devuélvela suavemente a su eje.
+    const salto = getComputedStyle(central).translate;
+    mazo.classList.add('moviendo');
+    if (!pocoMovimiento.matches && salto !== 'none' && salto !== '0px') {
+      central.animate([{ translate: salto }, { translate: '0px' }], { duration: 120, easing: 'ease-out' });
+    }
+  }
+
+  function deslizar(hasta, velocidad = 0) {
     cancelAnimationFrame(fotograma);
     destino = hasta;
-    if (pocoMovimiento.matches || hasta === posicion) return centrar(hasta);
-    mazo.classList.add('moviendo');
     const desde = posicion;
+    const recorrido = hasta - desde;
+    if (pocoMovimiento.matches || Math.abs(recorrido) < .001) return centrar(hasta);
+    iniciarMovimiento();
     const inicio = performance.now();
-    const duracion = Math.min(740, 210 + 145 * Math.abs(hasta - desde));
+    const duracion = Math.min(650, 155 + 180 * Math.abs(recorrido));
+    // Interpolación cúbica con la velocidad de salida del gesto y velocidad final cero.
+    const pendiente = Math.max(0, Math.min(3, velocidad * duracion / recorrido));
     function avanzar(ahora) {
-      const t = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
-      if (t === 1) return centrar(hasta);
-      colocar(hasta + (desde - hasta) * (1 - t) ** 3);
+      const t = Math.max(0, (ahora - inicio) / duracion);
+      if (t >= 1) return centrar(hasta);
+      const tramo = t * t * (3 - 2 * t) + pendiente * t * (1 - t) ** 2;
+      colocar(desde + recorrido * tramo);
       fotograma = requestAnimationFrame(avanzar);
     }
     fotograma = requestAnimationFrame(avanzar);
   }
 
   function pasar(paso) {
-    if (!bloqueado() && !gesto && cartas.length > 1) deslizar(destino + paso);
+    if (bloqueado() || gesto || cartas.length < 2) return;
+    const base = Math.sign(destino - posicion) === Math.sign(paso) ? destino : Math.round(posicion);
+    deslizar(base + paso);
   }
 
   mazo.addEventListener('pointerdown', evento => {
     if (bloqueado() || !evento.isPrimary || evento.button !== 0 || gesto) return;
-    // Un toque durante la inercia frena el mazo sin consumir la elección.
-    descartarClic = Boolean(fotograma) && Math.abs(destino - posicion) > .12;
-    if (fotograma) {
-      cancelAnimationFrame(fotograma);
-      fotograma = null;
-      if (!descartarClic) centrar(destino);
-    }
-    gesto = { id: evento.pointerId, x: evento.clientX, y: evento.clientY,
-      inicio: posicion, ancho: central.offsetWidth * .64,
-      tiempo: evento.timeStamp, ultimoX: evento.clientX, velocidad: 0 };
+    // Al interrumpir la inercia se toma exactamente la posición que se ve en pantalla.
+    descartarClic = Boolean(fotograma);
+    cancelAnimationFrame(fotograma);
+    fotograma = null;
+    gesto = {
+      id: evento.pointerId, x: evento.clientX, y: evento.clientY, inicio: posicion,
+      ancho: central.offsetWidth * .62, objetivo: posicion, horizontal: false,
+      muestras: [{ x: evento.clientX, tiempo: evento.timeStamp }]
+    };
     evento.target.setPointerCapture(evento.pointerId);
   });
+
+  // Agrupa eventos táctiles en una sola actualización por fotograma.
+  function seguir(ahora) {
+    const dt = Math.min(32, Math.max(1, ahora - gesto.ultimoFotograma));
+    gesto.ultimoFotograma = ahora;
+    const diferencia = gesto.objetivo - posicion;
+    if (pocoMovimiento.matches || Math.abs(diferencia) < .001) {
+      colocar(gesto.objetivo);
+      fotograma = null;
+      return;
+    }
+    colocar(posicion + diferencia * (1 - Math.exp(-dt / 17)));
+    fotograma = requestAnimationFrame(seguir);
+  }
 
   function arrastrar(evento) {
     if (evento.pointerId !== gesto?.id) return;
     const dx = gesto.x - evento.clientX;
     const dy = gesto.y - evento.clientY;
-    if (Math.hypot(dx, dy) < 8 && !descartarClic) return;
-    descartarClic = true;
-    if (cartas.length < 2 || Math.abs(dy) > Math.abs(dx)) return;
-    mazo.classList.add('moviendo');
-    const tiempo = evento.timeStamp - gesto.tiempo;
-    if (tiempo > 0 && evento.clientX !== gesto.ultimoX) {
-      const velocidad = (gesto.ultimoX - evento.clientX) / tiempo;
-      gesto.velocidad = .6 * velocidad + .4 * gesto.velocidad;
-      gesto.tiempo = evento.timeStamp;
-      gesto.ultimoX = evento.clientX;
+    if (!gesto.horizontal) {
+      if (Math.hypot(dx, dy) < 8) return;
+      descartarClic = true;
+      if (cartas.length < 2 || Math.abs(dy) > Math.abs(dx)) return;
+      gesto.horizontal = true;
+      iniciarMovimiento();
     }
-    colocar(gesto.inicio + dx / gesto.ancho);
+    gesto.objetivo = gesto.inicio + dx / gesto.ancho;
+    const muestras = gesto.muestras;
+    muestras.push({ x: evento.clientX, tiempo: evento.timeStamp });
+    while (muestras.length > 1 && evento.timeStamp - muestras[0].tiempo > 90) muestras.shift();
+    if (!fotograma) {
+      gesto.ultimoFotograma = performance.now() - 8;
+      fotograma = requestAnimationFrame(seguir);
+    }
   }
 
   mazo.addEventListener('pointermove', arrastrar);
   mazo.addEventListener('pointerup', evento => {
     if (evento.pointerId !== gesto?.id) return;
     arrastrar(evento);
-    const { tiempo, velocidad, ancho, inicio } = gesto;
+    const { objetivo, inicio, muestras, ancho, horizontal } = gesto;
     gesto = null;
     if (!descartarClic) return;
-    // Un impulso rápido recorre varias cartas. Si el dedo se detiene, se queda la más próxima.
-    const impulso = evento.timeStamp - tiempo < 85 && Math.abs(posicion - inicio) > .22
-      && !pocoMovimiento.matches ? velocidad * 180 / ancho : 0;
-    deslizar(Math.round(posicion + Math.max(-3, Math.min(3, impulso))));
+    const recorrido = objetivo - inicio;
+    const primera = muestras[0];
+    const tiempo = Math.max(35, evento.timeStamp - primera.tiempo);
+    const velocidad = (primera.x - evento.clientX) / tiempo / ancho;
+    const impulso = horizontal && Math.abs(recorrido) > .22 && !pocoMovimiento.matches
+      ? Math.max(-2.2, Math.min(2.2, velocidad * 145)) : 0;
+    let final = Math.round(objetivo + impulso);
+    // Un desplazamiento corto pero deliberado también pasa una carta.
+    if (Number.isInteger(inicio) && final === inicio && Math.abs(recorrido) >= .32 &&
+        Math.sign(impulso) !== -Math.sign(recorrido)) final += Math.sign(recorrido);
+    deslizar(final, impulso / 145);
   });
 
   function cancelar(evento) {
@@ -131,7 +193,7 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     descartarClic = true;
     const inicio = gesto.inicio;
     gesto = null;
-    deslizar(Math.round(inicio));
+    deslizar(Math.round(Math.abs(inicio - posicion) < 1 ? inicio : posicion));
   }
   mazo.addEventListener('pointercancel', cancelar);
   mazo.addEventListener('lostpointercapture', cancelar);
@@ -146,7 +208,6 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     repartir(baraja) {
       cartas = baraja;
       gesto = null;
-      botones.forEach((b, i) => { b.hidden = Math.abs(lugares[i]) > Math.floor(cartas.length / 2); });
       centrar(0);
     },
     pasar,

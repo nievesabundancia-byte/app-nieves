@@ -4,7 +4,9 @@
 
 La pantalla baraja las 64 cartas una vez y las coloca en un abanico circular. Las cartas se solapan y se inclinan 10 grados por posición. Cada carta sube y se endereza al acercarse al centro. Al alejarse baja y vuelve a formar parte del arco. Se puede deslizar en ambos sentidos, tocar una lateral para centrarla o usar las flechas de pantalla o del teclado. Retroceder recupera la misma carta.
 
-`public/modulos/cartas/carrusel.js` usa nueve posiciones para representar el tramo visible del mazo. Al mover el dedo 8 píxeles se descarta el clic asociado. Un arrastre lento permite detenerse en la carta más cercana. Un gesto rápido añade inercia según la velocidad del dedo, con un máximo de tres cartas adicionales. Tocar durante el avance frena el mazo sin elegir. La página conserva el desplazamiento vertical.
+`public/modulos/cartas/carrusel.js` mantiene nueve cartas en pantalla y en los márgenes. Cada elemento conserva la misma carta mientras sea visible. La posición del abanico es continua incluso al pasar de la última carta a la primera. La elevación se suaviza al llegar al centro y al volver a la base del arco.
+
+A partir de 8 píxeles de movimiento se descarta el clic asociado. Una vez iniciado un arrastre horizontal, sigue al dedo aunque este se desvíe en diagonal. Un gesto que empieza en vertical permite desplazar la página. El navegador actualiza el abanico una vez por fotograma. Al soltar, la velocidad de los últimos 90 ms determina cuánto continúa el movimiento. Al volver a tocarlo durante la frenada, el mazo parte de la posición visible y el toque se usa para frenar, sin gastar la elección.
 
 Si se deja quieto el abanico, la carta central da dos saltitos suaves tras una pausa. Al tocarla o activarla con el teclado, las laterales se desvanecen en 270 ms y la elegida crece mientras gira durante 560 ms. Con movimiento reducido se omiten la inercia, los saltitos y el giro, y la carta se revela con un fundido breve.
 
@@ -48,7 +50,8 @@ Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El bot�
 
 - Desliza despacio una posición y vuelve. Comprueba que se recupera la misma carta central y que ninguna se abre. Prueba también un gesto corto, un desplazamiento vertical y un toque lateral.
 - Da un impulso rápido. Comprueba que pasan varias cartas, que puedes frenar con un toque y que solo se confirma la elección al tocar la central una vez asentada.
-- Recorre 64 posiciones con la flecha derecha. Debes volver al principio. Toca la carta central y comprueba su ilustración y mensaje.
+- Encadena varios impulsos en el mismo sentido. Interrumpe el último mientras frena y arrastra en sentido contrario sin levantar el dedo. Comprueba que ninguna carta salta de posición. Repite con un recorrido en diagonal.
+- Recorre 64 posiciones con la flecha derecha y regresa con la izquierda. Debes recuperar el mismo orden y volver al principio. Toca la carta central y comprueba su ilustración y mensaje.
 - Recarga y vuelve a abrir la app. Debes recuperar la carta del día. Prueba tres pulsaciones seguidas y abre una segunda pestaña para comprobar que ambas muestran la primera elección.
 - Con la zona Europe/Madrid, simula las 23:59 y cruza las 00:00 con la app abierta. Debes poder elegir de nuevo. Repite dejando la página en segundo plano y volviendo al día siguiente.
 - Activa «Reducir movimiento». El carrusel debe seguir operativo sin saltitos y la ilustración debe aparecer sin giro.
