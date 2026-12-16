@@ -154,6 +154,13 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     evento.target.setPointerCapture(evento.pointerId);
   });
 
+  // En iOS, evita que tirar del mazo hacia abajo inicie la recarga de la página.
+  mazo.addEventListener('touchmove', evento => {
+    if (evento.cancelable && evento.touches.length === 1 && !bloqueado()) {
+      evento.preventDefault();
+    }
+  }, { passive: false });
+
   // Agrupa eventos táctiles en una sola actualización por fotograma.
   function seguir(ahora) {
     const dt = Math.min(32, Math.max(1, ahora - gesto.ultimoFotograma));
@@ -175,7 +182,8 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
     if (!gesto.horizontal) {
       if (Math.hypot(dx, dy) < 8) return;
       descartarClic = true;
-      if (cartas.length < 2 || Math.abs(dy) > Math.abs(dx)) return;
+      // Si empieza en vertical, sigue el eje horizontal en cuanto se desplace lo suficiente.
+      if (cartas.length < 2 || Math.abs(dx) < 8) return;
       gesto.horizontal = true;
       iniciarMovimiento();
     }

@@ -77,7 +77,10 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
   place-items: center;
   overflow: clip;
   isolation: isolate;
-  touch-action: pan-y pinch-zoom;
+  /* El mazo gestiona el arrastre con un dedo. El navegador conserva el zoom. */
+  touch-action: none;
+  touch-action: pinch-zoom;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
@@ -103,7 +106,7 @@ h1 { margin: 9px 0 7px; font-size: clamp(1.7rem, 7.7vw, 2.25rem); letter-spacing
   border-radius: calc(var(--ancho) * .075);
   box-shadow: 0 4px 16px #32483321;
   background: var(--reverso);
-  touch-action: pan-y pinch-zoom;
+  touch-action: inherit;
   will-change: transform, opacity;
 }
 #mazo.moviendo, #mazo.moviendo .carta { cursor: grabbing; }
