@@ -20,7 +20,9 @@ La vista calcula el intervalo hasta la siguiente medianoche con el calendario lo
 
 ## Las 64 cartas de Nieves
 
-Cada anverso es una copia WebP de la ilustración original a 1000 píxeles de ancho. Las 64 copias ocupan unos 6 MB en total. El título está impreso en cada ilustración y también se incluye en el HTML para los lectores de pantalla y la voz. El mensaje aparece debajo al terminar el giro. La prueba utiliza el primer mensaje de cada geometría. Para «Regalo» se eligió la versión 1. El reverso común de loto turquesa y dorado sigue siendo provisional.
+Cada anverso es una copia WebP de la ilustración original a 1000 píxeles de ancho. Las 64 copias ocupan unos 6 MB en total. El título está impreso en cada ilustración y también se incluye en el HTML para los lectores de pantalla y la voz. El mensaje aparece debajo al terminar el giro. La prueba utiliza el primer mensaje de cada geometría. Para «Regalo» se eligió la versión 1.
+
+Las 64 cartas comparten el reverso de geometría dorada de Nieves. La copia de `REVERSO.png` en WebP conserva las dimensiones originales de 1024 × 1536 píxeles y pesa 94 KB. El abanico y el giro usan el mismo archivo. El reverso se guarda aparte del catálogo de anversos.
 
 La vista traduce las elecciones del prototipo al recuperar la carta del día. «El alba» corresponde a «Iniciación», «La marea» a «Presencia» y «La semilla» a «Gratitud». Así se conserva la fecha sin permitir una segunda elección ni borrar datos del navegador.
 

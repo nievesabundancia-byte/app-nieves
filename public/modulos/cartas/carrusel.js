@@ -53,7 +53,7 @@ export function crearCarrusel(mazo, elegir, pocoMovimiento) {
       const altura = .72 * t * t * (3 - 2 * t);
       const x = 3.57 * Math.sin(radianes);
       const y = 3.76 - 3.57 * Math.cos(radianes) - altura;
-      boton.style.transform = 'translate(' + 100 * x + '%, ' + 69 * y + '%) rotate(' + angulo + 'deg)';
+      boton.style.transform = `translate(${100 * x}%, calc(var(--ancho) * ${y})) rotate(${angulo}deg)`;
       boton.style.opacity = Math.max(0, Math.min(1, 3.4 - distancia));
     }
   }
