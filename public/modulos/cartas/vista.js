@@ -40,6 +40,7 @@ function cerrarCarta(enfocar = false) {
 }
 
 porId('volver').addEventListener('click', () => cerrarCarta(true));
+porId('volver-mazo').addEventListener('click', () => cerrarCarta(true));
 document.addEventListener('keydown', evento => {
   if (evento.key === 'Escape' && !elegida.hidden && !document.querySelector('dialog[open]')) cerrarCarta(true);
 });

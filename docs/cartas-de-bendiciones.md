@@ -14,11 +14,11 @@ Si se deja quieto el abanico, la carta central da dos saltitos suaves tras una p
 
 ## Cabecera y carta revelada
 
-La cabecera y el menú inferior se definen en `public/index.html`. Cada sección tiene un elemento con `data-seccion` y una ruta con el mismo identificador, como `#cartas` o `#diario`. `public/modulos/navegacion.js` alterna las vistas sin desmontarlas y conserva la consulta del modo de prueba. Cartas es la entrada cuando la URL carece de fragmento. `public/modulos/cabecera.js` alterna los accesos de Perfil y Notificaciones con el cierre de la carta. El logo de 130 px se sirve desde `public/assets/logo-nieves-app.webp` y se guarda en la caché sin conexión.
+La cabecera y el menú inferior se definen en `public/index.html`. Cada sección tiene un elemento con `data-seccion` y una ruta con el mismo identificador, como `#cartas` o `#diario`. `public/modulos/navegacion.js` alterna las vistas sin desmontarlas y conserva la consulta del modo de prueba. Cartas es la entrada cuando la URL carece de fragmento. `public/modulos/cabecera.js` alterna los accesos de Perfil y Notificaciones con el cierre de la carta. El logo de 110,5 px se sirve desde `public/assets/logo-nieves-app.webp` y se guarda en la caché sin conexión.
 
-En «Tu carta» se muestran la fecha local y la imagen completa. El ancho objetivo es el 92 % de la pantalla. Los márgenes automáticos ceden primero el espacio disponible. Si falta altura, la carta se reduce proporcionalmente para dejar visibles los controles. El fondo mantiene la respiración de diez segundos salvo con movimiento reducido.
+En «Tu carta» se muestran la fecha local y la imagen completa. El ancho objetivo es el 82 % de la pantalla. Los márgenes automáticos ceden primero el espacio disponible. Si falta altura, la carta se reduce proporcionalmente para dejar visibles los controles. El fondo mantiene la respiración de diez segundos salvo con movimiento reducido.
 
-- **Cerrar** regresa al mazo y recupera el menú inferior. En la vista diaria, volver a tocar el centro abre la carta ya guardada hasta medianoche.
+- **Cerrar** en la cabecera y **Volver** junto al audio regresan al mazo y recuperan el menú inferior. En la vista diaria, volver a tocar el centro abre la carta ya guardada hasta medianoche.
 - **Reproducir** usa la síntesis de voz en español del dispositivo para leer la frase. El mismo control pausa y reanuda. Al salir se cancela la voz. Si el navegador carece de síntesis, el botón queda desactivado.
 - **Compartir** ofrece el título, la frase y el enlace de la app. Sin menú nativo se puede copiar el contenido. En la selección se comparte solo el enlace de la app.
 
