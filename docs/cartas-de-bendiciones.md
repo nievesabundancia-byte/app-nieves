@@ -14,11 +14,11 @@ Si se deja quieto el abanico, la carta central da dos saltitos suaves tras una p
 
 ## Cabecera y carta revelada
 
-La cabecera de `public/index.html` permanece montada al cambiar de pantalla. Los módulos pueden importar `configurarCabecera` de `public/modulos/cabecera.js`. La opción `guia` indica el diálogo de ayuda. La opción `acciones` traslada el botón de compartir al contenedor indicado y `etiqueta` define su nombre accesible. El logo de 130 px se sirve desde `public/assets/logo-nieves-app.webp` y se guarda en la caché sin conexión.
+La cabecera y el menú inferior se definen en `public/index.html`. Cada sección tiene un elemento con `data-seccion` y una ruta con el mismo identificador, como `#cartas` o `#diario`. `public/modulos/navegacion.js` alterna las vistas sin desmontarlas y conserva la consulta del modo de prueba. Cartas es la entrada cuando la URL carece de fragmento. `public/modulos/cabecera.js` alterna los accesos de Perfil y Notificaciones con el cierre de la carta. El logo de 130 px se sirve desde `public/assets/logo-nieves-app.webp` y se guarda en la caché sin conexión.
 
 En «Tu carta» se muestran la fecha local y la imagen completa. El ancho objetivo es el 92 % de la pantalla. Los márgenes automáticos ceden primero el espacio disponible. Si falta altura, la carta se reduce proporcionalmente para dejar visibles los controles. El fondo mantiene la respiración de diez segundos salvo con movimiento reducido.
 
-- **Volver** regresa al mazo. En la vista diaria, volver a tocar el centro abre la carta ya guardada hasta medianoche.
+- **Cerrar** regresa al mazo y recupera el menú inferior. En la vista diaria, volver a tocar el centro abre la carta ya guardada hasta medianoche.
 - **Reproducir** usa la síntesis de voz en español del dispositivo para leer la frase. El mismo control pausa y reanuda. Al salir se cancela la voz. Si el navegador carece de síntesis, el botón queda desactivado.
 - **Compartir** ofrece el título, la frase y el enlace de la app. Sin menú nativo se puede copiar el contenido. En la selección se comparte solo el enlace de la app.
 
@@ -58,7 +58,7 @@ Ejemplo de una entrada del catálogo
 
 ## Comprobar la experiencia
 
-Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Volver** recupera la misma posición y permite elegir de nuevo. **Barajar cartas** mezcla todo el catálogo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
+Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Cerrar** recupera la misma posición y permite elegir de nuevo. **Barajar cartas** mezcla todo el catálogo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
 
 - Desliza despacio una posición y vuelve. Comprueba que se recupera la misma carta central y que ninguna se abre. Prueba también un gesto corto, un desplazamiento vertical y un toque lateral.
 - En el iPhone, empieza sobre la carta central, baja un poco el dedo y, sin levantarlo, desliza hacia la izquierda. Repite hacia la derecha y hacia arriba en diagonal. El título debe quedar fijo y el navegador debe conservar su barra sin mostrar los controles de recarga. Arrastra solo en vertical y comprueba que la carta sigue cerrada y en su sitio.

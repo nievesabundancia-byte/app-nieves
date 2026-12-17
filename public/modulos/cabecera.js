@@ -1,12 +1,8 @@
-// La cabecera de index.html permanece montada al cambiar de vista.
 const cabecera = document.getElementById('cabecera');
-const ayuda = document.getElementById('ayuda');
-const compartir = document.getElementById('compartir');
+const accesos = cabecera.querySelectorAll('a');
+const cerrar = cabecera.querySelector('#volver');
 
-export function configurarCabecera({ guia, acciones, etiqueta = 'Compartir la app' } = {}) {
-  ayuda.hidden = !guia;
-  ayuda.onclick = guia ? () => guia.showModal() : null;
-  compartir.setAttribute('aria-label', etiqueta);
-  const destino = acciones ?? cabecera;
-  if (compartir.parentNode !== destino) destino.append(compartir);
+export function configurarCabecera(inmersiva) {
+  for (const enlace of accesos) enlace.hidden = inmersiva;
+  cerrar.hidden = !inmersiva;
 }

@@ -1,4 +1,4 @@
-import { configurarCabecera } from '../cabecera.js';
+import { seccionActiva, vistaInmersiva } from '../navegacion.js';
 import { crearCarrusel } from './carrusel.js';
 import { cartaDiaria, fechaLocal, hastaMedianoche } from './diario.js';
 
@@ -29,22 +29,28 @@ if (prueba) {
   porId('regla').textContent = 'Puedes elegir tantas veces como quieras. Tu carta del día se guarda por separado.';
 }
 
-porId('volver').addEventListener('click', evento => {
+function cerrarCarta(enfocar = false) {
   detenerLectura();
   cancelarAnimaciones();
   if (dia !== fechaLocal()) return sincronizar();
   mostrarLectura(false);
   mazo.classList.remove('pausado');
   estado.textContent = prueba ? 'Modo de prueba' : 'Ya tienes carta para hoy. Toca el centro para volver a verla.';
-  if (evento.detail === 0) carrusel.enfocar();
+  if (enfocar) carrusel.enfocar();
+}
+
+porId('volver').addEventListener('click', () => cerrarCarta(true));
+document.addEventListener('keydown', evento => {
+  if (evento.key === 'Escape' && !elegida.hidden && !document.querySelector('dialog[open]')) cerrarCarta(true);
+});
+porId('contenido').addEventListener('cambioseccion', () => {
+  if (seccionActiva() === 'cartas') sincronizar();
+  else if (!elegida.hidden) cerrarCarta();
 });
 
 function mostrarLectura(visible) {
   porId('aviso').textContent = '';
-  document.body.classList.toggle('lectura', visible);
-  configurarCabecera(visible
-    ? { acciones, etiqueta: 'Compartir esta carta' }
-    : { guia: porId('guia') });
+  vistaInmersiva(visible);
   pregunta.textContent = visible ? 'Tu carta' : preguntaOriginal;
   porId('invitacion').hidden = visible;
   porId('fecha').hidden = !visible;
@@ -128,10 +134,12 @@ function avisar(texto) {
   aviso = setTimeout(() => { porId('aviso').textContent = ''; }, 3200);
 }
 
-configurarCabecera({ guia: porId('guia') });
-porId('compartir').addEventListener('click', async () => {
+porId('ayuda').addEventListener('click', () => porId('guia').showModal());
+porId('compartir-mazo').addEventListener('click', () => compartir());
+porId('compartir').addEventListener('click', () => compartir(cartaActual));
+
+async function compartir(carta) {
   const url = new URL(prueba ? './?prueba=1' : './', location.href).href;
-  const carta = !elegida.hidden && cartaActual;
   const datos = carta
     ? { title: carta.titulo, text: carta.titulo + ' · ' + carta.mensaje, url }
     : { title: document.title, url };
@@ -153,7 +161,7 @@ porId('compartir').addEventListener('click', async () => {
     dialogo.showModal();
     campo.select();
   }
-});
+}
 
 function cancelarAnimaciones() {
   for (const animacion of elegida.getAnimations({ subtree: true })) animacion.cancel();
@@ -199,8 +207,7 @@ function revelar(guardada, origen) {
 function fallo() {
   detenerLectura();
   cartaActual = null;
-  document.body.classList.remove('lectura');
-  configurarCabecera({ guia: porId('guia') });
+  vistaInmersiva(false);
   mazo.hidden = true;
   controles.hidden = true;
   acciones.hidden = true;
@@ -223,7 +230,8 @@ async function elegir(boton, carta) {
     ]);
     if (turno !== revision) return;
     if (dia !== fechaLocal()) return sincronizar();
-    revelar(guardada, origen);
+    if (seccionActiva() === 'cartas') revelar(guardada, origen);
+    else mazo.classList.remove('pausado');
     canal?.postMessage(dia);
   } catch {
     if (turno === revision) fallo();
@@ -271,7 +279,7 @@ async function sincronizar() {
       // Prepara también el mazo al restaurar la sesión. Volver no borra la elección.
       if (!cartaActual) {
         if (mazo.hidden) repartir();
-        revelar(guardada);
+        if (seccionActiva() === 'cartas') revelar(guardada);
       }
     } else if (cambio || mazo.hidden) repartir();
   } catch {

@@ -14,56 +14,105 @@
   <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
 </head>
 <body>
+  <svg class="definiciones" aria-hidden="true"><symbol id="icono-compartir" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></symbol></svg>
   <header id="cabecera">
-    <button class="icono" id="ayuda" aria-label="Cómo elegir tu carta" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3.5v.1"/></svg>
-    </button>
+    <a class="icono" href="#perfil" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
+    <button class="icono" id="volver" type="button" aria-label="Cerrar carta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <img class="marca" src="./assets/logo-nieves-app.webp" width="1995" height="461" alt="Nieves" fetchpriority="high">
-    <button class="icono" id="compartir" aria-label="Compartir la app">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></svg>
-    </button>
+    <a class="icono" href="#notificaciones" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></a>
   </header>
-  <main>
-    <div class="intro">
-      <p class="etiqueta">Cartas de Bendiciones</p>
-      <h1 id="pregunta">¿Necesitas una señal?</h1>
-      <p class="bajada" id="invitacion">Saca una carta y descubre <span>el mensaje que te espera hoy.</span></p>
-      <time id="fecha" hidden></time>
-    </div>
-    <section aria-label="Carta del día" class="experiencia">
-      <div id="mazo" role="group" aria-label="Elige una carta" hidden></div>
-      <article id="elegida" tabindex="-1" aria-labelledby="titulo" aria-describedby="mensaje" hidden>
-        <div class="giro">
-          <div class="dorso" aria-hidden="true"></div>
-          <img class="frente" id="ilustracion" alt="">
+  <main id="contenido">
+    <section id="cartas" data-seccion="cartas" aria-labelledby="pregunta">
+      <div class="intro">
+        <div class="encabezado-cartas">
+          <button class="icono" id="ayuda" aria-label="Cómo elegir tu carta" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3.5v.1"/></svg>
+          </button>
+          <p class="etiqueta">Cartas de Bendiciones</p>
+          <button class="icono" id="compartir-mazo" aria-label="Compartir la app">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icono-compartir"/></svg>
+          </button>
         </div>
-        <h2 id="titulo" class="solo-lectura"></h2>
-        <p id="mensaje" class="solo-lectura"></p>
-      </article>
-      <p id="estado" role="status">Preparando el mazo…</p>
-      <div id="controles" hidden>
-        <button id="anterior" class="icono" aria-label="Carta anterior" aria-controls="mazo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <button id="barajar" class="accion">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/></svg>
-          Barajar cartas
-        </button>
-        <button id="siguiente" class="icono" aria-label="Carta siguiente" aria-controls="mazo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-        </button>
+        <h1 id="pregunta">¿Necesitas una señal?</h1>
+        <p class="bajada" id="invitacion">Saca una carta y descubre <span>el mensaje que te espera hoy.</span></p>
+        <time id="fecha" hidden></time>
       </div>
-      <div id="acciones-carta" role="group" aria-label="Acciones de la carta" hidden>
-        <button id="volver" class="icono" aria-label="Volver a la selección de cartas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-        </button>
-        <button id="escuchar" class="icono" aria-label="Reproducir mensaje">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M7 4v16l13-8z"/></svg>
-        </button>
-      </div>
-      <button id="reintentar" class="accion" hidden>Volver a intentar</button>
+      <section aria-label="Carta del día" class="experiencia">
+        <div id="mazo" role="group" aria-label="Elige una carta" hidden></div>
+        <article id="elegida" tabindex="-1" aria-labelledby="titulo" aria-describedby="mensaje" hidden>
+          <div class="giro">
+            <div class="dorso" aria-hidden="true"></div>
+            <img class="frente" id="ilustracion" alt="">
+          </div>
+          <h2 id="titulo" class="solo-lectura"></h2>
+          <p id="mensaje" class="solo-lectura"></p>
+        </article>
+        <p id="estado" role="status">Preparando el mazo…</p>
+        <div id="controles" hidden>
+          <button id="anterior" class="icono" aria-label="Carta anterior" aria-controls="mazo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button id="barajar" class="accion">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/></svg>
+            Barajar cartas
+          </button>
+          <button id="siguiente" class="icono" aria-label="Carta siguiente" aria-controls="mazo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div id="acciones-carta" role="group" aria-label="Acciones de la carta" hidden>
+          <button id="escuchar" class="icono" aria-label="Reproducir mensaje">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M7 4v16l13-8z"/></svg>
+          </button>
+          <button class="icono" id="compartir" aria-label="Compartir esta carta">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icono-compartir"/></svg>
+          </button>
+        </div>
+        <button id="reintentar" class="accion" hidden>Volver a intentar</button>
+      </section>
+    </section>
+    <section class="provisional" id="inicio" data-seccion="inicio" aria-labelledby="titulo-inicio" hidden>
+      <h1 id="titulo-inicio">Inicio</h1>
+      <p>Próximamente</p>
+    </section>
+    <section class="provisional" id="retos" data-seccion="retos" aria-labelledby="titulo-retos" hidden>
+      <h1 id="titulo-retos">Retos</h1>
+      <p>Próximamente</p>
+    </section>
+    <section class="provisional" id="diario" data-seccion="diario" aria-labelledby="titulo-diario" hidden>
+      <h1 id="titulo-diario">Diario</h1>
+      <p>Próximamente</p>
+    </section>
+    <section class="provisional" id="descubre" data-seccion="descubre" aria-labelledby="titulo-descubre" hidden>
+      <h1 id="titulo-descubre">Descubre</h1>
+      <p>Próximamente</p>
+    </section>
+    <section class="provisional" id="perfil" data-seccion="perfil" aria-labelledby="titulo-perfil" hidden>
+      <h1 id="titulo-perfil">Perfil</h1>
+      <p>Próximamente</p>
+    </section>
+    <section class="provisional" id="notificaciones" data-seccion="notificaciones" aria-labelledby="titulo-notificaciones" hidden>
+      <h1 id="titulo-notificaciones">Notificaciones</h1>
+      <p>Próximamente</p>
     </section>
   </main>
+  <nav id="menu-principal" aria-label="Navegación principal">
+    <a href="#inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Inicio</span>
+    </a>
+    <a href="#retos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg><span>Retos</span>
+    </a>
+    <a href="#cartas" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 18-3-1a2 2 0 0 1-1.3-2.5L5.5 5a2 2 0 0 1 2.5-1.3l3.5 1"/><rect x="9" y="5" width="12" height="16" rx="2"/><path d="M15 9c0 2.4-1.4 4-3 4 1.6 0 3 1.6 3 4 0-2.4 1.4-4 3-4-1.6 0-3-1.6-3-4Z"/></svg><span>Cartas</span>
+    </a>
+    <a href="#diario">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h3m-3 5h3m-3 5h3m6-9h5m-5 4h5"/></svg><span>Diario</span>
+    </a>
+    <a href="#descubre">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Descubre</span>
+    </a>
+  </nav>
   <dialog id="guia" aria-labelledby="titulo-guia">
     <h2 id="titulo-guia">Tu carta del día</h2>
     <p>Desliza las cartas a izquierda o derecha. También puedes tocar una carta lateral o usar las flechas. Cuando quieras abrir una carta, toca la del centro.</p>
