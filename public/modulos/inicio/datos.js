@@ -1,6 +1,17 @@
 import { abrirDatos } from '../datos.js';
 
+const prueba = new URLSearchParams(location.search).get('prueba') === '1';
+const datosPrueba = new Map();
+
 async function consultar(clave, actualizar) {
+  if (prueba) {
+    const actual = datosPrueba.get(clave);
+    if (!actualizar) return actual;
+    const resultado = actualizar(actual);
+    datosPrueba.set(clave, resultado);
+    return resultado;
+  }
+
   const db = await abrirDatos();
   return new Promise((resolve, reject) => {
     const transaccion = db.transaction('inicio', actualizar ? 'readwrite' : 'readonly');

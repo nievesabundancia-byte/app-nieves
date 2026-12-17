@@ -2,6 +2,8 @@
 
 La ruta `#inicio` permite elegir un área, guardar un deseo y retomar el recorrido de diez días. El acceso a Cartas está disponible antes y después de guardar. La ruta raíz mantiene Cartas como entrada durante el desarrollo.
 
+La vista `?prueba=1#inicio` empieza en la bienvenida cada vez que se carga. El deseo y el avance de prueba se conservan en memoria al cambiar de sección y se descartan al recargar.
+
 ## Datos guardados
 
 `public/modulos/inicio/datos.js` exporta `leerDeseo()` para que el diario y el panel visionario puedan consultar el mismo registro. Devuelve `{ area, texto, actualizado }` o `undefined`. La actualización de IndexedDB agrega un almacén para Inicio y conserva las cartas guardadas en `bendiciones`.
