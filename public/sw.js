@@ -1,11 +1,11 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const version = prefijo + '12';
+const version = prefijo + '13';
 // Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
 const portada = './';
 const catalogo = './modulos/cartas/catalogo.json';
 const base = [portada, './estilo.css', './modulos/cartas/vista.js', './modulos/cartas/diario.js',
   './modulos/cartas/carrusel.js', './manifest.webmanifest', './assets/icono-180.png', './assets/icono-192.png', './assets/icono-512.png',
-  './assets/cartas/reverso.webp', './assets/outfit/latin.woff2', catalogo];
+  './assets/logo-manifiesta-con-nieves.webp', './assets/cartas/reverso.webp', './assets/outfit/latin.woff2', catalogo];
 
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(version);
