@@ -1,5 +1,6 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const version = prefijo + '18';
+const revision = '19';
+const version = prefijo + revision;
 // Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
 const portada = './';
 const catalogo = './modulos/cartas/catalogo.json';
@@ -10,7 +11,15 @@ const base = [portada, './estilo.css', './modulos/cartas/vista.js', './modulos/c
 
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(version);
-  await cache.addAll(base.map(url => new Request(new URL(url, self.location), { cache: 'reload' })));
+  // Solicita los archivos de esta versión, pero conserva sus rutas normales en la caché.
+  await Promise.all(base.map(async ruta => {
+    const url = new URL(ruta, self.location);
+    const clave = url.href;
+    url.searchParams.set('revision', revision);
+    const respuesta = await fetch(url, { cache: 'reload' });
+    if (!respuesta.ok || respuesta.redirected) throw new Error('No se pudo guardar ' + ruta);
+    await cache.put(clave, respuesta);
+  }));
   const cartas = await (await cache.match(catalogo)).json();
   for (let i = 0; i < cartas.length; i += 6) {
     const lote = cartas.slice(i, i + 6);
