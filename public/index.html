@@ -14,11 +14,11 @@
   <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
 </head>
 <body>
-  <header>
+  <header id="cabecera">
     <button class="icono" id="ayuda" aria-label="Cómo elegir tu carta" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3.5v.1"/></svg>
     </button>
-    <img class="marca" src="./assets/logo-manifiesta-con-nieves.webp" width="132" height="44" alt="Manifiesta con Nieves">
+    <img class="marca" src="./assets/logo-nieves-app.webp" width="1995" height="461" alt="Nieves" fetchpriority="high">
     <button class="icono" id="compartir" aria-label="Compartir la app">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></svg>
     </button>
@@ -32,16 +32,15 @@
     </div>
     <section aria-label="Carta del día" class="experiencia">
       <div id="mazo" role="group" aria-label="Elige una carta" hidden></div>
-      <article id="elegida" tabindex="-1" aria-labelledby="titulo" hidden>
+      <article id="elegida" tabindex="-1" aria-labelledby="titulo" aria-describedby="mensaje" hidden>
         <div class="giro">
           <div class="dorso" aria-hidden="true"></div>
           <img class="frente" id="ilustracion" alt="">
         </div>
-        <h2 id="titulo"></h2>
-        <p id="mensaje"></p>
+        <h2 id="titulo" class="solo-lectura"></h2>
+        <p id="mensaje" class="solo-lectura"></p>
       </article>
       <p id="estado" role="status">Preparando el mazo…</p>
-      <button id="otra" class="accion" hidden>Elegir otra carta</button>
       <div id="controles" hidden>
         <button id="anterior" class="icono" aria-label="Carta anterior" aria-controls="mazo">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -54,10 +53,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
-      <button id="escuchar" class="accion" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M6 4v16l14-8z"/></svg>
-        <span>Escuchar mensaje</span>
-      </button>
+      <div id="acciones-carta" role="group" aria-label="Acciones de la carta" hidden>
+        <button id="volver" class="icono" aria-label="Volver a la selección de cartas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </button>
+        <button id="escuchar" class="icono" aria-label="Reproducir mensaje">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M7 4v16l13-8z"/></svg>
+        </button>
+      </div>
       <button id="reintentar" class="accion" hidden>Volver a intentar</button>
     </section>
   </main>

@@ -1,3 +1,4 @@
+import { configurarCabecera } from '../cabecera.js';
 import { crearCarrusel } from './carrusel.js';
 import { cartaDiaria, fechaLocal, hastaMedianoche } from './diario.js';
 
@@ -8,7 +9,11 @@ const giro = elegida.querySelector('.giro');
 const estado = porId('estado');
 const reintentar = porId('reintentar');
 const controles = porId('controles');
+const acciones = porId('acciones-carta');
 const escuchar = porId('escuchar');
+const hayVoz = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+escuchar.disabled = !hayVoz;
+if (!hayVoz) escuchar.setAttribute('aria-label', 'Lectura en voz alta no disponible');
 const pregunta = porId('pregunta');
 const preguntaOriginal = pregunta.textContent;
 const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,31 +22,36 @@ const canal = !prueba && 'BroadcastChannel' in window ? new BroadcastChannel('be
 const carrusel = crearCarrusel(mazo, elegir, pocoMovimiento);
 porId('anterior').addEventListener('click', () => carrusel.pasar(-1));
 porId('siguiente').addEventListener('click', () => carrusel.pasar(1));
-let catalogo, dia, temporizador, revision = 0, ocupada = false;
+let catalogo, cartaActual, dia, temporizador, revision = 0, ocupada = false;
 
 if (prueba) {
   porId('titulo-guia').textContent = 'Modo de prueba';
   porId('regla').textContent = 'Puedes elegir tantas veces como quieras. Tu carta del día se guarda por separado.';
-  porId('otra').addEventListener('click', evento => {
-    detenerLectura();
-    cancelarAnimaciones();
-    mostrarLectura(false);
-    mazo.classList.remove('pausado');
-    estado.textContent = 'Modo de prueba';
-    if (evento.detail === 0) carrusel.enfocar();
-  });
 }
 
+porId('volver').addEventListener('click', evento => {
+  detenerLectura();
+  cancelarAnimaciones();
+  if (dia !== fechaLocal()) return sincronizar();
+  mostrarLectura(false);
+  mazo.classList.remove('pausado');
+  estado.textContent = prueba ? 'Modo de prueba' : 'Ya tienes carta para hoy. Toca el centro para volver a verla.';
+  if (evento.detail === 0) carrusel.enfocar();
+});
+
 function mostrarLectura(visible) {
-  const titulo = prueba ? 'Tu carta' : 'Tu carta de hoy';
-  pregunta.textContent = visible ? titulo : preguntaOriginal;
-  porId('otra').hidden = !prueba || !visible;
+  porId('aviso').textContent = '';
+  document.body.classList.toggle('lectura', visible);
+  configurarCabecera(visible
+    ? { acciones, etiqueta: 'Compartir esta carta' }
+    : { guia: porId('guia') });
+  pregunta.textContent = visible ? 'Tu carta' : preguntaOriginal;
   porId('invitacion').hidden = visible;
   porId('fecha').hidden = !visible;
   mazo.hidden = visible;
   controles.hidden = visible || catalogo.length < 2;
   elegida.hidden = !visible;
-  escuchar.hidden = !visible || !('speechSynthesis' in window);
+  acciones.hidden = !visible;
 }
 
 function repartir() {
@@ -67,36 +77,49 @@ porId('barajar').addEventListener('click', () => {
 });
 
 let lectura;
+function actualizarAudio(estado) {
+  escuchar.setAttribute('aria-label', estado);
+  porId('simbolo').setAttribute('d', estado === 'Pausar mensaje'
+    ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M7 4v16l13-8z');
+}
+
 function finLectura() {
   lectura = null;
-  escuchar.querySelector('span').textContent = 'Escuchar mensaje';
-  porId('simbolo').setAttribute('d', 'M6 4v16l14-8z');
+  actualizarAudio('Reproducir mensaje');
 }
 
 function detenerLectura() {
   if (!lectura) return;
   finLectura();
   speechSynthesis.cancel();
+  if (speechSynthesis.paused) speechSynthesis.resume();
 }
 
 escuchar.addEventListener('click', () => {
-  if (lectura) return detenerLectura();
-  const voz = new SpeechSynthesisUtterance(porId('titulo').textContent + '. ' + porId('mensaje').textContent);
+  if (!hayVoz || !cartaActual || elegida.hidden) return;
+  if (lectura) {
+    lectura.pausada = !lectura.pausada;
+    actualizarAudio(lectura.pausada ? 'Reanudar mensaje' : 'Pausar mensaje');
+    if (lectura.pausada) speechSynthesis.pause();
+    else speechSynthesis.resume();
+    return;
+  }
+  const voz = new SpeechSynthesisUtterance(cartaActual.mensaje);
   voz.lang = 'es-ES';
   voz.rate = .94;
-  lectura = voz;
+  lectura = { voz, pausada: false };
   voz.onend = () => {
-    if (lectura === voz) finLectura();
+    if (lectura?.voz === voz) finLectura();
   };
   voz.onerror = () => {
-    if (lectura !== voz) return;
+    if (lectura?.voz !== voz) return;
     finLectura();
     avisar('No se pudo reproducir el mensaje.');
   };
-  escuchar.querySelector('span').textContent = 'Detener lectura';
-  porId('simbolo').setAttribute('d', 'M5 5h14v14H5z');
+  actualizarAudio('Pausar mensaje');
   speechSynthesis.speak(voz);
 });
+window.addEventListener('pagehide', detenerLectura);
 
 let aviso;
 function avisar(texto) {
@@ -105,21 +128,28 @@ function avisar(texto) {
   aviso = setTimeout(() => { porId('aviso').textContent = ''; }, 3200);
 }
 
-porId('ayuda').addEventListener('click', () => porId('guia').showModal());
+configurarCabecera({ guia: porId('guia') });
 porId('compartir').addEventListener('click', async () => {
   const url = new URL(prueba ? './?prueba=1' : './', location.href).href;
+  const carta = !elegida.hidden && cartaActual;
+  const datos = carta
+    ? { title: carta.titulo, text: carta.titulo + ' · ' + carta.mensaje, url }
+    : { title: document.title, url };
+  const texto = carta ? datos.text + ' ' + url : url;
   try {
     if (navigator.share) {
-      await navigator.share({ title: document.title, url });
+      await navigator.share(datos);
       return;
     }
-    await navigator.clipboard.writeText(url);
-    avisar('Enlace de la app copiado');
+    await navigator.clipboard.writeText(texto);
+    avisar(carta ? 'Mensaje y enlace copiados' : 'Enlace de la app copiado');
   } catch (error) {
     if (error.name === 'AbortError') return;
     const dialogo = porId('enlace');
     const campo = dialogo.querySelector('input');
-    campo.value = url;
+    porId('titulo-enlace').textContent = carta ? 'Compartir esta carta' : 'Compartir la app';
+    campo.setAttribute('aria-label', carta ? 'Mensaje y enlace de la app' : 'Enlace a la app');
+    campo.value = texto;
     dialogo.showModal();
     campo.select();
   }
@@ -139,15 +169,16 @@ const equivalencias = new Map([
 function revelar(guardada, origen) {
   const nuevaId = equivalencias.get(guardada.id);
   const carta = nuevaId ? catalogo.find(c => c.id === nuevaId) : guardada;
+  cartaActual = carta;
   mostrarLectura(true);
   porId('titulo').textContent = carta.titulo;
   porId('mensaje').textContent = carta.mensaje;
   const imagen = porId('ilustracion');
   imagen.width = carta.ancho;
   imagen.height = carta.alto;
-  giro.style.setProperty('--proporcion', carta.ancho / carta.alto);
+  elegida.style.setProperty('--proporcion', carta.ancho / carta.alto);
   imagen.src = carta.ilustracion;
-  estado.textContent = prueba ? 'Modo de prueba' : 'Mañana podrás elegir otra carta.';
+  estado.textContent = '';
   if (!origen) return;
   elegida.focus({ preventScroll: true });
   if (pocoMovimiento.matches) {
@@ -163,15 +194,16 @@ function revelar(guardada, origen) {
     { transform: inicio + ' rotateY(-180deg)' },
     { transform: 'translate(0, 0) scale(1, 1) rotateY(0)' }
   ], { duration: 560, easing: 'cubic-bezier(.36, 0, .64, 1)' });
-  porId('mensaje').animate([{ opacity: 0 }, { opacity: 1 }],
-    { delay: 390, duration: 220, fill: 'backwards' });
 }
 
 function fallo() {
-  porId('otra').hidden = true;
+  detenerLectura();
+  cartaActual = null;
+  document.body.classList.remove('lectura');
+  configurarCabecera({ guia: porId('guia') });
   mazo.hidden = true;
   controles.hidden = true;
-  escuchar.hidden = true;
+  acciones.hidden = true;
   elegida.hidden = true;
   estado.textContent = 'No se pudo abrir o guardar tu carta en este dispositivo.';
   reintentar.hidden = false;
@@ -191,7 +223,7 @@ async function elegir(boton, carta) {
     ]);
     if (turno !== revision) return;
     if (dia !== fechaLocal()) return sincronizar();
-    revelar(guardada, guardada.id === carta.id ? origen : null);
+    revelar(guardada, origen);
     canal?.postMessage(dia);
   } catch {
     if (turno === revision) fallo();
@@ -212,7 +244,8 @@ async function sincronizar() {
     detenerLectura();
     cancelarAnimaciones();
     controles.hidden = true;
-    escuchar.hidden = true;
+    acciones.hidden = true;
+    cartaActual = null;
     ocupada = false;
     mazo.hidden = true;
     elegida.hidden = true;
@@ -234,8 +267,13 @@ async function sincronizar() {
     const guardada = await cartaDiaria(hoy);
     if (turno !== revision) return;
     if (hoy !== fechaLocal()) return sincronizar();
-    if (guardada) revelar(guardada);
-    else if (cambio || mazo.hidden) repartir();
+    if (guardada) {
+      // Prepara también el mazo al restaurar la sesión. Volver no borra la elección.
+      if (!cartaActual) {
+        if (mazo.hidden) repartir();
+        revelar(guardada);
+      }
+    } else if (cambio || mazo.hidden) repartir();
   } catch {
     if (turno === revision) fallo();
   }
@@ -245,7 +283,8 @@ reintentar.addEventListener('click', sincronizar);
 window.addEventListener('pageshow', sincronizar);
 window.addEventListener('focus', sincronizar);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) sincronizar();
+  if (document.hidden) detenerLectura();
+  else sincronizar();
 });
 if (canal) canal.onmessage = sincronizar;
 sincronizar();

@@ -12,7 +12,15 @@ El navegador actualiza el abanico una vez por fotograma. Al soltar, la velocidad
 
 Si se deja quieto el abanico, la carta central da dos saltitos suaves tras una pausa. Al tocarla o activarla con el teclado, las laterales se desvanecen en 270 ms y la elegida crece mientras gira durante 560 ms. Con movimiento reducido se omiten la inercia, los saltitos y el giro, y la carta se revela con un fundido breve.
 
-La vista de lectura muestra la fecha local, la ilustración, el título y el mensaje. El botón de escucha usa la síntesis de voz en español del dispositivo cuando está disponible. El botón de compartir envía la dirección de la app o permite copiarla. La elección es privada.
+## Cabecera y carta revelada
+
+La cabecera de `public/index.html` permanece montada al cambiar de pantalla. Los módulos pueden importar `configurarCabecera` de `public/modulos/cabecera.js`. La opción `guia` indica el diálogo de ayuda. La opción `acciones` traslada el botón de compartir al contenedor indicado y `etiqueta` define su nombre accesible. El logo de 130 px se sirve desde `public/assets/logo-nieves-app.webp` y se guarda en la caché sin conexión.
+
+En «Tu carta» se muestran la fecha local y la imagen completa. El ancho objetivo es el 92 % de la pantalla. Los márgenes automáticos ceden primero el espacio disponible. Si falta altura, la carta se reduce proporcionalmente para dejar visibles los controles. El fondo mantiene la respiración de diez segundos salvo con movimiento reducido.
+
+- **Volver** regresa al mazo. En la vista diaria, volver a tocar el centro abre la carta ya guardada hasta medianoche.
+- **Reproducir** usa la síntesis de voz en español del dispositivo para leer la frase. El mismo control pausa y reanuda. Al salir se cancela la voz. Si el navegador carece de síntesis, el botón queda desactivado.
+- **Compartir** ofrece el título, la frase y el enlace de la app. Sin menú nativo se puede copiar el contenido. En la selección se comparte solo el enlace de la app.
 
 ## Elección diaria
 
@@ -22,7 +30,7 @@ La vista calcula el intervalo hasta la siguiente medianoche con el calendario lo
 
 ## Las 64 cartas de Nieves
 
-Cada anverso es una copia WebP de la ilustración original a 1000 píxeles de ancho. Las 64 copias ocupan unos 6 MB en total. El título está impreso en cada ilustración y también se incluye en el HTML para los lectores de pantalla y la voz. El mensaje aparece debajo al terminar el giro. La prueba utiliza el primer mensaje de cada geometría. Para «Regalo» se eligió la versión 1.
+Cada anverso es una copia WebP de la ilustración original a 1000 píxeles de ancho. Las 64 copias ocupan unos 6 MB en total. El título está impreso en cada ilustración y también se incluye en el HTML para los lectores de pantalla y la voz. El mensaje se mantiene en el catálogo, en la lectura accesible y en la voz. Las ilustraciones actuales aún no llevan la frase integrada. La prueba utiliza el primer mensaje de cada geometría. Para «Regalo» se eligió la versión 1.
 
 Las 64 cartas comparten el reverso de geometría dorada de Nieves. La copia de `REVERSO.png` en WebP conserva las dimensiones originales de 1024 × 1536 píxeles y pesa 94 KB. El abanico y el giro usan el mismo archivo. El reverso se guarda aparte del catálogo de anversos.
 
@@ -50,14 +58,14 @@ Ejemplo de una entrada del catálogo
 
 ## Comprobar la experiencia
 
-Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Elegir otra carta** vuelve a la misma posición. **Barajar cartas** mezcla todo el catálogo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
+Para ensayar el giro varias veces, abre la vista previa con `?prueba=1`. El botón **Volver** recupera la misma posición y permite elegir de nuevo. **Barajar cartas** mezcla todo el catálogo. Esta vista se abre siempre con el mazo boca abajo y funciona en memoria, al margen de la elección diaria de IndexedDB.
 
 - Desliza despacio una posición y vuelve. Comprueba que se recupera la misma carta central y que ninguna se abre. Prueba también un gesto corto, un desplazamiento vertical y un toque lateral.
 - En el iPhone, empieza sobre la carta central, baja un poco el dedo y, sin levantarlo, desliza hacia la izquierda. Repite hacia la derecha y hacia arriba en diagonal. El título debe quedar fijo y el navegador debe conservar su barra sin mostrar los controles de recarga. Arrastra solo en vertical y comprueba que la carta sigue cerrada y en su sitio.
 - En móvil, prueba los bordes izquierdo y derecho. Cada toque debe pasar una posición. Comprueba que un roce de 20 píxeles desde el reposo deja la misma carta y que con dos dedos no se abre ninguna.
 - Da un impulso rápido. Comprueba que pasan varias cartas, que puedes frenar con un toque y que solo se confirma la elección al tocar la central una vez asentada.
 - Encadena varios impulsos en el mismo sentido. Interrumpe el último mientras frena y arrastra en sentido contrario sin levantar el dedo. Comprueba que ninguna carta salta de posición. Repite con un recorrido en diagonal.
-- Recorre 64 posiciones con la flecha derecha y regresa con la izquierda. Debes recuperar el mismo orden y volver al principio. Toca la carta central y comprueba su ilustración y mensaje.
+- Recorre 64 posiciones con la flecha derecha y regresa con la izquierda. Debes recuperar el mismo orden y volver al principio. Toca la carta central y comprueba su ilustración. Reproduce la frase, pausa, reanuda y vuelve al mazo. La voz debe detenerse. Comprueba también el texto ofrecido al compartir.
 - Recarga y vuelve a abrir la app. Debes recuperar la carta del día. Prueba tres pulsaciones seguidas y abre una segunda pestaña para comprobar que ambas muestran la primera elección.
 - Con la zona Europe/Madrid, simula las 23:59 y cruza las 00:00 con la app abierta. Debes poder elegir de nuevo. Repite dejando la página en segundo plano y volviendo al día siguiente.
 - Activa «Reducir movimiento». El carrusel debe seguir operativo sin saltitos y la ilustración debe aparecer sin giro.
