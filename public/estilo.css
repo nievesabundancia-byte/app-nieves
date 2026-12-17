@@ -42,15 +42,35 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
+  position: relative;
+  isolation: isolate;
   margin: 0;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   text-align: center;
+  background: var(--blanco);
+}
+/* El degradado permanece fijo. Solo cambia su opacidad sobre el blanco. */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .9;
   --centro: calc(50% + 45px + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
   --radio-fondo: calc(var(--alto-mazo) / 2 + var(--aire) + 124px);
-  background: radial-gradient(ellipse min(89vw, 720px) var(--radio-fondo) at 50% var(--centro),
+  background: radial-gradient(ellipse var(--radio-x, min(89vw, 720px)) var(--radio-fondo) at var(--centro-x, 50%) var(--centro),
     var(--azul-celeste), var(--azul-cielo) 31%, var(--azul-claro) 63%, var(--azul-hielo) 82%, var(--blanco));
+}
+@keyframes respirar {
+  0%, 100% { opacity: .9; }
+  50% { opacity: .87; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::before { animation: respirar 10s ease-in-out infinite; }
+  body:has(#mazo[hidden], dialog[open])::before { animation-play-state: paused; }
 }
 button, input { font: inherit; color: inherit; }
 button {
@@ -69,18 +89,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--azul-profun
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 header {
   background: var(--blanco);
-  padding: calc(env(safe-area-inset-top) + 4px) max(2px, var(--margen-lateral), (100% - 720px) / 2) 4px;
+  padding: env(safe-area-inset-top) max(2px, var(--margen-lateral), (100% - 720px) / 2) 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-.marca { object-fit: contain; min-width: 0; }
+.marca { width: calc(132px * 1.18); height: auto; object-fit: contain; min-width: 0; }
 .icono { width: 44px; flex: none; color: var(--oro-oscuro); border-radius: 50%; }
 .icono:hover { background: var(--azul-hielo); }
 main {
-  margin: auto 0;
+  flex: auto;
+  display: flex;
+  flex-direction: column;
   padding: 18px max(14px, var(--margen-lateral)) calc(16px + env(safe-area-inset-bottom));
 }
+/* Reserva el 85 % del espacio superior y deja el 15 % restante bajo el texto. */
+main::before { content: ""; flex-grow: .85; }
+.intro { flex-grow: .15; position: relative; top: .7px; }
+main::after { content: ""; flex-grow: 1; }
 .etiqueta {
   display: flex;
   align-items: center;
@@ -161,9 +187,9 @@ h1 { margin: 8px 0 6px; font-size: clamp(1.625rem, 7.7vw, 2rem); letter-spacing:
 #barajar {
   padding-inline: clamp(14px, 5vw, 22px);
   background: var(--oro-barajar);
-  text-shadow: 0 0 2px rgb(42 46 62 / 60%), 0 1px 3px rgb(42 46 62 / 35%);
+  text-shadow: 0 0 2px rgb(42 46 62 / 45%), 0 1px 2px rgb(42 46 62 / 20%);
 }
-#barajar svg { filter: drop-shadow(0 1px 1px rgb(42 46 62 / 55%)); }
+#barajar svg { filter: drop-shadow(0 .5px 1px rgb(42 46 62 / 38%)); }
 #barajar:active { filter: brightness(.94); }
 #controles .icono { border: 1px solid var(--oro-oscuro); background: var(--blanco); }
 #controles .icono:active { background: var(--oro-champan); color: var(--oro-sombra); }
@@ -227,10 +253,28 @@ dialog input { width: 100%; margin: 18px 0; padding: 10px; border: 1px solid var
   .bajada { font-size: min(4.5vw, 1.125rem); }
 }
 @media (max-height: 680px) {
-  header { padding-block: env(safe-area-inset-top) 0; }
-  main { padding-block: 9px calc(9px + env(safe-area-inset-bottom)); }
+  /* La cabecera compacta pasa de 44 a 52 px al ampliar el logo. */
+  main { padding-block: 1px calc(9px + env(safe-area-inset-bottom)); }
+  .intro { top: 6.65px; }
   :root { --alto-mazo: calc(var(--ancho) * 2.56 + 40px); }
   #estado { margin-bottom: 12px; }
   h1 { margin-block: 4px; }
+}
+/* En horizontal, deja los controles a la vista y centra la luz bajo el abanico. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+  body:has(#mazo:not([hidden]))::before { --centro-x: 73%; --radio-x: 50vw; }
+  main:has(#mazo:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+  main:has(#mazo:not([hidden]))::before, main:has(#mazo:not([hidden]))::after { content: none; }
+  #mazo {
+    width: 100%;
+    height: clamp(242px, var(--alto-util) - 102px, var(--alto-mazo));
+    padding-top: clamp(0px, 364px - var(--alto-util), 20px);
+  }
+  #controles { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { #mazo:not(.moviendo) .central { animation: none; } }
