@@ -82,21 +82,41 @@
         <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
         <a class="enlace-inicio" href="#cartas" data-navegar>Recibe tu carta</a>
       </div>
-      <form id="formulario-deseo" class="panel-inicio" hidden>
+      <form id="formulario-deseo" class="pasos-deseo" aria-label="Mi deseo" hidden>
+        <div class="barra-deseo">
+          <button id="atras-deseo" class="icono" type="button" aria-label="Volver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          <div class="progreso-deseo">
+            <span id="paso-deseo">Paso 1 de 2</span>
+            <progress id="barra-progreso-deseo" max="2" value="1" aria-label="Progreso del deseo"></progress>
+          </div>
+        </div>
         <fieldset id="elegir-area">
-          <legend>¿Qué quieres manifestar?</legend>
+          <legend id="titulo-area" tabindex="-1">¿Qué quieres manifestar?</legend>
           <div id="opciones-deseo"></div>
         </fieldset>
         <div id="escribir-deseo" hidden>
           <p id="area-elegida"></p>
-          <label for="texto-deseo">Escribe tu deseo con tus propias palabras</label>
+          <label id="titulo-texto-deseo" for="texto-deseo" tabindex="-1">Escribe tu deseo con tus propias palabras</label>
           <textarea id="texto-deseo" rows="5" maxlength="1000" required></textarea>
           <button type="submit" class="accion">Guardar mi deseo</button>
           <button id="cambiar-area" class="enlace-inicio" type="button">Cambiar de área</button>
         </div>
-        <button id="cancelar-deseo" class="enlace-inicio" type="button">Cancelar</button>
       </form>
       <div id="resumen-inicio" hidden>
+        <section class="panel-inicio" id="tarjeta-practica">
+          <h2>Tu práctica de hoy</h2>
+          <p id="mi-practica"></p>
+          <audio id="audio-practica" aria-label="Audio de tu práctica de hoy" controls preload="none" hidden></audio>
+          <ul id="entrenamientos-inicio" aria-label="Entrenamientos del área" hidden></ul>
+        </section>
+        <section class="panel-inicio" id="tarjeta-camino">
+          <h2 id="titulo-camino" tabindex="-1">Tu camino de 10 días</h2>
+          <p id="deseo-camino" hidden></p>
+          <p id="progreso-inicio"></p>
+          <button id="abrir-camino" class="accion" type="button">Empieza tu camino</button>
+        </section>
         <section class="panel-inicio" aria-labelledby="titulo-deseo">
           <h2 id="titulo-deseo" tabindex="-1">Mi deseo</h2>
           <p id="mi-area"></p>
@@ -104,18 +124,8 @@
           <button id="editar-deseo" class="enlace-inicio" type="button">Editar deseo o área</button>
         </section>
         <section class="panel-inicio">
-          <h2>Tu práctica de hoy</h2>
-          <p id="mi-practica"></p>
-          <audio id="audio-practica" aria-label="Audio de tu práctica de hoy" controls preload="none" hidden></audio>
-        </section>
-        <section class="panel-inicio">
           <h2>Tu decreto de la semana</h2>
           <p id="mi-decreto"></p>
-        </section>
-        <section class="panel-inicio">
-          <h2 id="titulo-camino" tabindex="-1">Empieza tu camino</h2>
-          <p id="progreso-inicio"></p>
-          <button id="abrir-camino" class="accion" type="button">Empezar</button>
         </section>
         <section class="panel-inicio">
           <h2>Recibe tu carta</h2>

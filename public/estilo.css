@@ -423,15 +423,6 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
   width: fit-content;
 }
 #formulario-deseo fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-#opciones-deseo { display: grid; gap: 8px; margin-block: 14px 6px; }
-#opciones-deseo button {
-  justify-content: flex-start;
-  padding: 10px 14px;
-  border: 1px solid var(--azul-claro);
-  border-radius: 12px;
-  background: var(--azul-hielo);
-  text-align: left;
-}
 #texto-deseo {
   display: block;
   width: 100%;
@@ -446,3 +437,100 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
 #texto-deseo:focus-visible { outline: 3px solid var(--azul-profundo); outline-offset: 3px; }
 #audio-practica { display: block; width: 100%; }
 #aviso-inicio { padding: 10px 14px; border-radius: 12px; background: var(--blanco); color: var(--azul-profundo); }
+
+
+#inicio .accion {
+  background: linear-gradient(110deg, #c9a85f, #e5cf96 50%, #f3e4bc);
+  color: var(--azul-profundo);
+  text-shadow: none;
+  box-shadow: none;
+}
+#inicio .accion:is(:hover, :active) { filter: brightness(.97); }
+
+body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) {
+  background: radial-gradient(ellipse at 50% 43%, #d9effc, #f8fbfd 74%, #fff);
+}
+body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden]))::before { display: none; }
+body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) #contenido {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) :is(#cabecera a, #menu-principal, #titulo-inicio) {
+  display: none;
+}
+.pasos-deseo {
+  max-width: 470px;
+  margin-inline: auto;
+}
+.barra-deseo {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.progreso-deseo {
+  width: min(112px, 100%);
+  justify-self: center;
+  text-align: center;
+  font-size: .75rem;
+  color: var(--azul-oscuro);
+}
+.progreso-deseo progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: #d7e6f4;
+  color: var(--oro-oscuro);
+}
+.progreso-deseo progress::-webkit-progress-bar { background: #d7e6f4; border-radius: 6px; }
+.progreso-deseo progress::-webkit-progress-value { background: var(--oro-oscuro); border-radius: 6px; }
+.progreso-deseo progress::-moz-progress-bar { background: var(--oro-oscuro); border-radius: 6px; }
+#formulario-deseo legend, #formulario-deseo label {
+  display: block;
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  font-weight: 680;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+}
+#formulario-deseo legend {
+  width: 100%;
+  text-align: center;
+  padding: 0;
+  margin-bottom: 16px;
+}
+#opciones-deseo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2.5vw, 13px);
+}
+#opciones-deseo button {
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 82px;
+  padding: 9px;
+  border: 1px solid #d5e5f1;
+  border-radius: 15px;
+  background: #fffefd;
+  color: var(--azul-profundo);
+  text-align: center;
+  font-size: clamp(.85rem, 3.7vw, .98rem);
+  font-weight: 560;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+#opciones-deseo button:nth-child(4n+2), #opciones-deseo button:nth-child(4n+3) { background: #f5fbff; }
+#opciones-deseo svg { width: 20px; height: 20px; stroke-width: 1.45; color: var(--oro-texto); flex: none; }
+#opciones-deseo button[aria-pressed="true"] { border-color: var(--oro-oscuro); }
+#opciones-deseo button[aria-pressed="true"]::after {
+  content: "✓";
+  color: var(--oro-texto);
+  position: absolute;
+  right: 8px;
+  top: 5px;
+}
+#escribir-deseo .accion { width: 100%; }
+#deseo-camino { white-space: pre-wrap; overflow-wrap: anywhere; }

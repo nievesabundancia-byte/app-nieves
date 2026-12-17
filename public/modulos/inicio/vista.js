@@ -1,4 +1,4 @@
-import { areas, dias } from './contenido.js';
+import { areas, dias, practicaGeneral } from './contenido.js';
 import { leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
 import { seccionActiva } from '../navegacion.js';
 
@@ -8,6 +8,7 @@ const formulario = porId('formulario-deseo');
 const resumen = porId('resumen-inicio');
 const camino = porId('camino-inicio');
 const opciones = porId('opciones-deseo');
+const elegirArea = porId('elegir-area');
 const escribir = porId('escribir-deseo');
 const campo = porId('texto-deseo');
 const audio = porId('audio-practica');
@@ -38,36 +39,44 @@ function abrirFormulario(editar = false) {
   area = deseo?.area;
   campo.value = deseo?.texto ?? '';
   campo.setCustomValidity('');
-  escribir.hidden = true;
-  porId('elegir-area').hidden = false;
-  mostrar(formulario, opciones.firstElementChild);
-  if (editar) pasarADeseo(area);
+  mostrar(formulario);
+  mostrarPaso(editar ? 2 : 1);
 }
 
-function pasarADeseo(id) {
-  area = id;
-  porId('area-elegida').textContent = areas[id].nombre;
-  porId('elegir-area').hidden = true;
-  escribir.hidden = false;
-  campo.focus();
+function mostrarPaso(paso) {
+  for (const boton of opciones.children) {
+    boton.setAttribute('aria-pressed', String(boton.dataset.area === area));
+  }
+  elegirArea.hidden = paso === 2;
+  escribir.hidden = paso === 1;
+  porId('paso-deseo').textContent = 'Paso ' + paso + ' de 2';
+  porId('barra-progreso-deseo').value = paso;
+  if (paso === 2) porId('area-elegida').textContent = areas[area].nombre;
+  const titulo = porId(paso === 1 ? 'titulo-area' : 'titulo-texto-deseo');
+  titulo.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 for (const [id, contenido] of Object.entries(areas)) {
   const boton = document.createElement('button');
   boton.type = 'button';
-  boton.textContent = contenido.nombre;
-  boton.addEventListener('click', () => pasarADeseo(id));
+  boton.dataset.area = id;
+  boton.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${contenido.icono}"/></svg>
+    <span>${contenido.nombre}</span>`;
+  boton.addEventListener('click', () => {
+    area = id;
+    mostrarPaso(2);
+  });
   opciones.append(boton);
 }
 
 porId('aprender').addEventListener('click', () => abrirFormulario());
 porId('editar-deseo').addEventListener('click', () => abrirFormulario(true));
-porId('cambiar-area').addEventListener('click', () => {
-  escribir.hidden = true;
-  porId('elegir-area').hidden = false;
-  opciones.firstElementChild.focus();
+porId('cambiar-area').addEventListener('click', () => mostrarPaso(1));
+porId('atras-deseo').addEventListener('click', () => {
+  if (!escribir.hidden) mostrarPaso(1);
+  else mostrar(panelPrincipal(), deseo ? porId('editar-deseo') : porId('aprender'));
 });
-porId('cancelar-deseo').addEventListener('click', () => mostrar(panelPrincipal(), deseo ? porId('titulo-deseo') : porId('aprender')));
 campo.addEventListener('input', () => campo.setCustomValidity(''));
 
 formulario.addEventListener('submit', evento => {
@@ -80,9 +89,10 @@ formulario.addEventListener('submit', evento => {
     return;
   }
   guardar(async () => {
+    const primerDeseo = !deseo;
     deseo = await guardarDeseo(area, texto);
-    actualizarResumen();
-    mostrar(resumen, porId('titulo-deseo'));
+    actualizarResumen(primerDeseo);
+    mostrar(resumen, porId(primerDeseo ? 'titulo-camino' : 'titulo-deseo'));
   });
 });
 
@@ -98,11 +108,11 @@ async function guardar(operacion) {
   }
 }
 
-function actualizarResumen() {
+function actualizarResumen(presentarCamino = false) {
   const contenido = areas[deseo.area];
   porId('mi-area').textContent = contenido.nombre;
   porId('mi-deseo').textContent = deseo.texto;
-  porId('mi-practica').textContent = contenido.practica || 'La práctica para esta área estará disponible próximamente.';
+  porId('mi-practica').textContent = contenido.practica || practicaGeneral;
   porId('mi-decreto').textContent = contenido.decreto || 'El decreto para esta área estará disponible próximamente.';
   const fuente = contenido.audio || null;
   if (audio.getAttribute('src') !== fuente) {
@@ -112,12 +122,30 @@ function actualizarResumen() {
     audio.load();
   }
   audio.hidden = !fuente;
+  const entrenamientos = porId('entrenamientos-inicio');
+  entrenamientos.replaceChildren();
+  for (const { titulo, url } of contenido.entrenamientos ?? []) {
+    const item = document.createElement('li');
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.textContent = titulo;
+    item.append(enlace);
+    entrenamientos.append(item);
+  }
+  entrenamientos.hidden = !entrenamientos.childElementCount;
   const acabado = progreso?.completados >= dias.length;
-  porId('titulo-camino').textContent = acabado ? 'Has completado tu camino' : progreso ? 'Continúa tu camino' : 'Empieza tu camino';
+  porId('titulo-camino').textContent = acabado ? 'Has completado tu camino' : 'Tu camino de 10 días';
+  const tarjeta = porId('tarjeta-camino');
+  const practica = porId('tarjeta-practica');
+  if (presentarCamino || (progreso && !acabado)) resumen.prepend(tarjeta);
+  else resumen.prepend(practica);
+  const textoCamino = porId('deseo-camino');
+  textoCamino.textContent = deseo.texto;
+  textoCamino.hidden = !presentarCamino;
   porId('progreso-inicio').textContent = progreso
-    ? `${progreso.completados} de ${dias.length} días completados.`
+    ? (acabado ? dias.length + ' días completados.' : 'Siguiente paso · Día ' + (progreso.completados + 1) + ' de ' + dias.length)
     : '10 días de acompañamiento para trabajar tu deseo.';
-  porId('abrir-camino').textContent = progreso ? 'Retomar recorrido' : 'Empezar';
+  porId('abrir-camino').textContent = progreso ? 'Continúa tu camino' : 'Empieza tu camino';
   porId('abrir-camino').hidden = acabado;
 }
 
