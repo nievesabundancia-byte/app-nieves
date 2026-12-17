@@ -383,3 +383,66 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
   #mazo:not(.moviendo) .central { animation: none; }
   #menu-principal a { transition: none; }
 }
+
+#inicio {
+  flex: 1;
+  width: min(100%, 560px);
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 36px) max(16px, var(--margen-lateral)) 24px;
+  text-align: left;
+}
+#titulo-inicio { margin: 0 0 14px; }
+.panel-inicio {
+  padding: clamp(16px, 5vw, 28px);
+  margin-bottom: 12px;
+  background: var(--blanco);
+  border: 1px solid rgb(9 41 103 / 10%);
+  border-radius: 20px;
+  box-shadow: var(--sombra-carta);
+}
+.panel-inicio h2, #formulario-deseo legend, #formulario-deseo label {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.panel-inicio p { margin: 8px 0 12px; color: var(--azul-oscuro); overflow-wrap: anywhere; }
+#mi-area, #area-elegida, #paso-dia { color: var(--oro-texto); font-weight: 600; }
+#mi-deseo { white-space: pre-wrap; }
+.enlace-inicio {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--azul-profundo);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.panel-inicio .accion { white-space: normal; text-align: center; }
+#bienvenida-inicio .enlace-inicio, #formulario-deseo .enlace-inicio, #camino-inicio .enlace-inicio {
+  display: flex;
+  width: fit-content;
+}
+#formulario-deseo fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#opciones-deseo { display: grid; gap: 8px; margin-block: 14px 6px; }
+#opciones-deseo button {
+  justify-content: flex-start;
+  padding: 10px 14px;
+  border: 1px solid var(--azul-claro);
+  border-radius: 12px;
+  background: var(--azul-hielo);
+  text-align: left;
+}
+#texto-deseo {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--azul-oscuro);
+  border-radius: 12px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+}
+#texto-deseo:focus-visible { outline: 3px solid var(--azul-profundo); outline-offset: 3px; }
+#audio-practica { display: block; width: 100%; }
+#aviso-inicio { padding: 10px 14px; border-radius: 12px; background: var(--blanco); color: var(--azul-profundo); }

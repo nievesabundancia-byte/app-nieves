@@ -73,9 +73,62 @@
         <button id="reintentar" class="accion" hidden>Volver a intentar</button>
       </section>
     </section>
-    <section class="provisional" id="inicio" data-seccion="inicio" aria-labelledby="titulo-inicio" hidden>
+    <section id="inicio" data-seccion="inicio" aria-labelledby="titulo-inicio" hidden>
       <h1 id="titulo-inicio">Inicio</h1>
-      <p>Próximamente</p>
+      <p id="aviso-inicio" role="status" hidden></p>
+      <div id="bienvenida-inicio" class="panel-inicio" hidden>
+        <h2 tabindex="-1">¿Qué te gustaría cambiar en tu vida?</h2>
+        <p>Empieza por un deseo y encuentra una práctica para dedicarle tiempo hoy.</p>
+        <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
+        <a class="enlace-inicio" href="#cartas" data-navegar>Recibe tu carta</a>
+      </div>
+      <form id="formulario-deseo" class="panel-inicio" hidden>
+        <fieldset id="elegir-area">
+          <legend>¿Qué quieres manifestar?</legend>
+          <div id="opciones-deseo"></div>
+        </fieldset>
+        <div id="escribir-deseo" hidden>
+          <p id="area-elegida"></p>
+          <label for="texto-deseo">Escribe tu deseo con tus propias palabras</label>
+          <textarea id="texto-deseo" rows="5" maxlength="1000" required></textarea>
+          <button type="submit" class="accion">Guardar mi deseo</button>
+          <button id="cambiar-area" class="enlace-inicio" type="button">Cambiar de área</button>
+        </div>
+        <button id="cancelar-deseo" class="enlace-inicio" type="button">Cancelar</button>
+      </form>
+      <div id="resumen-inicio" hidden>
+        <section class="panel-inicio" aria-labelledby="titulo-deseo">
+          <h2 id="titulo-deseo" tabindex="-1">Mi deseo</h2>
+          <p id="mi-area"></p>
+          <p id="mi-deseo"></p>
+          <button id="editar-deseo" class="enlace-inicio" type="button">Editar deseo o área</button>
+        </section>
+        <section class="panel-inicio">
+          <h2>Tu práctica de hoy</h2>
+          <p id="mi-practica"></p>
+          <audio id="audio-practica" aria-label="Audio de tu práctica de hoy" controls preload="none" hidden></audio>
+        </section>
+        <section class="panel-inicio">
+          <h2>Tu decreto de la semana</h2>
+          <p id="mi-decreto"></p>
+        </section>
+        <section class="panel-inicio">
+          <h2 id="titulo-camino" tabindex="-1">Empieza tu camino</h2>
+          <p id="progreso-inicio"></p>
+          <button id="abrir-camino" class="accion" type="button">Empezar</button>
+        </section>
+        <section class="panel-inicio">
+          <h2>Recibe tu carta</h2>
+          <a class="enlace-inicio" href="#cartas" data-navegar>Ir a Cartas</a>
+        </section>
+      </div>
+      <section id="camino-inicio" class="panel-inicio" hidden>
+        <h2 id="titulo-dia" tabindex="-1"></h2>
+        <p id="paso-dia"></p>
+        <p id="practica-dia"></p>
+        <button id="completar-dia" class="accion" type="button">Completar día</button>
+        <button id="cerrar-camino" class="enlace-inicio" type="button">Volver a mi deseo</button>
+      </section>
     </section>
     <section class="provisional" id="retos" data-seccion="retos" aria-labelledby="titulo-retos" hidden>
       <h1 id="titulo-retos">Retos</h1>
@@ -129,5 +182,6 @@
   <p id="aviso" role="status"></p>
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
+  <script type="module" src="./modulos/inicio/vista.js"></script>
 </body>
 </html>

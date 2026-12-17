@@ -40,7 +40,7 @@ function mostrarSeccion(enfocar = false) {
 }
 
 document.addEventListener('click', evento => {
-  const enlace = evento.target.closest('#cabecera a, #menu-principal a');
+  const enlace = evento.target.closest('#cabecera a, #menu-principal a, a[data-navegar]');
   if (!enlace || evento.defaultPrevented || evento.button !== 0 ||
       evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
   evento.preventDefault();
