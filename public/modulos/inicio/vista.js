@@ -235,6 +235,9 @@ porId('contenido').addEventListener('cambioseccion', () => {
   if (seccionActiva() === 'inicio') consultarAudios();
   else audio.pause();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') consultarAudios();
+});
 
 async function consultarAudios(presentarCamino = false) {
   if (!deseo || seccionActiva() !== 'inicio' || consultando) return;
