@@ -45,12 +45,6 @@ function crearReproductor() {
             ${icono('<path d="M21 11a9 9 0 1 0-2.7 7M21 5v6h-6"/>')}<span>10</span>
           </button>
         </div>
-        <label class="reproductor-velocidad">Velocidad
-          <select aria-label="Velocidad de reproducción">
-            <option value="0.75">0,75×</option><option value="1" selected>1×</option>
-            <option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option>
-          </select>
-        </label>
         <p class="reproductor-aviso" role="status" hidden></p>
       </section>
       <audio preload="metadata"></audio>
@@ -61,7 +55,6 @@ function crearReproductor() {
 
   const play = dialogo.querySelector('.reproductor-play');
   const posicion = dialogo.querySelector('input');
-  const velocidad = dialogo.querySelector('select');
   const saltos = [...dialogo.querySelectorAll('[data-salto]')];
   const transcurrido = dialogo.querySelector('[data-transcurrido]');
   const restante = dialogo.querySelector('[data-restante]');
@@ -100,7 +93,6 @@ function crearReproductor() {
   });
   posicion.addEventListener('input', () => irA(posicion.valueAsNumber));
   for (const salto of saltos) salto.addEventListener('click', () => irA(audio.currentTime + Number(salto.dataset.salto)));
-  velocidad.addEventListener('change', () => { audio.playbackRate = Number(velocidad.value); });
   play.addEventListener('click', () => {
     if (audio.paused || audio.ended) reproducir(solicitud);
     else audio.pause();
@@ -157,7 +149,6 @@ export async function abrirReproductor({ titulo, fuente }) {
       audio.src = fuente;
       audio.load();
     }
-    audio.playbackRate = Number(dialogo.querySelector('select').value);
     reproducir(turno);
   } catch {
     if (dialogo.open && turno === solicitud) avisar('No se pudo abrir el audio. Inténtalo de nuevo.');
