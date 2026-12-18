@@ -1,6 +1,7 @@
 import { areas, dias, practicaGeneral, meditaciones } from './contenido.js';
 import { leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
 import { seccionActiva } from '../navegacion.js';
+import { duracion } from '../contenido/vista-reto.js';
 
 const porId = id => document.getElementById(id);
 const bienvenida = porId('bienvenida-inicio');
@@ -14,6 +15,7 @@ const campo = porId('texto-deseo');
 const audio = porId('audio-practica');
 const aviso = porId('aviso-inicio');
 let deseo, progreso, area, guardando = false;
+let audiosPublicados = [], consultando = false;
 
 function mostrar(panel, foco) {
   for (const vista of [bienvenida, formulario, resumen, camino]) vista.hidden = vista !== panel;
@@ -92,6 +94,7 @@ formulario.addEventListener('submit', evento => {
     const primerDeseo = !deseo;
     deseo = await guardarDeseo(area, texto);
     actualizarResumen(primerDeseo);
+    consultarAudios(primerDeseo);
     mostrar(resumen, porId(primerDeseo ? 'titulo-camino' : 'titulo-deseo'));
   });
 });
@@ -112,16 +115,19 @@ function actualizarResumen(presentarCamino = false) {
   const contenido = areas[deseo.area];
   porId('mi-area').textContent = contenido.nombre;
   porId('mi-deseo').textContent = deseo.texto;
-  porId('titulo-practica').textContent = contenido.tituloPractica || 'Un pequeño paso para hoy';
-  porId('duracion-practica').textContent = contenido.duracion || '2 min aprox.';
-  porId('mi-practica').textContent = contenido.practica || practicaGeneral;
+  const asociado = audiosPublicados.find(item => item.areas?.includes(deseo.area));
+  porId('titulo-practica').textContent = asociado?.titulo || contenido.tituloPractica || 'Un pequeño paso para hoy';
+  porId('duracion-practica').textContent = asociado ? duracion(asociado.duracion) : contenido.duracion || '2 min aprox.';
+  porId('mi-practica').textContent = asociado?.descripcion || contenido.practica || practicaGeneral;
   porId('decreto-inicio').hidden = !contenido.decreto;
   porId('mi-decreto').textContent = contenido.decreto || '';
   const foto = porId('foto-practica');
-  foto.hidden = !contenido.foto;
-  if (contenido.foto) foto.src = contenido.foto;
+  const imagen = asociado?.portada || contenido.foto;
+  foto.hidden = !imagen;
+  foto.alt = asociado ? '' : 'Nieves García Porcel';
+  if (imagen) foto.src = imagen;
   else foto.removeAttribute('src');
-  mostrarAudios(contenido);
+  mostrarAudios(asociado?.audio || contenido.audio);
   const entrenamientos = porId('entrenamientos-inicio');
   entrenamientos.replaceChildren();
   for (const { titulo, url } of contenido.entrenamientos ?? []) {
@@ -166,7 +172,7 @@ function botonEscuchar(fuente, destino) {
   return boton;
 }
 
-function mostrarAudios(contenido) {
+function mostrarAudios(fuentePractica) {
   audio.pause();
   audio.hidden = true;
   resumen.append(audio);
@@ -174,10 +180,13 @@ function mostrarAudios(contenido) {
   audio.load();
   const controles = porId('controles-practica');
   controles.replaceChildren();
-  if (contenido.audio) controles.append(botonEscuchar(contenido.audio, controles));
+  if (fuentePractica) controles.append(botonEscuchar(fuentePractica, controles));
   const lista = porId('lista-meditaciones');
   lista.replaceChildren();
-  for (const { titulo, duracion, audio: fuente } of meditaciones) {
+  const destacadas = audiosPublicados
+    .filter(audio => /meditaci[oó]n/i.test(audio.practica || ''))
+    .map(audio => ({ ...audio, duracion: duracion(audio.duracion) }));
+  for (const { titulo, duracion, audio: fuente } of [...meditaciones, ...destacadas]) {
     if (!fuente) continue;
     const tarjeta = document.createElement('article');
     tarjeta.className = 'panel-inicio';
@@ -223,8 +232,26 @@ porId('completar-dia').addEventListener('click', () => guardar(async () => {
 }));
 porId('cerrar-camino').addEventListener('click', () => mostrar(resumen, porId('abrir-camino')));
 porId('contenido').addEventListener('cambioseccion', () => {
-  if (seccionActiva() !== 'inicio') audio.pause();
+  if (seccionActiva() === 'inicio') consultarAudios();
+  else audio.pause();
 });
+
+async function consultarAudios(presentarCamino = false) {
+  if (!deseo || seccionActiva() !== 'inicio' || consultando) return;
+  consultando = true;
+  try {
+    const respuesta = await fetch('/api/contenido/catalogo');
+    if (!respuesta.ok) return;
+    const datos = await respuesta.json();
+    if (!Array.isArray(datos)) return;
+    audiosPublicados = datos.filter(item => item.tipo === 'audio' && item.acceso === 'gratis' && item.audio);
+    if (!resumen.hidden && seccionActiva() === 'inicio' && audio.paused) actualizarResumen(presentarCamino);
+  } catch {
+    // Conserva las prácticas incluidas en la app si el catálogo no está disponible.
+  } finally {
+    consultando = false;
+  }
+}
 
 async function iniciar() {
   try {
@@ -232,6 +259,7 @@ async function iniciar() {
     if (deseo && areas[deseo.area]) actualizarResumen();
     else deseo = undefined;
     mostrar(panelPrincipal());
+    consultarAudios();
   } catch {
     mostrar(bienvenida);
     if (seccionActiva() === 'inicio') avisar('No se pudieron leer los datos guardados en este dispositivo.');

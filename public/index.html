@@ -157,9 +157,10 @@
         <button id="cerrar-camino" class="enlace-inicio" type="button">Volver a mi deseo</button>
       </section>
     </section>
-    <section class="provisional" id="retos" data-seccion="retos" aria-labelledby="titulo-retos" hidden>
+    <section class="pagina-retos" id="retos" data-seccion="retos" aria-labelledby="titulo-retos" hidden>
       <h1 id="titulo-retos">Retos</h1>
-      <p>Próximamente</p>
+      <div id="retos-catalogo"></div>
+      <div id="reto-lectura" hidden></div>
     </section>
     <section class="provisional" id="diario" data-seccion="diario" aria-labelledby="titulo-diario" hidden>
       <h1 id="titulo-diario">Diario</h1>
@@ -207,6 +208,7 @@
     <form method="dialog"><button class="accion">Cerrar</button></form>
   </dialog>
   <p id="aviso" role="status"></p>
+  <script type="module" src="./modulos/contenido/retos.js"></script>
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
   <script type="module" src="./modulos/inicio/vista.js"></script>

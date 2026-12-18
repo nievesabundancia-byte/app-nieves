@@ -23,3 +23,7 @@ Tras la primera carga completa en un contexto seguro, la app almacena el mazo di
 ## Mantenimiento
 
 La app utiliza HTML, CSS y módulos JavaScript nativos. Se puede publicar la carpeta `public/` en un alojamiento estático, también bajo una subruta. Los siguientes módulos se podrán incorporar a `public/modulos/`. El catálogo, las reglas de la elección diaria y las comprobaciones están en la [guía de Cartas de Bendiciones](docs/cartas-de-bendiciones.md).
+
+## Panel Contenido
+
+El panel privado se abre en `/contenido/` cuando el sitio está conectado a Cloudflare Access, D1 y R2. Consulta la [configuración y el flujo de publicación](docs/contenido.md).
