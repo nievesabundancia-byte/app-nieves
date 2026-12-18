@@ -1,4 +1,4 @@
-import { areas, dias, practicaGeneral } from './contenido.js';
+import { areas, dias, practicaGeneral, meditaciones } from './contenido.js';
 import { leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
 import { seccionActiva } from '../navegacion.js';
 
@@ -112,16 +112,16 @@ function actualizarResumen(presentarCamino = false) {
   const contenido = areas[deseo.area];
   porId('mi-area').textContent = contenido.nombre;
   porId('mi-deseo').textContent = deseo.texto;
+  porId('titulo-practica').textContent = contenido.tituloPractica || 'Un pequeño paso para hoy';
+  porId('duracion-practica').textContent = contenido.duracion || '2 min aprox.';
   porId('mi-practica').textContent = contenido.practica || practicaGeneral;
-  porId('mi-decreto').textContent = contenido.decreto || 'El decreto para esta área estará disponible próximamente.';
-  const fuente = contenido.audio || null;
-  if (audio.getAttribute('src') !== fuente) {
-    audio.pause();
-    if (fuente) audio.setAttribute('src', fuente);
-    else audio.removeAttribute('src');
-    audio.load();
-  }
-  audio.hidden = !fuente;
+  porId('decreto-inicio').hidden = !contenido.decreto;
+  porId('mi-decreto').textContent = contenido.decreto || '';
+  const foto = porId('foto-practica');
+  foto.hidden = !contenido.foto;
+  if (contenido.foto) foto.src = contenido.foto;
+  else foto.removeAttribute('src');
+  mostrarAudios(contenido);
   const entrenamientos = porId('entrenamientos-inicio');
   entrenamientos.replaceChildren();
   for (const { titulo, url } of contenido.entrenamientos ?? []) {
@@ -135,18 +135,65 @@ function actualizarResumen(presentarCamino = false) {
   entrenamientos.hidden = !entrenamientos.childElementCount;
   const acabado = progreso?.completados >= dias.length;
   porId('titulo-camino').textContent = acabado ? 'Has completado tu camino' : 'Tu camino de 10 días';
-  const tarjeta = porId('tarjeta-camino');
-  const practica = porId('tarjeta-practica');
-  if (presentarCamino || (progreso && !acabado)) resumen.prepend(tarjeta);
-  else resumen.prepend(practica);
   const textoCamino = porId('deseo-camino');
   textoCamino.textContent = deseo.texto;
   textoCamino.hidden = !presentarCamino;
+  porId('progreso-inicio').hidden = presentarCamino && !progreso;
   porId('progreso-inicio').textContent = progreso
     ? (acabado ? dias.length + ' días completados.' : 'Siguiente paso · Día ' + (progreso.completados + 1) + ' de ' + dias.length)
     : '10 días de acompañamiento para trabajar tu deseo.';
   porId('abrir-camino').textContent = progreso ? 'Continúa tu camino' : 'Empieza tu camino';
   porId('abrir-camino').hidden = acabado;
+}
+
+function botonEscuchar(fuente, destino) {
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'accion';
+  boton.textContent = 'Escuchar';
+  boton.addEventListener('click', async () => {
+    if (audio.getAttribute('src') !== fuente) audio.setAttribute('src', fuente);
+    destino.append(audio);
+    audio.hidden = false;
+    try {
+      await audio.play();
+    } catch {
+      if (audio.getAttribute('src') === fuente && !audio.hidden) {
+        avisar('No se pudo reproducir el audio. Inténtalo de nuevo.');
+      }
+    }
+  });
+  return boton;
+}
+
+function mostrarAudios(contenido) {
+  audio.pause();
+  audio.hidden = true;
+  resumen.append(audio);
+  audio.removeAttribute('src');
+  audio.load();
+  const controles = porId('controles-practica');
+  controles.replaceChildren();
+  if (contenido.audio) controles.append(botonEscuchar(contenido.audio, controles));
+  const lista = porId('lista-meditaciones');
+  lista.replaceChildren();
+  for (const { titulo, duracion, audio: fuente } of meditaciones) {
+    if (!fuente) continue;
+    const tarjeta = document.createElement('article');
+    tarjeta.className = 'panel-inicio';
+    const encabezado = document.createElement('h3');
+    encabezado.textContent = titulo;
+    tarjeta.append(encabezado);
+    if (duracion) {
+      const texto = document.createElement('p');
+      texto.className = 'duracion';
+      texto.textContent = duracion;
+      tarjeta.append(texto);
+    }
+    tarjeta.append(botonEscuchar(fuente, tarjeta));
+    lista.append(tarjeta);
+  }
+  porId('meditaciones-inicio').hidden = !lista.childElementCount;
 }
 
 function mostrarDia() {

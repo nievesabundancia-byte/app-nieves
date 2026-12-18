@@ -76,10 +76,12 @@
     <section id="inicio" data-seccion="inicio" aria-labelledby="titulo-inicio" hidden>
       <h1 id="titulo-inicio">Inicio</h1>
       <p id="aviso-inicio" role="status" hidden></p>
-      <div id="bienvenida-inicio" class="panel-inicio" hidden>
-        <h2 tabindex="-1">¿Qué te gustaría cambiar en tu vida?</h2>
-        <p>Empieza por un deseo y encuentra una práctica para dedicarle tiempo hoy.</p>
-        <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
+      <div id="bienvenida-inicio" hidden>
+        <section class="panel-inicio portada-deseo">
+          <h2 tabindex="-1">¿Qué quieres manifestar?</h2>
+          <p>Escribe un deseo y encuentra una práctica para dedicarle tiempo hoy.</p>
+          <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
+        </section>
         <a class="enlace-inicio" href="#cartas" data-navegar>Recibe tu carta</a>
       </div>
       <form id="formulario-deseo" class="pasos-deseo" aria-label="Mi deseo" hidden>
@@ -105,11 +107,24 @@
         </div>
       </form>
       <div id="resumen-inicio" hidden>
-        <section class="panel-inicio" id="tarjeta-practica">
-          <h2>Tu práctica de hoy</h2>
-          <p id="mi-practica"></p>
-          <audio id="audio-practica" aria-label="Audio de tu práctica de hoy" controls preload="none" hidden></audio>
-          <ul id="entrenamientos-inicio" aria-label="Entrenamientos del área" hidden></ul>
+        <section class="panel-inicio practica-inicio" id="tarjeta-practica">
+          <img id="foto-practica" alt="Nieves García Porcel" hidden>
+          <div class="texto-practica">
+            <h2 tabindex="-1">Tu práctica de hoy</h2>
+            <h3 id="titulo-practica"></h3>
+            <p id="duracion-practica" class="duracion"></p>
+            <p id="mi-practica"></p>
+            <div id="controles-practica"></div>
+            <ul id="entrenamientos-inicio" aria-label="Entrenamientos del área" hidden></ul>
+          </div>
+        </section>
+        <section class="panel-inicio deseo-compacto" aria-labelledby="titulo-deseo">
+          <div class="cabecera-deseo">
+            <h2 id="titulo-deseo" tabindex="-1">Mi deseo</h2>
+            <button id="editar-deseo" class="enlace-inicio" type="button">Editar<span class="solo-lectura"> deseo o área</span></button>
+          </div>
+          <p id="mi-area"></p>
+          <p id="mi-deseo"></p>
         </section>
         <section class="panel-inicio" id="tarjeta-camino">
           <h2 id="titulo-camino" tabindex="-1">Tu camino de 10 días</h2>
@@ -117,20 +132,22 @@
           <p id="progreso-inicio"></p>
           <button id="abrir-camino" class="accion" type="button">Empieza tu camino</button>
         </section>
-        <section class="panel-inicio" aria-labelledby="titulo-deseo">
-          <h2 id="titulo-deseo" tabindex="-1">Mi deseo</h2>
-          <p id="mi-area"></p>
-          <p id="mi-deseo"></p>
-          <button id="editar-deseo" class="enlace-inicio" type="button">Editar deseo o área</button>
+        <section id="meditaciones-inicio" hidden>
+          <h2>Meditaciones destacadas</h2>
+          <div id="lista-meditaciones"></div>
         </section>
-        <section class="panel-inicio">
+        <a class="carta-inicio" href="#cartas" data-navegar>
+          <span>
+            <strong>Tu carta de hoy</strong>
+            <span class="carta-inicio-accion">Recibe tu carta <span aria-hidden="true">→</span></span>
+          </span>
+          <img src="./assets/cartas/reverso.webp" alt="" width="1024" height="1536">
+        </a>
+        <section class="panel-inicio" id="decreto-inicio" hidden>
           <h2>Tu decreto de la semana</h2>
           <p id="mi-decreto"></p>
         </section>
-        <section class="panel-inicio">
-          <h2>Recibe tu carta</h2>
-          <a class="enlace-inicio" href="#cartas" data-navegar>Ir a Cartas</a>
-        </section>
+        <audio id="audio-practica" aria-label="Reproductor de Inicio" controls preload="none" hidden></audio>
       </div>
       <section id="camino-inicio" class="panel-inicio" hidden>
         <h2 id="titulo-dia" tabindex="-1"></h2>

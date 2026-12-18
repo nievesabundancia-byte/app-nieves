@@ -5,6 +5,14 @@
   src: url('./assets/outfit/latin.woff2') format('woff2');
 }
 :root {
+  --fuente-app: Outfit, system-ui, sans-serif;
+  --peso-titulo: 700;
+  --peso-accion: 600;
+  --peso-menu: 500;
+  --peso-lectura: 400;
+  --interlineado-lectura: 1.55;
+  --perla: #fffdfa;
+  --champan-satinado: linear-gradient(110deg, #c9a85f, #e5cf96 50%, #f3e4bc);
   --azul-profundo: #092967;
   --azul-oscuro: #103368;
   --azul-celeste: #56b1ea;
@@ -30,7 +38,7 @@
   --margen-lateral: max(env(safe-area-inset-left), env(safe-area-inset-right));
   --radio: clamp(14px, 4vw, 23px);
   --reverso: var(--blanco) url('./assets/cartas/reverso.webp') center / cover no-repeat border-box;
-  font: 16px/1.45 Outfit, system-ui, sans-serif;
+  font: 16px/1.45 var(--fuente-app);
   color: var(--azul-profundo);
   background: var(--blanco);
 }
@@ -147,12 +155,12 @@ body:not(.lectura) #contenido { margin-bottom: var(--alto-menu); }
   gap: 2px;
   color: #4a6088;
   font-size: .75rem;
-  font-weight: 500;
+  font-weight: var(--peso-menu);
   text-decoration: none;
   touch-action: manipulation;
   transition: color .18s ease, background-color .18s ease;
 }
-#menu-principal a[aria-current] { color: var(--oro-texto); font-weight: 650; }
+#menu-principal a[aria-current] { color: var(--oro-texto); font-weight: var(--peso-accion); }
 #menu-principal a:focus-visible { outline-offset: -4px; }
 #menu-principal a:active { background: var(--azul-hielo); }
 .encabezado-cartas {
@@ -163,7 +171,7 @@ body:not(.lectura) #contenido { margin-bottom: var(--alto-menu); }
   margin-inline: auto;
 }
 #compartir-mazo { grid-column: 3; }
-h1 { margin: 8px 0 6px; font-size: clamp(1.625rem, 7.7vw, 2rem); letter-spacing: -.04em; font-weight: 700; line-height: 1.15; }
+h1 { margin: 8px 0 6px; font-size: clamp(1.625rem, 7.7vw, 2rem); letter-spacing: -.04em; font-weight: var(--peso-titulo); line-height: 1.15; }
 .bajada, time {
   display: block;
   font-size: clamp(1rem, 4.35vw, 1.0625rem);
@@ -243,7 +251,7 @@ h1 { margin: 8px 0 6px; font-size: clamp(1.625rem, 7.7vw, 2rem); letter-spacing:
   color: var(--blanco);
   padding: 11px 26px;
   border-radius: 50px;
-  font-weight: 670;
+  font-weight: var(--peso-accion);
   gap: 9px;
   line-height: 1.25;
 }
@@ -400,13 +408,13 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
   border-radius: 20px;
   box-shadow: var(--sombra-carta);
 }
-.panel-inicio h2, #formulario-deseo legend, #formulario-deseo label {
+.panel-inicio h2 {
   margin: 0;
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: var(--peso-titulo);
   line-height: 1.25;
 }
-.panel-inicio p { margin: 8px 0 12px; color: var(--azul-oscuro); overflow-wrap: anywhere; }
+.panel-inicio p { margin: 8px 0 12px; color: var(--azul-oscuro); overflow-wrap: anywhere; font-weight: var(--peso-lectura); line-height: var(--interlineado-lectura); }
 #mi-area, #area-elegida, #paso-dia { color: var(--oro-texto); font-weight: 600; }
 #mi-deseo { white-space: pre-wrap; }
 .enlace-inicio {
@@ -440,7 +448,7 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
 
 
 #inicio .accion {
-  background: linear-gradient(110deg, #c9a85f, #e5cf96 50%, #f3e4bc);
+  background: var(--champan-satinado);
   color: var(--azul-profundo);
   text-shadow: none;
   box-shadow: none;
@@ -491,7 +499,7 @@ body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) :is(#cabecera a, #men
 #formulario-deseo legend, #formulario-deseo label {
   display: block;
   font-size: clamp(1.55rem, 6vw, 2rem);
-  font-weight: 680;
+  font-weight: var(--peso-titulo);
   letter-spacing: -.025em;
   line-height: 1.15;
 }
@@ -518,7 +526,7 @@ body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) :is(#cabecera a, #men
   color: var(--azul-profundo);
   text-align: center;
   font-size: clamp(.85rem, 3.7vw, .98rem);
-  font-weight: 560;
+  font-weight: var(--peso-accion);
   line-height: 1.18;
   text-wrap: balance;
 }
@@ -534,3 +542,81 @@ body:has(#inicio:not([hidden]) .pasos-deseo:not([hidden])) :is(#cabecera a, #men
 }
 #escribir-deseo .accion { width: 100%; }
 #deseo-camino { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+body:has(#inicio:not([hidden]))::before {
+  background: linear-gradient(170deg, var(--blanco) 5%, var(--azul-hielo) 54%, var(--perla));
+}
+#inicio:has(.pasos-deseo:not([hidden])) { padding-top: 20px; }
+#titulo-inicio { font-size: clamp(1.45rem, 5vw, 1.9rem); }
+.portada-deseo, .practica-inicio {
+  background: radial-gradient(ellipse at 98% 6%, #c3e9fd, transparent 70%),
+    linear-gradient(128deg, var(--perla), #eaf7ff);
+  border-color: #cee7f6;
+}
+.portada-deseo {
+  padding: clamp(24px, 7vw, 38px);
+  text-align: center;
+}
+.portada-deseo h2, .practica-inicio h2 {
+  font-size: clamp(1.6rem, 6.8vw, 2.1rem);
+  letter-spacing: -.035em;
+}
+.portada-deseo p { margin: 10px auto 20px; max-width: 32ch; }
+#bienvenida-inicio > .enlace-inicio { display: flex; width: fit-content; margin-inline: auto; }
+.practica-inicio h3, #meditaciones-inicio h3 {
+  font-size: 1.05rem;
+  font-weight: var(--peso-accion);
+  line-height: 1.3;
+  margin: 9px 0 0;
+}
+.practica-inicio .duracion, #meditaciones-inicio .duracion {
+  font-size: .85rem;
+  margin: 4px 0 8px;
+}
+#foto-practica {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+#meditaciones-inicio > h2 { font-size: 1.4rem; font-weight: var(--peso-titulo); }
+#inicio audio { display: block; width: 100%; margin-top: 12px; }
+.deseo-compacto { padding-block: 10px 14px; }
+.cabecera-deseo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cabecera-deseo button { font-weight: var(--peso-accion); }
+.deseo-compacto p { margin: 2px 0 0; }
+.deseo-compacto #mi-area { font-size: .875rem; }
+#tarjeta-camino { padding-block: 14px; }
+.carta-inicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  margin-bottom: 12px;
+  min-height: 112px;
+  color: var(--azul-profundo);
+  text-decoration: none;
+  border: 1px solid #cae4f6;
+  border-radius: 20px;
+  background: linear-gradient(115deg, var(--perla), #d9effc);
+}
+.carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
+.carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
+.carta-inicio img {
+  width: 58px;
+  height: auto;
+  border: 1px solid var(--blanco);
+  border-radius: 8px;
+  box-shadow: var(--sombra-carta);
+  transform: rotate(8deg);
+}
+.carta-inicio:active { background: var(--azul-claro); }

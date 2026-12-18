@@ -12,6 +12,10 @@ El recorrido guarda en un registro separado el número de días completados. Cam
 
 ## Contenido
 
+Inicio usa Outfit con los pesos compartidos de `estilo.css`. El bloque de práctica admite `tituloPractica`, `duracion` y una `foto` de Nieves. Los tiempos de las prácticas escritas son orientativos.
+
+Añade audios a `meditaciones` con `titulo`, `duracion` y `audio`. La sección solo se muestra si hay entradas con audio. La práctica y las meditaciones usan el mismo reproductor.
+
 `public/modulos/inicio/contenido.js` contiene las diez áreas, las prácticas escritas iniciales y la práctica general. Cada área acepta `decreto`, `audio` y `entrenamientos`. Los entrenamientos se añaden como una lista de elementos con `titulo` y `url`. Para añadir un audio preparado, guarda el archivo en `public/assets/` e indica su ruta desde `public/` en el catálogo. Las prácticas escritas, los audios y los decretos se pueden actualizar por separado. Agrega el audio a la caché del servicio si debe escucharse sin conexión.
 
 Los días están en orden de avance y cada uno señala el paso de ALMAS al que pertenece. El mismo paso admite varios días. Los ejercicios iniciales sirven para probar el recorrido mientras se prepara el contenido definitivo.

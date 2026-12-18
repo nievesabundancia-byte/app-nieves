@@ -5,21 +5,29 @@ export const areas = {
   abundancia: {
     nombre: 'Dinero y abundancia',
     icono: 'M12 2v20m5-15h-7a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7',
+    tituloPractica: 'Un paso hacia la tranquilidad',
+    duracion: '2 min aprox.',
     practica: 'Escribe qué significaría para ti sentirte más tranquila con el dinero. Elige un pequeño paso que puedas dar hoy.'
   },
   amor: {
     nombre: 'Amor y pareja',
     icono: 'M20.8 5a5 5 0 0 0-7.1 0L12 6.7 10.3 5a5 5 0 0 0-7.1 7.1L12 21l8.8-8.9a5 5 0 0 0 0-7.1Z',
+    tituloPractica: 'Un gesto de cuidado',
+    duracion: '2 min aprox.',
     practica: 'Piensa en cómo te gustaría sentirte en tus relaciones. Elige un gesto de cuidado hacia ti o hacia alguien cercano.'
   },
   salud: {
     nombre: 'Salud y bienestar',
     icono: 'M3 12h4l3-6 4 12 3-6h4',
+    tituloPractica: 'Escucha cómo te sientes',
+    duracion: '2 min aprox.',
     practica: 'Tómate un momento para notar cómo te sientes. Elige una forma sencilla de cuidarte hoy que encaje con lo que necesitas.'
   },
   exito: {
     nombre: 'Éxito y negocios',
     icono: 'M3 20h18M6 17v-5m6 5V8m6 9V4',
+    tituloPractica: 'Empieza por lo pequeño',
+    duracion: '5 min',
     practica: 'Define qué sería un avance para ti hoy. Dedica cinco minutos a empezar el paso más pequeño.'
   },
   hogar: { nombre: 'Hogar y bienes materiales', icono: 'm3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10' },
@@ -31,6 +39,7 @@ export const areas = {
 };
 
 export { practicaGeneral };
+export const meditaciones = [];
 
 const pasos = [
   'Activa tu Poder',
