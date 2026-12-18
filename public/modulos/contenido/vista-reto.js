@@ -1,3 +1,5 @@
+import { abrirReproductor } from './reproductor.js';
+
 export function duracion(segundos) {
   const total = Math.round(segundos || 0);
   if (!total) return '';
@@ -39,26 +41,12 @@ export function vistaReto(destino, reto, { resolverAudio, imagen }) {
     if (dia.audio) {
       const datos = resolverAudio(dia.audio);
       if (datos) tarjeta.append(nodo('p', [datos.titulo, duracion(datos.duracion)].filter(Boolean).join(' · ')));
-      const aviso = nodo('p');
-      aviso.setAttribute('role', 'status');
-      const control = boton('Escuchar', async () => {
-        control.disabled = true;
-        aviso.textContent = '';
-        try {
-          const src = await datos.reproducir();
-          const audio = nodo('audio');
-          audio.controls = true;
-          audio.preload = 'metadata';
-          audio.src = src;
-          for (const otro of document.querySelectorAll('audio')) otro.pause();
-          control.replaceWith(audio);
-          audio.play().catch(() => { aviso.textContent = 'Pulsa reproducir en el control de audio.'; });
-        } catch (causa) {
-          control.disabled = false;
-          aviso.textContent = causa.message;
-        }
-      });
-      if (datos?.reproducir) tarjeta.append(control, aviso);
+      if (datos?.reproducir) {
+        tarjeta.append(boton('Escuchar', () => abrirReproductor({
+          titulo: datos.titulo,
+          fuente: datos.audio || datos.reproducir
+        })));
+      }
     }
     destino.append(tarjeta);
   }

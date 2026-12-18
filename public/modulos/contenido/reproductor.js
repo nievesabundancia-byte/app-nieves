@@ -1,0 +1,167 @@
+const icono = trazos => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazos}</svg>`;
+const iconoPlay = icono('<path d="M8 5.5v13L19 12Z" fill="currentColor" stroke="none"/>');
+const iconoPausa = icono('<path d="M9 6v12m6-12v12" stroke-width="3" stroke-linecap="round"/>');
+
+let dialogo;
+let audio;
+let solicitud = 0;
+
+export function reproductorAbierto() {
+  return dialogo?.open ?? false;
+}
+
+function reloj(segundos) {
+  const total = Math.floor(segundos);
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+
+function crearReproductor() {
+  dialogo = document.createElement('dialog');
+  dialogo.className = 'reproductor';
+  dialogo.setAttribute('aria-labelledby', 'reproductor-titulo');
+  dialogo.innerHTML = `
+    <div class="reproductor-pantalla">
+      <header class="reproductor-cabecera">
+        <button type="button" class="reproductor-volver" aria-label="Cerrar reproductor">
+          ${icono('<path d="m14 5-7 7 7 7M7 12h13"/>')}
+        </button>
+        <div class="reproductor-marca">
+          <img width="1995" height="461" alt="Nieves">
+        </div>
+      </header>
+      <section class="reproductor-panel">
+        <h2 id="reproductor-titulo"></h2>
+        <div class="reproductor-linea">
+          <span data-transcurrido>0:00</span>
+          <span data-restante aria-label="Tiempo restante">−0:00</span>
+        </div>
+        <input type="range" min="0" max="0" step="any" value="0" aria-label="Posición de reproducción" disabled>
+        <div class="reproductor-controles">
+          <button type="button" class="reproductor-salto" data-salto="-10" aria-label="Retroceder 10 segundos" disabled>
+            ${icono('<path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/>')}<span>10</span>
+          </button>
+          <button type="button" class="reproductor-play" aria-label="Reproducir">${iconoPlay}</button>
+          <button type="button" class="reproductor-salto" data-salto="10" aria-label="Avanzar 10 segundos" disabled>
+            ${icono('<path d="M21 11a9 9 0 1 0-2.7 7M21 5v6h-6"/>')}<span>10</span>
+          </button>
+        </div>
+        <label class="reproductor-velocidad">Velocidad
+          <select aria-label="Velocidad de reproducción">
+            <option value="0.75">0,75×</option><option value="1" selected>1×</option>
+            <option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+          </select>
+        </label>
+        <p class="reproductor-aviso" role="status" hidden></p>
+      </section>
+      <audio preload="metadata"></audio>
+    </div>`;
+  dialogo.querySelector('img').src = new URL('../../assets/logo-nieves-app.webp', import.meta.url);
+  document.body.append(dialogo);
+  audio = dialogo.querySelector('audio');
+
+  const play = dialogo.querySelector('.reproductor-play');
+  const posicion = dialogo.querySelector('input');
+  const velocidad = dialogo.querySelector('select');
+  const saltos = [...dialogo.querySelectorAll('[data-salto]')];
+  const transcurrido = dialogo.querySelector('[data-transcurrido]');
+  const restante = dialogo.querySelector('[data-restante]');
+
+  function mostrarTiempo() {
+    const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const actual = Math.min(total, audio.currentTime);
+    posicion.max = total;
+    posicion.value = actual;
+    posicion.disabled = !total;
+    posicion.style.setProperty('--posicion', total ? (actual / total * 100) + '%' : '0%');
+    transcurrido.textContent = reloj(actual);
+    restante.textContent = total ? '−' + reloj(Math.ceil(total - actual)) : '−0:00';
+    posicion.setAttribute('aria-valuetext', reloj(actual) + ' de ' + reloj(total));
+    for (const salto of saltos) salto.disabled = !total;
+  }
+
+  function mostrarBoton() {
+    const pausado = audio.paused || audio.ended;
+    play.innerHTML = pausado ? iconoPlay : iconoPausa;
+    play.setAttribute('aria-label', pausado ? 'Reproducir' : 'Pausar');
+  }
+
+  function irA(segundo) {
+    if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, Math.max(0, segundo));
+    mostrarTiempo();
+  }
+
+  for (const evento of ['loadedmetadata', 'durationchange', 'timeupdate', 'emptied']) {
+    audio.addEventListener(evento, mostrarTiempo);
+  }
+  for (const evento of ['play', 'pause', 'ended', 'emptied']) audio.addEventListener(evento, mostrarBoton);
+  audio.addEventListener('playing', () => avisar());
+  audio.addEventListener('error', () => {
+    if (dialogo.open) avisar('No se pudo cargar el audio. Cierra el reproductor y vuelve a abrirlo.');
+  });
+  posicion.addEventListener('input', () => irA(posicion.valueAsNumber));
+  for (const salto of saltos) salto.addEventListener('click', () => irA(audio.currentTime + Number(salto.dataset.salto)));
+  velocidad.addEventListener('change', () => { audio.playbackRate = Number(velocidad.value); });
+  play.addEventListener('click', () => {
+    if (audio.paused || audio.ended) reproducir(solicitud);
+    else audio.pause();
+  });
+
+  function cerrar() {
+    solicitud++;
+    audio.pause();
+    dialogo.close();
+  }
+  dialogo.querySelector('.reproductor-volver').addEventListener('click', cerrar);
+  dialogo.addEventListener('cancel', evento => { evento.preventDefault(); cerrar(); });
+  document.getElementById('contenido')?.addEventListener('cambioseccion', () => {
+    if (dialogo.open) cerrar();
+  });
+}
+
+function avisar(mensaje = '') {
+  const aviso = dialogo.querySelector('.reproductor-aviso');
+  aviso.textContent = mensaje;
+  aviso.hidden = !mensaje;
+}
+
+function reproducir(turno) {
+  if (!audio.getAttribute('src')) return;
+  avisar();
+  audio.play().catch(error => {
+    if (dialogo.open && turno === solicitud && error.name !== 'AbortError' && !audio.error) {
+      avisar('Pulsa reproducir para escuchar el audio.');
+    }
+  });
+}
+
+export async function abrirReproductor({ titulo, fuente }) {
+  if (!dialogo) crearReproductor();
+  if (dialogo.open) return;
+  const turno = ++solicitud;
+  const play = dialogo.querySelector('.reproductor-play');
+  dialogo.querySelector('h2').textContent = titulo;
+  avisar();
+  dialogo.showModal();
+
+  try {
+    if (typeof fuente === 'function') {
+      audio.removeAttribute('src');
+      audio.load();
+      play.disabled = true;
+      avisar('Preparando audio…');
+      fuente = await fuente();
+    }
+    if (!dialogo.open || turno !== solicitud) return;
+    if (!fuente) throw new Error();
+    if (audio.getAttribute('src') !== fuente || audio.error) {
+      audio.src = fuente;
+      audio.load();
+    }
+    audio.playbackRate = Number(dialogo.querySelector('select').value);
+    reproducir(turno);
+  } catch {
+    if (dialogo.open && turno === solicitud) avisar('No se pudo abrir el audio. Inténtalo de nuevo.');
+  } finally {
+    if (turno === solicitud) play.disabled = false;
+  }
+}

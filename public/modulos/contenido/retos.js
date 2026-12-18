@@ -46,10 +46,7 @@ async function abrir(id) {
 }
 
 async function actualizar() {
-  if (seccionActiva() !== 'retos') {
-    for (const audio of lectura.querySelectorAll('audio')) audio.pause();
-    return;
-  }
+  if (seccionActiva() !== 'retos') return;
   if (!lectura.hidden) return;
   lista.replaceChildren(nodo('p', 'Cargando retos…'));
   try {
