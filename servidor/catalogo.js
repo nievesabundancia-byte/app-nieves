@@ -45,7 +45,7 @@ function limpiar(tipo, entrada) {
 export async function guardar(db, entrada, anterior) {
   const tipo = anterior?.tipo ?? entrada.tipo;
   if (!['audio', 'reto'].includes(tipo)) return error('Tipo de contenido desconocido.');
-  const acceso = entrada.acceso === 'premium' ? 'premium' : 'gratis';
+  let acceso = entrada.acceso === 'premium' ? 'premium' : 'gratis';
   const datos = limpiar(tipo, entrada);
   const ahora = new Date().toISOString();
   if (!anterior) {
@@ -56,12 +56,20 @@ export async function guardar(db, entrada, anterior) {
     if (guardado.tipo !== tipo || guardado.estado !== 'borrador') return error('Identificador ya utilizado.', 409);
     return Response.json(guardado, { status: 201 });
   }
-  if (anterior.estado !== 'borrador' || anterior.revision !== entrada.revision) {
+  const audioPublicado = anterior.tipo === 'audio' && anterior.estado === 'publicado';
+  if ((!audioPublicado && anterior.estado !== 'borrador') || anterior.revision !== entrada.revision) {
     return error('El contenido cambió. Vuelve a abrirlo antes de guardar.', 409);
   }
-  const { meta } = await db.prepare("UPDATE contenido SET datos = ?, acceso = ?, revision = revision + 1, actualizado = ? WHERE id = ? AND revision = ? AND estado = 'borrador'")
-    .bind(JSON.stringify(datos), acceso, ahora, anterior.id, anterior.revision).run();
-  if (!meta.changes) return error('El borrador cambió en otro dispositivo.', 409);
+  if (audioPublicado) {
+    const faltan = Object.entries({ titulo: 'Título', descripcion: 'Descripción', practica: 'Tipo de práctica', tema: 'Tema' })
+      .filter(([campo]) => !datos[campo]).map(([, etiqueta]) => etiqueta);
+    if (faltan.length) return Response.json({ error: 'Revisa los campos obligatorios.', faltan }, { status: 422 });
+    acceso = anterior.acceso;
+    for (const campo of ['archivo', 'portada', 'duracion', 'audioPublico', 'portadaPublica']) datos[campo] = anterior[campo];
+  }
+  const { meta } = await db.prepare('UPDATE contenido SET datos = ?, acceso = ?, revision = revision + 1, actualizado = ? WHERE id = ? AND revision = ? AND estado = ?')
+    .bind(JSON.stringify(datos), acceso, ahora, anterior.id, anterior.revision, anterior.estado).run();
+  if (!meta.changes) return error('El contenido cambió en otro dispositivo. Vuelve a abrirlo antes de guardar.', 409);
   return Response.json(await leer(db, anterior.id));
 }
 

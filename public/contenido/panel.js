@@ -85,6 +85,7 @@ function listar() {
         nodo('p', [item.estado === 'borrador' ? 'Borrador' : 'Publicado', item.acceso === 'premium' ? 'Premium' : 'Gratuito',
           tipo === 'reto' ? item.dias.length + ' días' : duracion(item.duracion)].filter(Boolean).join(' · ')));
       if (item.estado === 'borrador') acciones.append(boton('Editar borrador', () => tipo === 'reto' ? abrirReto(item) : abrirAudio(item)));
+      if (tipo === 'audio' && item.estado === 'publicado') acciones.append(boton('Editar audio', () => abrirAudio(item)));
       if (tipo === 'reto') {
         acciones.append(boton('Previsualizar', () => previsualizar(item)));
         acciones.append(boton('Duplicar reto', () => operar(porId('aviso-panel'), async () => {
@@ -108,11 +109,16 @@ async function refrescar() {
 function abrirAudio(item = {}, indice) {
   formAudio.reset();
   audio = { tipo: 'audio', id: crypto.randomUUID(), acceso: 'gratis', ...item };
+  const publicado = audio.estado === 'publicado';
   vincular = indice;
   porId('titulo-editor-audio').textContent = audio.titulo ? 'Editar audio' : 'Nuevo audio';
   for (const nombre of ['titulo', 'descripcion', 'practica', 'tema', 'acceso']) formAudio.elements[nombre].value = audio[nombre] || '';
   for (const input of formAudio.querySelectorAll('[name="areas"]')) input.checked = !!audio.areas?.includes(input.value);
-  porId('estado-audio').textContent = audio.estado === 'borrador' ? 'Borrador' : '';
+  for (const nombre of ['archivo', 'portada', 'acceso']) formAudio.elements[nombre].disabled = publicado;
+  porId('guardar-audio').textContent = publicado ? 'Guardar cambios' : 'Guardar borrador';
+  porId('publicar-audio').hidden = publicado;
+  porId('publicar-audio').disabled = publicado;
+  porId('estado-audio').textContent = publicado ? 'Publicado' : audio.estado === 'borrador' ? 'Borrador' : '';
   porId('aviso-audio').textContent = '';
   reproducirMuestra(archivoURL(audio.archivo), audio.duracion);
   dialogoAudio.showModal();
@@ -152,18 +158,22 @@ formAudio.addEventListener('submit', evento => {
       ['titulo', 'descripcion', 'practica', 'tema', 'acceso'].includes(el.name)).map(el => [el.name, el.value]));
     valores.areas = [...formAudio.querySelectorAll('[name="areas"]:checked')].map(el => el.value);
     const nueva = { ...audio, ...valores };
-    nueva.archivo = await subir(formAudio.elements.archivo, 'audio', aviso) || audio.archivo;
-    nueva.portada = await subir(formAudio.elements.portada, 'portada', aviso) || audio.portada;
-    nueva.duracion = duracionLocal;
+    const publicado = audio.estado === 'publicado';
+    if (!publicado) {
+      nueva.archivo = await subir(formAudio.elements.archivo, 'audio', aviso) || audio.archivo;
+      nueva.portada = await subir(formAudio.elements.portada, 'portada', aviso) || audio.portada;
+      nueva.duracion = duracionLocal;
+    }
     audio = await (audio.revision ? pedir('/' + audio.id, 'PUT', nueva) : pedir('', 'POST', nueva));
-    if (evento.submitter.value === 'publicar') audio = await pedir('/' + audio.id + '/publicar', 'POST', { revision: audio.revision });
+    if (!publicado && evento.submitter?.value === 'publicar') audio = await pedir('/' + audio.id + '/publicar', 'POST', { revision: audio.revision });
     await refrescar();
     if (vincular !== undefined) {
       reto.dias[vincular].audio = audio.id;
       pintarDias();
     }
     dialogoAudio.close();
-    porId('aviso-panel').textContent = audio.estado === 'publicado' ? 'Audio publicado.' : 'Audio guardado como borrador.';
+    porId('aviso-panel').textContent = publicado ? 'Cambios guardados.' :
+      audio.estado === 'publicado' ? 'Audio publicado.' : 'Audio guardado como borrador.';
   });
 });
 
