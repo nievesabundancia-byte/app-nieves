@@ -665,13 +665,13 @@ html:has(.reproductor[open]) { overflow: hidden; }
   pointer-events: none;
 }
 .reproductor-luz::before,
-.reproductor-luz::after,
 .reproductor-esferas {
   content: "";
   position: absolute;
   inset: -10%;
 }
 .reproductor-luz::before {
+  mask-image: radial-gradient(ellipse 50% 50%, #000 78%, transparent);
   background:
     radial-gradient(ellipse 80% 37% at 76% 21%, transparent 63%, rgb(255 255 255 / 84%) 67%, rgb(116 198 250 / 23%) 75%, transparent 94%),
     radial-gradient(ellipse 86% 37% at 28% 79%, transparent 53%, rgb(255 255 255 / 90%) 59%, rgb(166 211 248 / 43%) 74%, transparent 92%);
@@ -686,20 +686,55 @@ html:has(.reproductor[open]) { overflow: hidden; }
     radial-gradient(circle 26px at 21% 82%, rgb(243 212 142 / 58%), transparent 92%);
   opacity: .6;
 }
-.reproductor-luz::after {
-  background:
-    radial-gradient(circle 4px at 17% 26%, #fff 15%, rgb(206 159 56 / 77%) 44%, transparent),
-    radial-gradient(circle 3px at 23% 37%, #fff 15%, rgb(206 159 56 / 68%) 44%, transparent),
-    radial-gradient(circle 5px at 82% 32%, #fff 15%, rgb(217 169 66 / 73%) 43%, transparent),
-    radial-gradient(circle 3px at 89% 46%, #fff 15%, rgb(203 163 77 / 67%) 46%, transparent),
-    radial-gradient(circle 5px at 15% 72%, #fff 15%, rgb(217 169 66 / 72%) 44%, transparent),
-    radial-gradient(circle 4px at 84% 78%, #fff 15%, rgb(206 159 56 / 67%) 44%, transparent);
-  opacity: .32;
+.reproductor-luz i {
+  --ciclo: 19s;
+  --deriva: 3vmin;
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--oro-medio);
+  opacity: .58;
+  box-shadow: 0 0 5px var(--oro-champan), 9px -6px 1px -0.5px var(--oro-medio),
+    -14px 8px 0 -0.5px var(--oro-champan);
+}
+.reproductor-luz i:nth-of-type(even) {
+  --ciclo: 26s;
+  --deriva: -2vmin;
+  width: 2px;
+  height: 2px;
+}
+.reproductor-luz i:nth-of-type(3n) {
+  --ciclo: 15s;
+  --deriva: -4vmin;
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(white 12%, var(--oro-medio) 37%, transparent 72%);
+  box-shadow: 0 0 9px 3px var(--oro-champan);
+}
+.reproductor-luz i:nth-of-type(odd)::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(white 4%, rgb(239 194 84 / 65%) 14%, transparent 70%);
+  opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .reproductor[open] .reproductor-luz::before { animation: ondas-reproductor 22s ease-in-out infinite alternate; }
   .reproductor[open] .reproductor-esferas { animation: esferas-reproductor 24s ease-in-out infinite; }
-  .reproductor[open] .reproductor-luz::after { animation: destellos-reproductor 15s ease-in-out infinite; }
+  .reproductor[open] .reproductor-luz i {
+    animation: flotar-reproductor var(--ciclo) ease-in-out var(--fase) infinite;
+  }
+  .reproductor[open] .reproductor-luz i:nth-of-type(odd)::after {
+    animation: destellos-reproductor 11s ease-in-out var(--fase) infinite;
+  }
+  @keyframes flotar-reproductor {
+    0%, 100% { transform: translate(0, 0); opacity: .45; }
+    30% { transform: translate(var(--deriva), -3vmin); opacity: .85; }
+    65% { transform: translate(calc(-.45 * var(--deriva)), -6vmin); opacity: .62; }
+    86% { transform: translate(calc(-.7 * var(--deriva)), -2vmin); opacity: .3; }
+  }
   @keyframes ondas-reproductor {
     from { transform: translate(-3%, 2%) rotate(-13deg); opacity: .72; }
     to { transform: translate(4%, -3%) rotate(-7deg); opacity: .96; }
@@ -709,8 +744,8 @@ html:has(.reproductor[open]) { overflow: hidden; }
     50% { transform: translate(3%, -3%) scale(1.11); opacity: .83; }
   }
   @keyframes destellos-reproductor {
-    0%, 29%, 77%, 100% { opacity: .16; }
-    48%, 61% { opacity: .78; }
+    0%, 36%, 76%, 100% { opacity: 0; transform: scale(.55); }
+    54% { opacity: .95; transform: scale(1); }
   }
 }
 
@@ -833,13 +868,16 @@ html:has(.reproductor[open]) { overflow: hidden; }
   margin: 8px 0 0;
 }
 .reproductor-salto {
-  position: relative;
   width: 48px;
   height: 48px;
-  color: var(--oro-texto);
+  color: var(--oro-oscuro);
 }
-.reproductor-salto svg { width: 30px; height: 30px; }
-.reproductor-salto span { position: absolute; top: 16px; font-size: 11px; font-weight: var(--peso-accion); }
+.reproductor-salto svg { width: 42px; height: 42px; stroke-width: 1.45; }
+.reproductor-salto text { font-size: 8.5px; font-weight: var(--peso-accion); }
+.reproductor-salto[data-salto="10"] path {
+  transform-origin: center;
+  transform: scaleX(-1);
+}
 .reproductor-play {
   --diametro-play: clamp(64px, 10svh, 84px);
   width: var(--diametro-play);

@@ -2,6 +2,19 @@ const icono = trazos => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazos}</
 const iconoPlay = icono('<path d="M8 5.5v13L19 12Z" fill="currentColor" stroke="none"/>');
 const iconoPausa = icono('<path d="M9 6v12m6-12v12" stroke-width="3" stroke-linecap="round"/>');
 
+const iconoSalto = icono(`
+  <path d="M4.2 6.6A9.5 9.5 0 1 0 11 2.55M14 0.8 11 2.55 13.4 5"/>
+  <text x="12" y="12.4" text-anchor="middle" dy=".34em" fill="currentColor" stroke="none">10</text>
+`);
+
+// Centros de luz a lo largo de las ondas, alejados del eje de lectura.
+const luces = [
+  [14, 14], [28, 10], [8, 29], [22, 24], [5, 42], [3, 56], [7, 78], [25, 90],
+  [85, 9], [73, 18], [93, 24], [81, 32], [95, 48], [97, 56], [94, 84], [76, 93]
+].map(([x, y], i) =>
+  `<i style="left:${x}%;top:${y}%;--fase:-${i * 3.7}s"></i>`
+).join('');
+
 let dialogo;
 let audio;
 let solicitud = 0;
@@ -20,7 +33,7 @@ function crearReproductor() {
   dialogo.className = 'reproductor';
   dialogo.setAttribute('aria-labelledby', 'reproductor-titulo');
   dialogo.innerHTML = `
-    <div class="reproductor-luz" aria-hidden="true"><div class="reproductor-esferas"></div></div>
+    <div class="reproductor-luz" aria-hidden="true"><div class="reproductor-esferas"></div>${luces}</div>
     <div class="reproductor-pantalla">
       <header class="reproductor-cabecera">
         <button type="button" class="reproductor-volver" aria-label="Cerrar reproductor">
@@ -41,11 +54,11 @@ function crearReproductor() {
         <input type="range" min="0" max="0" step="any" value="0" aria-label="Posición de reproducción" disabled>
         <div class="reproductor-controles">
           <button type="button" class="reproductor-salto" data-salto="-10" aria-label="Retroceder 10 segundos" disabled>
-            ${icono('<path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/>')}<span>10</span>
+            ${iconoSalto}
           </button>
           <button type="button" class="reproductor-play" aria-label="Reproducir">${iconoPlay}</button>
           <button type="button" class="reproductor-salto" data-salto="10" aria-label="Avanzar 10 segundos" disabled>
-            ${icono('<path d="M21 11a9 9 0 1 0-2.7 7M21 5v6h-6"/>')}<span>10</span>
+            ${iconoSalto}
           </button>
         </div>
         <label class="reproductor-velocidad">
