@@ -44,6 +44,8 @@ export function vistaReto(destino, reto, { resolverAudio, imagen }) {
       if (datos?.reproducir) {
         tarjeta.append(boton('Escuchar', () => abrirReproductor({
           titulo: datos.titulo,
+          descripcion: datos.descripcion,
+          practica: datos.practica,
           fuente: datos.audio || datos.reproducir
         })));
       }

@@ -20,6 +20,7 @@ function crearReproductor() {
   dialogo.className = 'reproductor';
   dialogo.setAttribute('aria-labelledby', 'reproductor-titulo');
   dialogo.innerHTML = `
+    <div class="reproductor-luz" aria-hidden="true"></div>
     <div class="reproductor-pantalla">
       <header class="reproductor-cabecera">
         <button type="button" class="reproductor-volver" aria-label="Cerrar reproductor">
@@ -30,7 +31,11 @@ function crearReproductor() {
         </div>
       </header>
       <section class="reproductor-panel">
-        <h2 id="reproductor-titulo"></h2>
+        <div class="reproductor-ficha">
+          <h2 id="reproductor-titulo"></h2>
+          <p class="reproductor-descripcion" hidden></p>
+          <p class="reproductor-tipo" hidden></p>
+        </div>
         <div class="reproductor-linea">
           <span data-transcurrido>0:00</span>
           <span data-restante aria-label="Tiempo restante">−0:00</span>
@@ -126,12 +131,17 @@ function reproducir(turno) {
   });
 }
 
-export async function abrirReproductor({ titulo, fuente }) {
+export async function abrirReproductor({ titulo, descripcion, practica, fuente }) {
   if (!dialogo) crearReproductor();
   if (dialogo.open) return;
   const turno = ++solicitud;
   const play = dialogo.querySelector('.reproductor-play');
   dialogo.querySelector('h2').textContent = titulo;
+  for (const [clase, valor] of [['descripcion', descripcion], ['tipo', practica]]) {
+    const campo = dialogo.querySelector('.reproductor-' + clase);
+    campo.textContent = valor?.trim() || '';
+    campo.hidden = !campo.textContent;
+  }
   avisar();
   dialogo.showModal();
 

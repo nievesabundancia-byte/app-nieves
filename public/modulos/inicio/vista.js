@@ -127,7 +127,12 @@ function actualizarResumen(presentarCamino = false) {
   foto.alt = asociado ? '' : 'Nieves García Porcel';
   if (imagen) foto.src = imagen;
   else foto.removeAttribute('src');
-  mostrarAudios(asociado?.audio || contenido.audio, tituloPractica);
+  mostrarAudios({
+    fuente: asociado?.audio || contenido.audio,
+    titulo: tituloPractica,
+    descripcion: asociado?.descripcion || contenido.practica || practicaGeneral,
+    practica: asociado?.practica
+  });
   const entrenamientos = porId('entrenamientos-inicio');
   entrenamientos.replaceChildren();
   for (const { titulo, url } of contenido.entrenamientos ?? []) {
@@ -152,25 +157,25 @@ function actualizarResumen(presentarCamino = false) {
   porId('abrir-camino').hidden = acabado;
 }
 
-function botonEscuchar(fuente, titulo) {
+function botonEscuchar(datos) {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'accion';
   boton.textContent = 'Escuchar';
-  boton.addEventListener('click', () => abrirReproductor({ titulo, fuente }));
+  boton.addEventListener('click', () => abrirReproductor(datos));
   return boton;
 }
 
-function mostrarAudios(fuentePractica, tituloPractica) {
+function mostrarAudios(practicaActual) {
   const controles = porId('controles-practica');
   controles.replaceChildren();
-  if (fuentePractica) controles.append(botonEscuchar(fuentePractica, tituloPractica));
+  if (practicaActual.fuente) controles.append(botonEscuchar(practicaActual));
   const lista = porId('lista-meditaciones');
   lista.replaceChildren();
   const destacadas = audiosPublicados
     .filter(audio => /meditaci[oó]n/i.test(audio.practica || ''))
     .map(audio => ({ ...audio, duracion: duracion(audio.duracion) }));
-  for (const { titulo, duracion, audio: fuente } of [...meditaciones, ...destacadas]) {
+  for (const { titulo, descripcion, practica, duracion, audio: fuente } of [...meditaciones, ...destacadas]) {
     if (!fuente) continue;
     const tarjeta = document.createElement('article');
     tarjeta.className = 'panel-inicio';
@@ -183,7 +188,7 @@ function mostrarAudios(fuentePractica, tituloPractica) {
       texto.textContent = duracion;
       tarjeta.append(texto);
     }
-    tarjeta.append(botonEscuchar(fuente, titulo));
+    tarjeta.append(botonEscuchar({ titulo, descripcion, practica, fuente }));
     lista.append(tarjeta);
   }
   porId('meditaciones-inicio').hidden = !lista.childElementCount;
