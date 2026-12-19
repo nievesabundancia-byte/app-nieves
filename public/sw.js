@@ -1,5 +1,5 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const revision = '31';
+const revision = '32';
 const version = prefijo + revision;
 // Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
 const portada = './';

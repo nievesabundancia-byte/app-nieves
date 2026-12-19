@@ -43,10 +43,11 @@ function crearReproductor() {
         <button type="button" class="reproductor-volver" aria-label="Cerrar reproductor">
           ${icono('<path d="m14 5-7 7 7 7M7 12h13"/>')}
         </button>
+        <img class="marca" width="1995" height="461" alt="Nieves">
       </header>
       <section class="reproductor-panel">
         <div class="reproductor-ficha">
-          <img class="reproductor-marca" width="504" height="569" alt="Nieves">
+          <img class="reproductor-marca" width="504" height="569" alt="">
           <h2 id="reproductor-titulo"></h2>
           <p class="reproductor-descripcion" hidden></p>
           <p class="reproductor-tipo" hidden></p>
@@ -84,6 +85,7 @@ function crearReproductor() {
       </section>
       <audio preload="metadata"></audio>
     </div>`;
+  dialogo.querySelector('.marca').src = new URL('../../assets/logo-nieves-app.webp', import.meta.url);
   dialogo.querySelector('.reproductor-marca').src = new URL('../../assets/logo-geometria.png', import.meta.url);
   document.body.append(dialogo);
   audio = dialogo.querySelector('audio');

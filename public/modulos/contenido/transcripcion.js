@@ -1,5 +1,5 @@
 // Solo audios públicos con un JSON publicado en assets/transcripciones/<id>.json.
-const disponibles = new Set([]);
+const disponibles = new Set(['a079a59f-471c-4977-92aa-a767b987ffbd']);
 
 function validos(fragmentos) {
   return Array.isArray(fragmentos) && fragmentos.length > 0 &&
