@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Contenido · Manifiesta con Nieves</title>
+  <link rel="stylesheet" href="../estilo.css">
+  <link rel="stylesheet" href="./panel.css">
+  <script type="module" src="./panel.js"></script>
+</head>
+<body class="panel-privado">
+  <header class="cabecera-panel">
+    <img src="../assets/logo-nieves-app.webp" alt="Nieves" width="130" height="30">
+    <a href="../#retos">Ver Retos</a>
+  </header>
+  <main>
+    <h1>Contenido</h1>
+    <p id="aviso-panel" role="status"></p>
+    <div id="inicio-panel">
+      <section>
+        <div class="titulo-panel"><h2>Biblioteca de audios</h2><button class="accion" id="nuevo-audio" type="button">Nuevo audio</button></div>
+        <div id="lista-audios"></div>
+      </section>
+      <section>
+        <div class="titulo-panel"><h2>Retos</h2><button class="accion" id="nuevo-reto" type="button">Nuevo reto</button></div>
+        <div id="lista-retos"></div>
+      </section>
+    </div>
+    <form id="form-reto" hidden>
+      <div class="titulo-panel"><h2 id="titulo-editor-reto">Nuevo reto</h2><button type="button" class="enlace-inicio" id="cerrar-reto">Volver a Contenido</button></div>
+      <label>Título<input name="titulo" maxlength="140"></label>
+      <label>Presentación<textarea name="descripcion" rows="4" maxlength="4000"></textarea></label>
+      <label>Portada<input type="file" name="portada" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+      <p id="portada-estado"></p>
+      <label>Acceso<select name="acceso"><option value="gratis">Gratuito</option><option value="premium">Premium</option></select></label>
+      <label>Número de días<input name="numeroDias" type="number" min="0" max="90" value="0"></label>
+      <p id="dias-reto"></p>
+      <div id="editor-dias"></div>
+      <div class="acciones-panel">
+        <button type="button" id="anadir-dia">Añadir día</button>
+        <button type="button" id="previsualizar">Previsualizar en móvil</button>
+        <button class="accion" type="submit">Guardar borrador</button>
+        <button class="accion" type="submit" value="publicar">Publicar reto</button>
+      </div>
+    </form>
+  </main>
+
+  <dialog id="dialogo-audio" aria-labelledby="titulo-editor-audio">
+    <form id="form-audio">
+      <div class="titulo-panel"><h2 id="titulo-editor-audio">Nuevo audio</h2><button type="button" id="cerrar-audio" class="enlace-inicio">Cerrar</button></div>
+      <p id="aviso-audio" role="status"></p>
+      <label>Archivo de audio<input name="archivo" type="file" accept="audio/*,.m4a,.mp3"></label>
+      <label>Portada<input name="portada" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+      <p id="duracion-audio" role="status"></p>
+      <audio id="prueba-audio" controls preload="metadata" hidden></audio>
+      <label>Título<input name="titulo" maxlength="140"></label>
+      <label>Descripción breve<textarea name="descripcion" rows="3" maxlength="4000"></textarea></label>
+      <label>Tipo de práctica<input name="practica" maxlength="90" placeholder="Meditación, visualización…"></label>
+      <label>Tema<input name="tema" maxlength="90"></label>
+      <fieldset><legend>Áreas del deseo relacionadas</legend><div class="areas-panel" id="areas-audio"></div></fieldset>
+      <label>Acceso<select name="acceso"><option value="gratis">Gratuito</option><option value="premium">Premium</option></select></label>
+      <p id="estado-audio"></p>
+      <div class="acciones-panel">
+        <button class="accion" id="guardar-audio" type="submit">Guardar borrador</button>
+        <button class="accion" id="publicar-audio" type="submit" value="publicar">Publicar audio</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="dialogo-previo" aria-labelledby="titulo-previo">
+    <div class="titulo-panel"><h2 id="titulo-previo">Vista móvil</h2><form method="dialog"><button class="enlace-inicio">Cerrar</button></form></div>
+    <div id="vista-previa"></div>
+  </dialog>
+</body>
+</html>
