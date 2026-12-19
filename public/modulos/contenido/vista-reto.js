@@ -43,6 +43,7 @@ export function vistaReto(destino, reto, { resolverAudio, imagen }) {
       if (datos) tarjeta.append(nodo('p', [datos.titulo, duracion(datos.duracion)].filter(Boolean).join(' · ')));
       if (datos?.reproducir) {
         tarjeta.append(boton('Escuchar', () => abrirReproductor({
+          id: datos.id,
           titulo: datos.titulo,
           descripcion: datos.descripcion,
           practica: datos.practica,

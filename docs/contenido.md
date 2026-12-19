@@ -28,3 +28,29 @@ Hace falta el listado de referencias que usa la app y acceso de lectura a un aud
 Después de comprobar el primer archivo, registra el resto con su título, modalidad de acceso, duración y portada. Actualiza únicamente las referencias de esta app y conserva los originales de Bunny. Una referencia de prueba solo se promueve a pública tras validar el archivo y sus metadatos.
 
 Prueba funcional sugerida en la vista previa de Pages con sus bindings conectados. Publica una meditación de prueba, crea un reto de tres días y reutiliza el audio en dos. Guarda y reabre desde otro navegador con la misma identidad. Previsualiza cada día, publica y comprueba la aparición en Retos. Duplica y confirma que la copia solo aparece en el panel. Comprueba también un audio Premium con y sin permiso.
+
+## Transcripciones sincronizadas
+
+Para un audio gratuito publicado, busca su `id` en `/api/contenido/catalogo`. Crea
+`public/assets/transcripciones/<id>.json` con los fragmentos en orden, sin solapes.
+Usa segundos desde el principio de la grabación. El inicio se incluye y el final
+se excluye. Se permiten pausas entre fragmentos.
+
+```json
+[
+  { "inicio": 0.5, "fin": 3.2, "texto": "Primer fragmento." },
+  { "inicio": 4, "fin": 8.75, "texto": "Segundo fragmento." }
+]
+```
+
+Añade el identificador entre comillas al conjunto `disponibles` en
+`public/modulos/contenido/transcripcion.js` y aumenta `revision` en `public/sw.js`.
+Publica ambos cambios junto con el JSON. Comprueba el inicio, varios saltos y el
+final con la grabación correcta. Si sustituyes el audio, revisa los tiempos.
+El panel no requiere cambios. Al retirar un audio retira también su JSON y su ID.
+
+Esta carpeta es pública. Nunca incluyas borradores ni textos Premium. Para esos
+textos se necesitará una ruta protegida que compruebe el acceso en cada solicitud.
+El reproductor solo solicita archivos registrados y muestra el botón tras validar
+el contenido. La función `indiceActivo` también sirve para futuros subtítulos
+que muestren únicamente el fragmento en curso.

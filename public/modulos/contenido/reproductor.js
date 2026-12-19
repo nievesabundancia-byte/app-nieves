@@ -1,23 +1,27 @@
+import { crearTranscripcion } from './transcripcion.js';
+
 const icono = trazos => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazos}</svg>`;
 const iconoPlay = icono('<path d="M8 5.5v13L19 12Z" fill="currentColor" stroke="none"/>');
 const iconoPausa = icono('<path d="M9 6v12m6-12v12" stroke-width="3" stroke-linecap="round"/>');
 
 const iconoSalto = icono(`
-  <path d="M4.2 6.6A9.5 9.5 0 1 0 11 2.55M14 0.8 11 2.55 13.4 5"/>
+  <path d="M8.6 3.13A9.5 9.5 0 1 0 12 2.5M14.8 0.8 12 2.5 14.5 4.9"/>
   <text x="12" y="12.4" text-anchor="middle" dy=".34em" fill="currentColor" stroke="none">10</text>
 `);
 
-// Centros de luz a lo largo de las ondas, alejados del eje de lectura.
+// Centros de luz a lo largo de las ondas, con planos de distinta profundidad.
 const luces = [
   [14, 14], [28, 10], [8, 29], [22, 24], [5, 42], [3, 56], [7, 78], [25, 90],
-  [85, 9], [73, 18], [93, 24], [81, 32], [95, 48], [97, 56], [94, 84], [76, 93]
+  [85, 9], [73, 18], [93, 24], [81, 32], [95, 48], [97, 56], [94, 84], [76, 93],
+  [43, 9], [62, 32], [34, 39], [56, 59], [41, 79], [64, 87], [51, 97], [68, 51]
 ].map(([x, y], i) =>
-  `<i style="left:${x}%;top:${y}%;--fase:-${i * 3.7}s"></i>`
+  `<i style="left:${x}%;top:${y}%;--fase:-${i * 3.7}s;--ciclo:${12 + i * 7 % 13}s"></i>`
 ).join('');
 
 let dialogo;
 let audio;
 let solicitud = 0;
+let transcripcion;
 
 export function reproductorAbierto() {
   return dialogo?.open ?? false;
@@ -42,7 +46,7 @@ function crearReproductor() {
       </header>
       <section class="reproductor-panel">
         <div class="reproductor-ficha">
-          <img class="reproductor-marca" width="512" height="512" alt="Nieves">
+          <img class="reproductor-marca" width="504" height="569" alt="Nieves">
           <h2 id="reproductor-titulo"></h2>
           <p class="reproductor-descripcion" hidden></p>
           <p class="reproductor-tipo" hidden></p>
@@ -71,13 +75,19 @@ function crearReproductor() {
             <option value="2">2×</option>
           </select>
         </label>
+        <div class="acciones-transcripcion">
+          <button type="button" class="ver-transcripcion" aria-controls="transcripcion" aria-expanded="false" hidden>Ver transcripción</button>
+          <button type="button" class="seguir-audio" hidden>Seguir el audio</button>
+        </div>
+        <div id="transcripcion" role="region" aria-label="Transcripción" tabindex="0" hidden></div>
         <p class="reproductor-aviso" role="status" hidden></p>
       </section>
       <audio preload="metadata"></audio>
     </div>`;
-  dialogo.querySelector('.reproductor-marca').src = new URL('../../assets/logo-nieves-geometrico.jpg', import.meta.url);
+  dialogo.querySelector('.reproductor-marca').src = new URL('../../assets/logo-geometria.png', import.meta.url);
   document.body.append(dialogo);
   audio = dialogo.querySelector('audio');
+  transcripcion = crearTranscripcion(dialogo, audio);
 
   const play = dialogo.querySelector('.reproductor-play');
   const posicion = dialogo.querySelector('input');
@@ -108,6 +118,7 @@ function crearReproductor() {
   function irA(segundo) {
     if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, Math.max(0, segundo));
     mostrarTiempo();
+    transcripcion.sincronizar();
   }
 
   for (const evento of ['loadedmetadata', 'durationchange', 'timeupdate', 'emptied']) {
@@ -133,6 +144,7 @@ function crearReproductor() {
   function cerrar() {
     solicitud++;
     audio.pause();
+    transcripcion.cargar();
     dialogo.close();
   }
   dialogo.querySelector('.reproductor-volver').addEventListener('click', cerrar);
@@ -158,7 +170,7 @@ function reproducir(turno) {
   });
 }
 
-export async function abrirReproductor({ titulo, descripcion, practica, fuente }) {
+export async function abrirReproductor({ id, titulo, descripcion, practica, fuente }) {
   if (!dialogo) crearReproductor();
   if (dialogo.open) return;
   const turno = ++solicitud;
@@ -187,6 +199,7 @@ export async function abrirReproductor({ titulo, descripcion, practica, fuente }
       audio.load();
     }
     reproducir(turno);
+    transcripcion.cargar(id);
   } catch {
     if (dialogo.open && turno === solicitud) avisar('No se pudo abrir el audio. Inténtalo de nuevo.');
   } finally {

@@ -680,68 +680,66 @@ html:has(.reproductor[open]) { overflow: hidden; }
 }
 .reproductor-esferas {
   background:
-    radial-gradient(circle 28px at 15% 33%, rgb(243 212 142 / 63%), transparent 94%),
-    radial-gradient(circle 22px at 81% 23%, rgb(243 212 142 / 60%), transparent 92%),
-    radial-gradient(circle 34px at 87% 68%, rgb(232 190 101 / 56%), transparent 96%),
-    radial-gradient(circle 26px at 21% 82%, rgb(243 212 142 / 58%), transparent 92%);
+    radial-gradient(ellipse 29% 12% at 20% 27%, rgb(249 220 145 / 44%), transparent),
+    radial-gradient(ellipse 26% 15% at 79% 74%, rgb(253 222 149 / 43%), transparent);
   opacity: .6;
 }
 .reproductor-luz i {
-  --ciclo: 19s;
-  --deriva: 3vmin;
+  --deriva: 12vmin;
+  --altura: 18vmin;
   position: absolute;
   width: 3px;
   height: 3px;
   border-radius: 50%;
   background: var(--oro-medio);
   opacity: .58;
-  box-shadow: 0 0 5px var(--oro-champan), 9px -6px 1px -0.5px var(--oro-medio),
-    -14px 8px 0 -0.5px var(--oro-champan);
+  box-shadow: 0 0 5px var(--oro-champan), 11px -7px 1px -.5px var(--oro-medio),
+    -16px 9px 0 -.5px var(--oro-champan);
 }
 .reproductor-luz i:nth-of-type(even) {
-  --ciclo: 26s;
-  --deriva: -2vmin;
+  --deriva: -9vmin;
+  --altura: -13vmin;
   width: 2px;
   height: 2px;
+  box-shadow: -8px -13px 0 var(--oro-champan), 17px 6px 0 var(--oro-medio);
 }
 .reproductor-luz i:nth-of-type(3n) {
-  --ciclo: 15s;
-  --deriva: -4vmin;
-  width: 6px;
-  height: 6px;
-  background: radial-gradient(white 12%, var(--oro-medio) 37%, transparent 72%);
-  box-shadow: 0 0 9px 3px var(--oro-champan);
+  --deriva: -15vmin;
+  --altura: 22vmin;
+  background: white;
+  box-shadow: 0 0 4px 2px var(--oro-champan), 0 0 10px var(--oro-medio);
 }
 .reproductor-luz i:nth-of-type(odd)::after {
   content: "";
   position: absolute;
-  inset: -10px;
-  border-radius: 50%;
-  background: radial-gradient(white 4%, rgb(239 194 84 / 65%) 14%, transparent 70%);
+  inset: -6px;
+  background: radial-gradient(white 10%, var(--oro-medio) 48%, transparent 72%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reproductor[open] .reproductor-luz::before { animation: ondas-reproductor 22s ease-in-out infinite alternate; }
-  .reproductor[open] .reproductor-esferas { animation: esferas-reproductor 24s ease-in-out infinite; }
+  .reproductor[open] .reproductor-luz::before { animation: ondas-reproductor 15s ease-in-out infinite alternate; }
+  .reproductor[open] .reproductor-esferas { animation: esferas-reproductor 19s ease-in-out infinite; }
   .reproductor[open] .reproductor-luz i {
-    animation: flotar-reproductor var(--ciclo) ease-in-out var(--fase) infinite;
+    animation: flotar-reproductor var(--ciclo) linear var(--fase) infinite;
   }
   .reproductor[open] .reproductor-luz i:nth-of-type(odd)::after {
-    animation: destellos-reproductor 11s ease-in-out var(--fase) infinite;
+    animation: destellos-reproductor 8s ease-in-out var(--fase) infinite;
   }
   @keyframes flotar-reproductor {
-    0%, 100% { transform: translate(0, 0); opacity: .45; }
-    30% { transform: translate(var(--deriva), -3vmin); opacity: .85; }
-    65% { transform: translate(calc(-.45 * var(--deriva)), -6vmin); opacity: .62; }
-    86% { transform: translate(calc(-.7 * var(--deriva)), -2vmin); opacity: .3; }
+    0% { transform: translate(calc(-.5 * var(--deriva)), var(--altura)); opacity: 0; }
+    23% { transform: translate(0, calc(.54 * var(--altura))); opacity: .75; }
+    50% { transform: translate(calc(.18 * var(--deriva)), 0); opacity: .52; }
+    78% { transform: translate(calc(.04 * var(--deriva)), calc(-.56 * var(--altura))); opacity: .9; }
+    100% { transform: translate(calc(.5 * var(--deriva)), calc(-1 * var(--altura))); opacity: 0; }
   }
   @keyframes ondas-reproductor {
     from { transform: translate(-3%, 2%) rotate(-13deg); opacity: .72; }
     to { transform: translate(4%, -3%) rotate(-7deg); opacity: .96; }
   }
   @keyframes esferas-reproductor {
-    0%, 100% { transform: translate(-2%, 2%) scale(1.02); opacity: .52; }
-    50% { transform: translate(3%, -3%) scale(1.11); opacity: .83; }
+    0%, 100% { transform: translate(-8%, 8%) rotate(-12deg); opacity: .52; }
+    50% { transform: translate(9%, -8%) rotate(9deg); opacity: .83; }
   }
   @keyframes destellos-reproductor {
     0%, 36%, 76%, 100% { opacity: 0; transform: scale(.55); }
@@ -766,11 +764,9 @@ html:has(.reproductor[open]) { overflow: hidden; }
 }
 .reproductor-marca {
   display: block;
-  width: clamp(92px, 22svh, 198px);
-  height: auto;
+  height: clamp(92px, 22svh, 198px);
+  width: auto;
   margin: 0 auto clamp(12px, 2.6svh, 25px);
-  /* El blanco del JPEG se integra con el fondo. El archivo conserva sus píxeles originales. */
-  mix-blend-mode: multiply;
 }
 .reproductor-volver {
   width: 44px;
@@ -926,8 +922,43 @@ html:has(.reproductor[open]) { overflow: hidden; }
 .reproductor :is(button, input):disabled { opacity: .48; cursor: default; }
 .reproductor-aviso { margin: 12px 0 0; color: var(--azul-oscuro); }
 @media (max-height: 620px) {
-  .reproductor-marca { width: clamp(80px, 17svh, 110px); }
+  .reproductor-marca { height: clamp(80px, 17svh, 110px); }
   .reproductor-descripcion { margin-top: 9px; }
   .reproductor-tipo { margin-top: 10px; }
   .reproductor-controles { margin-top: 0; }
+}
+
+.leyendo .reproductor-luz { opacity: .35; }
+.acciones-transcripcion { display: flex; justify-content: center; gap: 12px; }
+.ver-transcripcion, .seguir-audio {
+  display: flex;
+  margin: 4px 0 0;
+  color: var(--azul-oscuro);
+  font-size: .94rem;
+  font-weight: var(--peso-accion);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--oro-medio);
+}
+.leyendo .reproductor-ficha > :not(h2) { display: none; }
+.leyendo .reproductor-ficha { margin: 0 40px 12px; }
+.leyendo .reproductor-ficha h2 { font-size: clamp(18px, 4vw, 26px); }
+.leyendo .reproductor-velocidad { margin-top: 8px; }
+#transcripcion {
+  position: relative;
+  height: clamp(160px, 40svh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  font-size: 1.08rem;
+  line-height: 1.6;
+  color: #384457;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+#transcripcion p { margin: 0; padding: 10px 14px; border-left: 3px solid transparent; }
+#transcripcion [aria-current] {
+  border-color: var(--oro-medio);
+  color: var(--azul-profundo);
+  background: var(--azul-hielo);
 }

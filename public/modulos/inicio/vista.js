@@ -128,6 +128,7 @@ function actualizarResumen(presentarCamino = false) {
   if (imagen) foto.src = imagen;
   else foto.removeAttribute('src');
   mostrarAudios({
+    id: asociado?.id,
     fuente: asociado?.audio || contenido.audio,
     titulo: tituloPractica,
     descripcion: asociado?.descripcion || contenido.practica || practicaGeneral,
@@ -175,7 +176,7 @@ function mostrarAudios(practicaActual) {
   const destacadas = audiosPublicados
     .filter(audio => /meditaci[oó]n/i.test(audio.practica || ''))
     .map(audio => ({ ...audio, duracion: duracion(audio.duracion) }));
-  for (const { titulo, descripcion, practica, duracion, audio: fuente } of [...meditaciones, ...destacadas]) {
+  for (const { id, titulo, descripcion, practica, duracion, audio: fuente } of [...meditaciones, ...destacadas]) {
     if (!fuente) continue;
     const tarjeta = document.createElement('article');
     tarjeta.className = 'panel-inicio';
@@ -188,7 +189,7 @@ function mostrarAudios(practicaActual) {
       texto.textContent = duracion;
       tarjeta.append(texto);
     }
-    tarjeta.append(botonEscuchar({ titulo, descripcion, practica, fuente }));
+    tarjeta.append(botonEscuchar({ id, titulo, descripcion, practica, fuente }));
     lista.append(tarjeta);
   }
   porId('meditaciones-inicio').hidden = !lista.childElementCount;
