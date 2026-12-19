@@ -20,18 +20,16 @@ function crearReproductor() {
   dialogo.className = 'reproductor';
   dialogo.setAttribute('aria-labelledby', 'reproductor-titulo');
   dialogo.innerHTML = `
-    <div class="reproductor-luz" aria-hidden="true"></div>
+    <div class="reproductor-luz" aria-hidden="true"><div class="reproductor-esferas"></div></div>
     <div class="reproductor-pantalla">
       <header class="reproductor-cabecera">
         <button type="button" class="reproductor-volver" aria-label="Cerrar reproductor">
           ${icono('<path d="m14 5-7 7 7 7M7 12h13"/>')}
         </button>
-        <div class="reproductor-marca">
-          <img width="1995" height="461" alt="Nieves">
-        </div>
       </header>
       <section class="reproductor-panel">
         <div class="reproductor-ficha">
+          <img class="reproductor-marca" width="512" height="512" alt="Nieves">
           <h2 id="reproductor-titulo"></h2>
           <p class="reproductor-descripcion" hidden></p>
           <p class="reproductor-tipo" hidden></p>
@@ -50,16 +48,27 @@ function crearReproductor() {
             ${icono('<path d="M21 11a9 9 0 1 0-2.7 7M21 5v6h-6"/>')}<span>10</span>
           </button>
         </div>
+        <label class="reproductor-velocidad">
+          Velocidad
+          <select aria-label="Velocidad de reproducción">
+            <option value="0.75">0,75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1,25×</option>
+            <option value="1.5">1,5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
         <p class="reproductor-aviso" role="status" hidden></p>
       </section>
       <audio preload="metadata"></audio>
     </div>`;
-  dialogo.querySelector('img').src = new URL('../../assets/logo-nieves-app.webp', import.meta.url);
+  dialogo.querySelector('.reproductor-marca').src = new URL('../../assets/logo-nieves-geometrico.jpg', import.meta.url);
   document.body.append(dialogo);
   audio = dialogo.querySelector('audio');
 
   const play = dialogo.querySelector('.reproductor-play');
   const posicion = dialogo.querySelector('input');
+  const velocidad = dialogo.querySelector('select');
   const saltos = [...dialogo.querySelectorAll('[data-salto]')];
   const transcurrido = dialogo.querySelector('[data-transcurrido]');
   const restante = dialogo.querySelector('[data-restante]');
@@ -97,6 +106,11 @@ function crearReproductor() {
     if (dialogo.open) avisar('No se pudo cargar el audio. Cierra el reproductor y vuelve a abrirlo.');
   });
   posicion.addEventListener('input', () => irA(posicion.valueAsNumber));
+  velocidad.addEventListener('change', () => {
+    const ritmo = Number(velocidad.value);
+    audio.defaultPlaybackRate = ritmo;
+    audio.playbackRate = ritmo;
+  });
   for (const salto of saltos) salto.addEventListener('click', () => irA(audio.currentTime + Number(salto.dataset.salto)));
   play.addEventListener('click', () => {
     if (audio.paused || audio.ended) reproducir(solicitud);
