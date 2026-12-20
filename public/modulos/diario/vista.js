@@ -1,5 +1,5 @@
 import { nodo, boton as crearBoton } from '../contenido/vista-reto.js';
-import { abrirDiario } from './datos.js';
+import { abrirLocal, abrirAnterior } from './datos.js';
 import { modalidades } from './modalidades.js';
 import { seccionActiva } from '../navegacion.js';
 
@@ -25,33 +25,42 @@ function pantalla(editando = false) {
   if (seccionActiva() === 'diario') window.scrollTo(0, 0);
 }
 
-function acceso(crear = false) {
+async function iniciar() {
   sesion = null;
   seleccion = null;
   mes = fecha().slice(0,7);
   pantalla();
   const turno = generacion;
+  try {
+    const local = await abrirLocal();
+    if (turno !== generacion) return;
+    sesion = local;
+    calendario();
+  } catch {
+    aviso.textContent = 'No se pudo abrir el diario en este navegador.';
+    vista.append(boton('Reintentar', iniciar));
+  }
+}
+
+function accesoAnterior() {
+  pantalla();
+  const turno = generacion;
   const form = nodo('form', '', 'd-acceso');
   form.innerHTML = `
-    <h2>${crear ? 'Crea tu diario privado' : 'Abre tu diario'}</h2>
-    <p>Tu diario se guarda cifrado en este navegador. Conserva tu contraseña y los datos del navegador para volver a leerlo.</p>
+    <h2>Diario anterior</h2>
     <label>Nombre del diario<input name="cuenta" required maxlength="80" autocomplete="username"></label>
-    <label>Contraseña<input name="clave" type="password" required autocomplete="${crear ? 'new' : 'current'}-password" ${crear ? 'minlength="10" placeholder="Al menos 10 caracteres"' : ''}></label>
-    ${crear ? '<label>Repite la contraseña<input name="repetir" type="password" required autocomplete="new-password"></label>' : ''}
-    <button class="d-oro">${crear ? 'Crear diario' : 'Abrir diario'}</button>`;
-  form.append(boton(crear ? 'Ya tengo un diario' : 'Crear mi diario', () => acceso(!crear)));
+    <label>Contraseña<input name="clave" type="password" required autocomplete="current-password"></label>
+    <button class="d-oro">Abrir diario</button>`;
+  form.append(boton('Volver al calendario', iniciar));
   form.onsubmit = async ev => {
     ev.preventDefault();
     const campos = form.elements;
-    if (crear && campos.clave.value !== campos.repetir.value) {
-      aviso.textContent = 'Las contraseñas deben coincidir.';
-      return;
-    }
     form.querySelectorAll('button').forEach(b => b.disabled = true);
     try {
-      const resultado = await abrirDiario(campos.cuenta.value, campos.clave.value, crear);
+      const resultado = await abrirAnterior(campos.cuenta.value, campos.clave.value);
       if (turno !== generacion) return;
-      sesion = resultado;
+      seleccion = null;
+      sesion = { ...resultado, protegido: true };
       calendario();
     } catch (error) {
       if (turno === generacion) aviso.textContent = error.message;
@@ -123,7 +132,8 @@ function calendario(mensaje = '') {
     fila.append(dia, detalle, nodo('span','›'));
     vista.append(fila);
   }
-  vista.prepend(boton('Cerrar sesión', () => acceso(), 'd-cerrar'));
+  if (sesion.protegido) vista.prepend(boton('Cerrar diario anterior', iniciar, 'd-cerrar'));
+  if (sesion.anteriores) vista.append(boton('Abrir diario anterior', accesoAnterior, 'd-cerrar'));
 }
 
 function barra(texto, volver, accion, ejecutar) {
@@ -280,5 +290,13 @@ function editar(original, borrador) {
     } finally { vista.inert = false; }
   }
 }
-acceso();
-window.addEventListener('pagehide', () => acceso());
+function activar() {
+  if (seccionActiva() === 'diario' && !sesion) iniciar();
+}
+document.getElementById('contenido').addEventListener('cambioseccion', activar);
+window.addEventListener('pagehide', () => {
+  sesion = null;
+  pantalla();
+});
+window.addEventListener('pageshow', activar);
+activar();
