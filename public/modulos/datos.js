@@ -2,9 +2,10 @@ let apertura;
 
 export function abrirDatos() {
   apertura ??= new Promise((resolve, reject) => {
-    const solicitud = indexedDB.open('manifiesta-con-nieves', 2);
+    const solicitud = indexedDB.open('manifiesta-con-nieves', 3);
     solicitud.onupgradeneeded = evento => {
       if (evento.oldVersion < 1) solicitud.result.createObjectStore('bendiciones');
+      if (evento.oldVersion < 3) solicitud.result.createObjectStore('diarios');
       if (evento.oldVersion < 2) solicitud.result.createObjectStore('inicio');
     };
     solicitud.onsuccess = () => {

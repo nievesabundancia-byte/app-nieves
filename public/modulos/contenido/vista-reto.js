@@ -13,8 +13,8 @@ export function nodo(nombre, texto, clase) {
   return elemento;
 }
 
-export function boton(texto, accion) {
-  const elemento = nodo('button', texto, 'accion');
+export function boton(texto, accion, clase = 'accion') {
+  const elemento = nodo('button', texto, clase);
   elemento.type = 'button';
   elemento.addEventListener('click', accion);
   return elemento;

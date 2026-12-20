@@ -322,3 +322,34 @@ for (const [id, area] of Object.entries(areas)) {
   porId('areas-audio').append(label);
 }
 refrescar().catch(causa => { porId('aviso-panel').textContent = causa.message; });
+
+const mtmv = porId('mtmv');
+const preguntas = mtmv.querySelector('textarea');
+const publicarPreguntas = mtmv.querySelector('button');
+const estadoPreguntas = mtmv.querySelector('p');
+let versionPreguntas;
+
+async function bibliotecaDiario(publicar) {
+  preguntas.disabled = publicarPreguntas.disabled = true;
+  estadoPreguntas.textContent = publicar ? 'Publicando…' : 'Cargando…';
+  try {
+    const respuesta = await fetch(api + '/preguntas', publicar ? {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': versionPreguntas },
+      body: JSON.stringify(preguntas.value.split('\n').map(linea => linea.trim()).filter(Boolean))
+    } : {});
+    const lista = await respuesta.json();
+    if (!respuesta.ok) throw new Error(lista.error);
+    versionPreguntas = respuesta.headers.get('ETag');
+    preguntas.value = lista.join('\n');
+    estadoPreguntas.textContent = publicar ? 'Biblioteca publicada' : '';
+  } catch (error) {
+    estadoPreguntas.textContent = error.message;
+  } finally {
+    preguntas.disabled = publicarPreguntas.disabled = !versionPreguntas;
+  }
+}
+mtmv.ontoggle = () => {
+  if (mtmv.open && !versionPreguntas) bibliotecaDiario(false);
+};
+publicarPreguntas.onclick = () => bibliotecaDiario(true);

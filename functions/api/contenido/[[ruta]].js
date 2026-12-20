@@ -21,6 +21,27 @@ async function atender(request, env, [grupo, id, accion, archivo]) {
   const lectura = metodo === 'GET' || metodo === 'HEAD';
   if (!lectura && request.headers.get('Origin') !== url.origin) return error('Origen no permitido.', 403);
   if (grupo === 'admin' && !await administradora(request, env)) return error('Acceso reservado a administradoras.', 403);
+  if (grupo === 'preguntas' || (grupo === 'admin' && id === 'preguntas')) {
+    const clave = 'diario/preguntas.json';
+    if (metodo === 'GET') {
+      const objeto = await env.MEDIA_PRIVADA.get(clave);
+      return Response.json(objeto ? await objeto.json() : [], {
+        headers: { ETag: objeto?.httpEtag ?? '"vacio"' }
+      });
+    }
+    if (grupo !== 'admin' || metodo !== 'PUT') return error('Operación no disponible.', 405);
+    const preguntas = await request.json();
+    if (!Array.isArray(preguntas) || preguntas.length > 100 ||
+        preguntas.some(p => typeof p !== 'string' || !p.trim() || p.length > 2000)) {
+      return error('Admite hasta 100 preguntas de 2000 caracteres cada una.');
+    }
+    const version = request.headers.get('If-Match');
+    if (!version) return error('Vuelve a cargar las preguntas.', 409);
+    const onlyIf = version === '"vacio"' ? { etagDoesNotMatch: '*' } : { etagMatches: version.slice(1,-1) };
+    const objeto = await env.MEDIA_PRIVADA.put(clave, JSON.stringify(preguntas), { onlyIf });
+    if (!objeto) return error('La biblioteca ha cambiado. Recarga antes de publicar.', 409);
+    return Response.json(preguntas, { headers: { ETag: objeto.httpEtag } });
+  }
   if (!env.CONTENIDO_DB) return grupo === 'catalogo'
     ? Response.json([]) : error('Falta conectar la base de datos de Contenido.', 503);
 
