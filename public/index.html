@@ -11,6 +11,7 @@
   <link rel="preload" href="./assets/outfit/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/cartas/reverso.webp" as="image">
   <link rel="stylesheet" href="./estilo.css">
+  <link rel="stylesheet" href="./modulos/avisos/avisos.css">
   <link rel="stylesheet" href="./modulos/diario/diario.css">
   <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
 </head>
@@ -175,9 +176,21 @@
       <h1 id="titulo-perfil">Perfil</h1>
       <p>Próximamente</p>
     </section>
-    <section class="provisional" id="notificaciones" data-seccion="notificaciones" aria-labelledby="titulo-notificaciones" hidden>
-      <h1 id="titulo-notificaciones">Notificaciones</h1>
-      <p>Próximamente</p>
+    <section id="notificaciones" data-seccion="notificaciones" aria-labelledby="titulo-notificaciones" hidden>
+      <header>
+        <a href="#inicio" data-navegar aria-label="Volver a Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <h1 id="titulo-notificaciones">Mis notificaciones</h1>
+      </header>
+      <form id="avisos">
+        <h2>Recordatorios diarios</h2>
+        <p>Elige qué quieres recibir y a qué hora.</p>
+        <div class="grupo-avisos" id="avisos-diarios"></div>
+        <h2>Novedades</h2>
+        <div class="grupo-avisos" id="avisos-nuevos"></div>
+        <p id="aviso-permiso"></p>
+        <button class="accion" type="submit">Guardar preferencias</button>
+        <p role="status" id="estado-avisos"></p>
+      </form>
     </section>
   </main>
   <nav id="menu-principal" aria-label="Navegación principal">
@@ -211,6 +224,7 @@
   <p id="aviso" role="status"></p>
   <script type="module" src="./modulos/contenido/retos.js"></script>
   <script type="module" src="./modulos/diario/vista.js"></script>
+  <script type="module" src="./modulos/avisos/vista.js"></script>
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
   <script type="module" src="./modulos/inicio/vista.js"></script>
