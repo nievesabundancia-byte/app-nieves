@@ -20,9 +20,8 @@ function aviso(texto) {
   estado.textContent = texto;
   estado.scrollIntoView({ block:'nearest' });
 }
-function descargar(panel) {
-  const salida = lienzo();
-  dibujar(salida,panel.elementos,fotos);
+// La galería y el último paso ya tienen el lienzo limpio a resolución completa.
+function descargar(panel,salida) {
   salida.toBlob(blob => {
     if (!blob) return aviso('No se pudo crear la imagen. Inténtalo otra vez.');
     const a = nodo('a');
@@ -71,7 +70,7 @@ function galeria() {
     ver.setAttribute('aria-label','Vista previa de ' + panel.nombre);
     ver.append(miniatura);
     ficha.append(ver,nodo('h2',panel.nombre),nodo('small',categorias[panel.categoria]),
-      accion('Editar',()=>editar(panel,4)),accion('Descargar PNG',()=>descargar(panel)));
+      accion('Editar',()=>editar(panel,4)),accion('Descargar PNG',()=>descargar(panel,miniatura)));
     lista.append(ficha);
   }
   if (!lista.childElementCount) {
@@ -133,9 +132,13 @@ function editar(original, paso = 1) {
     controles();
     pintar();
   }
+  let repintado;
   function mover() {
     cambios = panel.manual = true;
-    pintar();
+    if (!repintado) repintado = requestAnimationFrame(() => {
+      repintado = null;
+      pintar();
+    });
   }
   arrastrar(canvas,()=>paso === 5 ? [] : elementos,elegir,mover);
   function actualizar(e) {
@@ -145,7 +148,20 @@ function editar(original, paso = 1) {
   }
   function agregar(e) {
     if (panel.manual) {
-      e.x = 120; e.y = 500; e.w = 840; e.h = 860; e.tamano = 62;
+      // Escalonar las nuevas piezas sin alterar ninguna posición ya elegida.
+      const n = elementos.length;
+      if (e.foto) {
+        const foto = fotos.get(e.foto);
+        const escala = Math.min(580/foto.width,760/foto.height);
+        e.w = foto.width*escala;
+        e.h = foto.height*escala;
+        e.x = n%2 ? 80 : 1000-e.w;
+      } else {
+        e.x = 100;
+        e.w = 880;
+        e.tamano = 62;
+      }
+      e.y = 160 + (n*340)%970;
     }
     elementos.push(e);
   }
@@ -194,19 +210,47 @@ function editar(original, paso = 1) {
     campo.focus();
   }
   function controles() {
+    zona.classList.toggle('v-vacia',!elementos.length);
     herramientas.replaceChildren();
     if (paso === 5) return;
-    if (paso === 2 || paso === 4) herramientas.append(accion('＋ Fotos',()=>seleccionarFoto()));
-    if (paso === 3 || paso === 4) herramientas.append(accion('＋ Texto',()=>texto()));
-    if (paso === 4) herramientas.append(accion('Ordenar',()=>{
+    const acciones = nodo('div','','v-insertar');
+    if (paso === 2 || paso === 4) acciones.append(accion('＋ Fotos',()=>seleccionarFoto()));
+    if (paso === 3 || paso === 4) acciones.append(accion('＋ Texto',()=>texto()));
+    let actualizarPrincipal;
+    if (elegido?.foto && (paso === 2 || paso === 4)) {
+      const fotosPanel = elementos.filter(item => item.foto);
+      if (fotosPanel.length > 1) {
+        let mayor;
+        const destacar = accion('Principal',()=>{
+          [mayor.foto,elegido.foto] = [elegido.foto,mayor.foto];
+          cambios = true;
+          elegir(mayor);
+        });
+        actualizarPrincipal = () => {
+          mayor = fotosPanel.reduce((a,b) => a.w*a.h >= b.w*b.h ? a : b);
+          destacar.disabled = mayor === elegido;
+        };
+        actualizarPrincipal();
+        destacar.title = 'Colocar esta foto en el marco más grande';
+        acciones.append(destacar);
+      }
+    }
+    if (paso === 4) acciones.append(accion('Ordenar',()=>{
+      if (panel.manual && elementos.length && !confirm('¿Volver a la composición automática? Se reajustarán los tamaños y las posiciones.')) return;
       panel.manual = false;
       actualizar(elegido);
     }));
+    if (!elementos.length && paso !== 4) {
+      acciones.prepend(nodo('p',paso === 2 ? 'Elige una o varias fotos para tu panel.' : 'Añade una frase o una intención.'));
+    }
+    herramientas.append(acciones);
     if (!elegido) return;
     const e = elegido;
+    const ajuste = nodo('div','','v-ajuste');
     const lista = nodo('select');
     lista.setAttribute('aria-label','Seleccionar elemento');
-    elementos.forEach((item,i)=>lista.add(new Option(item.foto ? 'Foto '+(i+1) : item.texto.slice(0,24),i,false,item===e)));
+    let numero = 0;
+    elementos.forEach((item,i)=>lista.add(new Option(item.foto ? 'Foto '+(++numero) : item.texto.slice(0,24),i,false,item===e)));
     lista.onchange = () => elegir(elementos[lista.selectedIndex]);
     const tamano = nodo('input');
     tamano.type = 'range';
@@ -220,21 +264,35 @@ function editar(original, paso = 1) {
         e.x += (e.w-w)/2;
         e.y += (e.h-h)/2;
         Object.assign(e,{w,h});
+        actualizarPrincipal?.();
       } else e.tamano = tamano.valueAsNumber;
       limitar(e);
       mover();
     };
     tamano.title = e.foto ? 'Tamaño de la foto' : 'Tamaño del texto';
-    herramientas.append(lista,tamano,accion(e.foto ? 'Sustituir' : 'Editar texto',()=>e.foto ? seleccionarFoto(e) : texto(e)),
-      accion('Delante',()=>{
-        elementos.splice(elementos.indexOf(e),1);
-        elementos.push(e);
-        mover();
-        controles();
-      }), accion('Eliminar',()=>{
+    const escala = nodo('label','Tamaño');
+    escala.append(tamano);
+    ajuste.append(lista,escala);
+    const capas = nodo('div','','v-capas');
+    function ordenarCapa(delante) {
+      elementos.splice(elementos.indexOf(e),1);
+      if (delante) elementos.push(e);
+      else elementos.unshift(e);
+      mover();
+      controles();
+    }
+    const atras = accion('Atrás',()=>ordenarCapa(false));
+    atras.title = 'Enviar al fondo';
+    atras.disabled = e === elementos[0];
+    const delante = accion('Delante',()=>ordenarCapa(true));
+    delante.title = 'Traer al frente';
+    delante.disabled = e === elementos.at(-1);
+    capas.append(accion(e.foto ? 'Sustituir' : 'Editar texto',()=>e.foto ? seleccionarFoto(e) : texto(e)),
+      atras,delante,accion('Eliminar',()=>{
         elementos.splice(elementos.indexOf(e),1);
         actualizar(elementos.at(-1));
       }));
+    herramientas.append(ajuste,capas);
   }
   function datos() {
     const form = nodo('div','','v-datos');
@@ -265,12 +323,13 @@ function editar(original, paso = 1) {
     if (paso === 1) return mostrar(barra,datos(),siguiente);
     zona.replaceChildren(canvas,herramientas);
     mostrar(barra,zona,subir,siguiente);
-    canvas.style.touchAction = paso === 5 ? "auto" : "none";
+    zona.classList.toggle('v-previa',paso === 5);
+    canvas.style.touchAction = paso === 5 ? 'auto' : 'none';
     if (paso !== 5) vista.append(nodo('small','Toca un elemento para seleccionarlo y arrástralo para moverlo.'));
     controles();
     pintar();
     if (paso === 5) {
-      herramientas.append(accion('Descargar PNG',()=>descargar(panel)));
+      herramientas.append(accion('Descargar PNG',()=>descargar(panel,canvas)));
       if (original && !cambios) siguiente.textContent = 'Editar panel';
     }
   }
