@@ -24,6 +24,26 @@ async function api(id, panel) {
   return datos;
 }
 
+// Los borradores no reemplazan la versión guardada ni salen del dispositivo.
+function clave(cuenta) {
+  return cuenta.local ? 'b:local:' : 'b:cuenta:'+encodeURIComponent(cuenta.propietario)+':';
+}
+
+export async function borradores(cuenta,panel,eliminar=false) {
+  const db = await abrirDatos();
+  const prefijo = clave(cuenta);
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('paneles',panel ? 'readwrite' : 'readonly');
+    const tabla = tx.objectStore('paneles');
+    let lectura;
+    if (!panel) lectura = tabla.getAll(IDBKeyRange.bound(prefijo,prefijo+'\uffff'));
+    else if (eliminar) tabla.delete(prefijo+panel.id);
+    else tabla.put(panel,prefijo+panel.id);
+    tx.oncomplete = ()=>resolve(lectura?.result);
+    tx.onabort = ()=>reject(new Error('No se pudo conservar el borrador. Comprueba el espacio disponible.'));
+  });
+}
+
 async function enDispositivo(panel) {
   const db = await abrirDatos();
   return new Promise((resolve, reject) => {
@@ -51,7 +71,7 @@ export async function biblioteca() {
   if (cuenta.local) {
     const panel = await enDispositivo();
     return {
-      local: true, propietario: panel?.propietario || crypto.randomUUID(),
+      ...cuenta, premium:false, local: true, propietario: panel?.propietario || crypto.randomUUID(),
       paneles: panel ? [panel] : [], guardar: enDispositivo
     };
   }

@@ -1,3 +1,4 @@
+import { recursos, codigos } from '../../servidor/vision.js';
 import { identidad, tienePremium } from '../../servidor/acceso.js';
 
 function respuesta(datos, status = 200) {
@@ -12,9 +13,23 @@ export async function onRequest({ request, env }) {
   }
   const persona = await identidad(request, env, env.PREMIUM_AUD) ||
     await identidad(request, env, env.ADMIN_AUD);
+  if (lectura && url.searchParams.has('codigo')) {
+    const item = codigos.find(c=>c.id === url.searchParams.get('codigo'));
+    if (!item || (item.acceso !== 'gratis' && !await tienePremium(request,env))) {
+      return respuesta({error:'Código no disponible.'},403);
+    }
+    const recurso = await env.MEDIA_PRIVADA.get('vision/'+item.archivo);
+    if (!recurso) return respuesta({error:'Imagen pendiente.'},404);
+    return new Response(recurso.body,{headers:{'Content-Type':item.archivo.endsWith('.webp') ? 'image/webp' : 'image/png',
+      'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  }
+  if (lectura && url.searchParams.has('descarga')) {
+    const premium = await tienePremium(request,env);
+    return respuesta({premium},premium ? 200 : 403);
+  }
   if (!persona) {
     if (lectura && !url.search && !request.headers.has('Cf-Access-Jwt-Assertion')) {
-      return respuesta({ local: true });
+      return respuesta({ local: true, premium:false, recursos:recursos(false,env) });
     }
     return respuesta({ error: 'Vuelve a iniciar sesión.' }, 401);
   }
@@ -29,11 +44,17 @@ export async function onRequest({ request, env }) {
       for (const objeto of pagina.objects) ids.push(objeto.key.slice(prefijo.length));
       cursor = pagina.truncated ? pagina.cursor : undefined;
     } while (cursor);
-    return respuesta({ propietario: persona, premium: await tienePremium(request, env), ids });
+    const premium = await tienePremium(request,env);
+    // Al caducar el permiso, conservar los proyectos adicionales intactos en R2.
+    const visibles = premium ? ids : ids.filter(id=>id==='principal');
+    return respuesta({ propietario: persona, premium, ids:visibles, recursos:recursos(premium,env) });
   }
   if (!/^(principal|[a-f0-9-]{36})$/.test(id)) return respuesta({ error: 'Panel no válido.' }, 400);
   const clave = prefijo + id;
   if (lectura) {
+    if (id !== 'principal' && !await tienePremium(request,env)) {
+      return respuesta({error:'Este panel requiere Premium.'},403);
+    }
     const objeto = await bucket.get(clave);
     if (!objeto) return respuesta({ error: 'Panel no encontrado.' }, 404);
     return respuesta({ ...await objeto.json(), version: objeto.etag });
@@ -43,10 +64,11 @@ export async function onRequest({ request, env }) {
     return respuesta({ error: 'Comprueba la sesión y el panel.' }, 403);
   }
   const previo = await bucket.head(clave);
-  if (!previo && id !== 'principal' && !await tienePremium(request, env)) {
-    return respuesta({ error: 'Necesitas la suscripción anual para crear más paneles.' }, 403);
+  if (!['movil','ordenador','a4'].includes(panel.formato ?? 'movil')) return respuesta({error:'Formato desconocido.'},400);
+  if ((id !== 'principal' || (panel.formato ?? 'movil') !== 'movil') && !await tienePremium(request,env)) {
+    return respuesta({ error: 'Necesitas Premium para guardar este panel o formato.' }, 403);
   }
-  const conflicto = () => respuesta({ error: 'El panel ha cambiado. Descarga tu diseño y vuelve a abrirlo.' }, 409);
+  const conflicto = () => respuesta({ error: 'El panel ha cambiado. Tu borrador sigue en este dispositivo. Vuelve a abrir el panel.' }, 409);
   if (previo?.etag !== panel.version) return conflicto();
   const onlyIf = previo ? { etagMatches: previo.etag } : { etagDoesNotMatch: '*' };
   const modificado = new Date().toISOString();

@@ -1,4 +1,4 @@
-const ancho = 1080, alto = 1920;
+const alto = 1920;
 const distancia = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const centro = (a,b) => ({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const acotar = (n,min,max) => Math.min(max,Math.max(min,n));
@@ -21,18 +21,18 @@ function contiene(e,p) {
   return Math.abs(local.x)<=e.w/2 && Math.abs(local.y)<=e.h/2;
 }
 
-export function limitar(e) {
+export function limitar(e,ancho=1080) {
   const c = Math.abs(Math.cos(angulo(e))), s = Math.abs(Math.sin(angulo(e)));
   const w = c*e.w+s*e.h, h = c*e.h+s*e.w;
   if (w>ancho+.01 || h>alto+.01) {
     if (!e.foto && e.giro) {
       e.giro = 0;
-      return limitar(e);
+      return limitar(e,ancho);
     }
     const k = Math.min(ancho/w,alto/h);
     e.w *= k;
     e.h *= k;
-    return limitar(e);
+    return limitar(e,ancho);
   }
   const dx = (w-e.w)/2, dy = (h-e.h)/2;
   e.x = acotar(e.x,dx,ancho-e.w-dx);
@@ -40,7 +40,7 @@ export function limitar(e) {
 }
 
 // Escalar desde el marco inicial, nunca desde el resultado del movimiento anterior.
-export function escalar(e,base,factor,origen,destino=origen) {
+export function escalar(e,base,factor,origen,destino=origen,ancho=1080) {
   const min = e.foto ? 50/base.w : Math.max(140/base.w,18/base.tamano);
   const max = Math.min(ancho/base.w,alto/base.h,e.foto ? Infinity : 200/base.tamano);
   const k = acotar(factor,min,max);
@@ -49,13 +49,15 @@ export function escalar(e,base,factor,origen,destino=origen) {
   e.x = destino.x+(base.x-origen.x)*k;
   e.y = destino.y+(base.y-origen.y)*k;
   if (!e.foto) e.tamano = base.tamano*k;
-  limitar(e);
+  limitar(e,ancho);
 }
 
-export function arrastrar(canvas,obtener,actual,elegir,mover,editar) {
+export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho=()=>1080) {
+  let ancho = obtenerAncho();
   const dedos = new Map();
   let gesto, toque;
   function punto(ev) {
+    ancho = obtenerAncho();
     const r = canvas.getBoundingClientRect();
     return {x:(ev.clientX-r.left)*ancho/r.width,y:(ev.clientY-r.top)*alto/r.height};
   }
@@ -112,17 +114,17 @@ export function arrastrar(canvas,obtener,actual,elegir,mover,editar) {
     const {e,base,fija,vertice} = g;
     if (dedos.size===2) {
       const [a,b] = dedos.values();
-      escalar(e,base,distancia(a,b)/g.distancia,g.origen,centro(a,b));
+      escalar(e,base,distancia(a,b)/g.distancia,g.origen,centro(a,b),ancho);
     } else {
       if (!g.movido && distancia(p,g.p)*canvas.clientWidth/ancho<3) return;
       if (fija) {
         const dx = vertice.x-fija.x, dy = vertice.y-fija.y;
         const factor = 1+((p.x-g.p.x)*dx+(p.y-g.p.y)*dy)/(dx*dx+dy*dy);
-        escalar(e,base,factor,fija);
+        escalar(e,base,factor,fija,fija,ancho);
       } else {
         e.x = base.x+p.x-g.p.x;
         e.y = base.y+p.y-g.p.y;
-        limitar(e);
+        limitar(e,ancho);
       }
     }
     g.movido = true;

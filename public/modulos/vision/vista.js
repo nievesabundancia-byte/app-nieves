@@ -1,7 +1,10 @@
+import { opcionesFotos, selector } from './inspiracion.js';
+import { guia, pararGuia, activacion, mostrarDecretos, mostrarCodigos } from './guia.js';
+import { formatosPanel, cambiarFormato, anchoPanel, exportar, preparar } from './formatos.js';
 import { seccionActiva } from '../navegacion.js';
 import { leerDeseo } from '../inicio/datos.js';
 import { nodo, boton } from '../contenido/vista-reto.js';
-import { biblioteca, categorias } from './datos.js';
+import { biblioteca, categorias, borradores } from './datos.js';
 import { arrastrar, escalar } from './gestos.js';
 import { abrirRecorte } from './recorte.js';
 import { estilos, formatos, regionFoto } from './composiciones.js';
@@ -15,6 +18,7 @@ let cuenta, deseo, activo, turno = 0;
 const fotos = new Map();
 
 function mostrar(...nodos) {
+  pararGuia();
   vista.replaceChildren(...nodos);
   estado.textContent = '';
   window.scrollTo(0,0);
@@ -23,32 +27,55 @@ function aviso(texto) {
   estado.textContent = texto;
   estado.scrollIntoView({ block:'nearest' });
 }
-// La galería y el último paso ya tienen el lienzo limpio a resolución completa.
-function descargar(panel,salida) {
-  salida.toBlob(blob => {
-    if (!blob) return aviso('No se pudo crear la imagen. Inténtalo otra vez.');
-    const a = nodo('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = panel.nombre + '.png';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href),60000);
-  }, 'image/png');
+function suscribir() {
+  const d = nodo('dialog','','v-premium');
+  const url = cuenta.recursos?.suscripcion;
+  const enlace = principal('Suscríbete a Manifiesta con Nieves',async()=>{
+    if (!url) return;
+    if (activo) {
+      try { await guardarActivo?.(); }
+      catch { return aviso('No se pudo guardar el borrador.'); }
+    }
+    location.assign(url);
+  });
+  enlace.disabled = !url;
+  d.append(nodo('h2','Lleva tu visión contigo.'),
+    nodo('p','Descarga tu panel para utilizarlo como fondo de pantalla, imprimirlo y tenerlo siempre presente.'),
+    nodo('small','Premium incluye paneles ilimitados y la activación profunda. Tu primer panel se puede guardar y consultar gratis.'),enlace);
+  if (!url) d.append(nodo('small','La suscripción estará disponible próximamente.'));
+  d.append(accion('Volver a mis paneles',()=>d.close()));
+  vista.append(d);
+  d.onclose = ()=>d.remove();
+  d.showModal();
 }
 
+async function descargar(panel,canvas) {
+  if (!cuenta.premium) return suscribir();
+  try {
+    const permiso = await fetch('/api/paneles?descarga=1',{cache:'no-store'});
+    if (permiso.status===403) return suscribir();
+    if (!permiso.ok || !(await permiso.json()).premium) throw new Error('No se pudo comprobar el acceso.');
+    await exportar(canvas,panel.nombre);
+  } catch (error) { aviso(error.message); }
+}
+
+let pendientes = [], guardarActivo;
 async function cargar() {
   const actual = ++turno;
   mostrar(nodo('p','Abriendo tus paneles…'));
   try {
     const [datos, inicio] = await Promise.all([biblioteca(), leerDeseo(), document.fonts.load('600 52px Outfit')]);
+    const locales = await borradores(datos);
     if (actual !== turno) return;
     fotos.clear();
     cuenta = datos;
     deseo = inicio;
-    for (const panel of cuenta.paneles) {
+    pendientes = locales.filter(b=>cuenta.premium || b.id==='principal');
+    for (const panel of [...cuenta.paneles,...pendientes]) {
+      panel.formato ||= 'movil';
       for (const e of panel.elementos) {
-        if (e.foto) {
+        e.id ||= crypto.randomUUID();
+        if (e.foto && !fotos.has(e.foto)) {
           const foto = await imagen(e.foto);
           if (actual !== turno) return;
           fotos.set(e.foto,foto);
@@ -61,19 +88,53 @@ async function cargar() {
   }
 }
 
+async function duplicar(origen) {
+  if (!cuenta.premium) return suscribir();
+  const copia = structuredClone(origen);
+  delete copia.version;
+  copia.id = crypto.randomUUID();
+  copia.nombre += ' (copia)';
+  copia.creado = new Date().toISOString();
+  for (const item of copia.elementos) item.id = crypto.randomUUID();
+  vista.inert = true;
+  try {
+    await cuenta.guardar(copia);
+    await cargar();
+  } catch (error) { aviso(error.message); }
+  finally { vista.inert = false; }
+}
+
+const fecha = valor => new Date(valor).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+
 function galeria() {
-  activo = null;
+  activo = guardarActivo = null;
   const intro = nodo('p','Da forma a la vida que deseas experimentar. Reúne imágenes, palabras e intenciones que representen tus deseos y mantén presente la visión de aquello que quieres manifestar.', 'v-intro');
   const lista = nodo('div','','v-galeria');
+  for (const panel of pendientes) {
+    const ficha = nodo('article','','v-borrador');
+    ficha.append(nodo('small','Borrador en este dispositivo · '+fecha(panel.actualizado)),
+      nodo('h2',panel.nombre || 'Mi visión'),
+      principal('Continuar borrador',()=>editar(panel,panel.paso,true)),
+      accion('Descartar borrador',async()=>{
+        if (!confirm('¿Descartar estos cambios? El panel guardado se conservará.')) return;
+        try { await borradores(cuenta,panel,true); await cargar(); } catch (e) { aviso(e.message); }
+      }));
+    lista.append(ficha);
+  }
   for (const panel of cuenta.paneles) {
     const ficha = nodo('article');
-    const miniatura = lienzo();
+    const miniatura = lienzo(panel.formato,true);
     dibujar(miniatura,panel.elementos,fotos);
     const ver = accion('', () => editar(panel,6), 'v-mini');
     ver.setAttribute('aria-label','Vista previa de ' + panel.nombre);
     ver.append(miniatura);
-    ficha.append(ver,nodo('h2',panel.nombre),nodo('small',categorias[panel.categoria]),
-      accion('Editar',()=>editar(panel,5)),accion('Descargar mi Panel Visionario',()=>descargar(panel,miniatura)));
+    ficha.append(ver,nodo('h2',panel.nombre),nodo('small',categorias[panel.categoria]+' · '+formatosPanel[panel.formato].nombre),
+      nodo('small','Creado '+fecha(panel.creado)+' · Guardado '+fecha(panel.modificado)));
+    const borrador = pendientes.find(b=>b.id===panel.id);
+    const botones = nodo('div','','v-opciones');
+    botones.append(accion('Editar',()=>borrador ? editar(borrador,borrador.paso,true) : editar(panel,5)));
+    if (cuenta.premium) botones.append(accion('Duplicar',()=>duplicar(panel)));
+    ficha.append(botones,accion('Descargar mi Panel Visionario',()=>cuenta.premium ? editar(panel,6) : suscribir()));
     lista.append(ficha);
   }
   if (!lista.childElementCount) {
@@ -83,30 +144,30 @@ function galeria() {
     lista.append(plantilla);
   }
   const crear = principal('Crear mi Panel Visionario', () => {
-    if (cuenta.paneles.length && !cuenta.premium) {
-      const dialogo = nodo('dialog','','v-premium');
-      dialogo.append(nodo('h2','Un panel para cada deseo'),
-        nodo('p','Con la suscripción anual podrás crear todos los paneles que quieras. Puedes seguir editando y descargando tu primer panel.'),
-        principal('Volver a mis paneles',()=>dialogo.close()));
-      vista.append(dialogo);
-      dialogo.onclose = () => dialogo.remove();
-      dialogo.showModal();
-    } else editar();
+    if (!cuenta.premium && cuenta.paneles.length) return suscribir();
+    if (!cuenta.premium && pendientes.length) return editar(pendientes[0],pendientes[0].paso,true);
+    editar();
   });
-  mostrar(intro,lista,crear,nodo('small', cuenta.local ?
-    'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Guardado en tu cuenta.'));
+  const cabecera = [nodo('strong','Llama a tu Gran Visión','v-seccion'),intro,guia('bienvenida',cuenta)];
+  if (cuenta.premium) cabecera.push(nodo('h2','Mis paneles visionarios'));
+  mostrar(...cabecera,lista,crear,nodo('small', cuenta.local ?
+    'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Guardado en tu cuenta. Los borradores se conservan en este dispositivo.'));
 }
 
-function editar(original, paso = 1) {
+
+function editar(original, paso = 1, reanudado = false) {
   const panel = original ? structuredClone(original) : {
-    id: cuenta.paneles.length ? crypto.randomUUID() : 'principal',
+    id: [...cuenta.paneles,...pendientes].some(p=>p.id==='principal') ? crypto.randomUUID() : 'principal',
+    formato:'movil',
     propietario: cuenta.propietario, creado:new Date().toISOString(),
     nombre:'', categoria:'', deseo:'', elementos:[], manual:false
   };
+  delete panel.paso;
+  delete panel.actualizado;
+  if (!cuenta.premium && panel.formato!=='movil') cambiarFormato(panel,'movil');
   activo = panel;
   const elementos = panel.elementos;
-  const canvas = lienzo();
-  const originales = new Set(fotos.keys());
+  const canvas = lienzo(panel.formato);
   const herramientas = nodo('div','','v-herramientas');
   const zona = nodo('div','','v-zona');
   const siguiente = principal('Continuar', avanzar);
@@ -123,14 +184,101 @@ function editar(original, paso = 1) {
   subir.accept = 'image/*';
   subir.hidden = true;
   let volverAComposicion = false;
-  let elegido = elementos.at(-1), reemplazo, cambios = false, ocupado = false;
-  function salir() {
-    if (ocupado || (cambios && !confirm('¿Salir sin guardar los cambios?'))) return;
-    for (const foto of fotos.keys()) {
-      if (!originales.has(foto)) fotos.delete(foto);
-    }
-    galeria();
+  let elegido = elementos.at(-1), reemplazo, cambios = reanudado, ocupado = false;
+  let temporizador, guardando = false;
+  const bandeja = nodo('section','','v-bandeja');
+  bandeja.hidden = true;
+  function abrirHerramienta(nombre,mostrarContenido) {
+    const cerrar = accion('Cerrar',()=>{bandeja.hidden = true; bandeja.replaceChildren();});
+    const cabecera = nodo('div','','v-barra');
+    cabecera.append(nodo('strong',nombre),cerrar);
+    const cuerpo = nodo('div','','v-contenido');
+    bandeja.replaceChildren(cabecera,cuerpo);
+    bandeja.hidden = false;
+    mostrarContenido(cuerpo);
+    bandeja.scrollIntoView({block:'nearest'});
   }
+  function fuentes() {
+    abrirHerramienta('Añadir imágenes',caja=>opcionesFotos(caja,()=>{
+      bandeja.hidden = true;
+      seleccionarFoto();
+    },async()=>{ marcar(); await guardarBorrador(); }));
+  }
+  function decretos() {
+    abrirHerramienta('Decretos',caja=>mostrarDecretos(caja,cuenta.recursos?.decretos || [],d=>{
+      const e = {id:crypto.randomUUID(),texto:d.texto,decreto:d.id};
+      agregar(e);
+      bandeja.hidden = true;
+      actualizar(e);
+    }));
+  }
+  function codigos() {
+    abrirHerramienta('Códigos de manifestación',caja=>mostrarCodigos(caja,cuenta.recursos?.codigos || [],(codigo,img)=>{
+      // Conservar el canal alfa y la resolución de la geometría original.
+      const copia = document.createElement('canvas');
+      copia.width = img.naturalWidth;
+      copia.height = img.naturalHeight;
+      copia.getContext('2d').drawImage(img,0,0);
+      const foto = copia.toDataURL('image/png');
+      fotos.set(foto,copia);
+      const k = 450/Math.max(copia.width,copia.height);
+      const w = copia.width*k, h = copia.height*k;
+      const e = {id:crypto.randomUUID(),codigo:codigo.id,nombre:codigo.titulo,foto,w,h,
+        x:(anchoPanel(panel.formato)-w)/2,y:(1920-h)/2,giro:0,opacidad:1,marco:0};
+      elementos.push(e);
+      bandeja.hidden = true;
+      actualizar(e);
+    }));
+  }
+  function marcar() {
+    cambios = true;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(()=>guardarBorrador().catch(()=> {
+      estado.textContent = 'No se pudo conservar el borrador. Comprueba el espacio disponible.';
+    }),500);
+  }
+  async function guardarBorrador() {
+    clearTimeout(temporizador);
+    if (!cambios || guardando || activo !== panel) return;
+    await borradores(cuenta,{...panel,paso,actualizado:new Date().toISOString(),estado:'borrador'});
+  }
+  guardarActivo = guardarBorrador;
+  async function salir() {
+    if (ocupado) return;
+    ocupado = vista.inert = true;
+    try {
+      await guardarBorrador();
+      activo = guardarActivo = null;
+      await cargar();
+    } catch { aviso('No se pudo guardar el borrador. Comprueba el espacio disponible antes de cerrar.'); }
+    finally { ocupado = vista.inert = false; }
+  }
+  function aplicarEstilo(id) {
+    organizar(elementos,id,fotos);
+    if (panel.formato!=='movil') {
+      const destino = panel.formato;
+      panel.formato = 'movil';
+      cambiarFormato(panel,destino);
+      panel.manual = false;
+    }
+  }
+  function formatoSalida() {
+    const grupo = nodo('div','','v-formatos');
+    const formatos = Object.entries(formatosPanel);
+    const opciones = selector('Formato del panel',formatos.map(([,f])=>f.nombre+' · '+f.w+' × '+f.h+(f.nombre==='Impresión A4' ? ' · 300 ppp' : '')));
+    opciones.selectedIndex = formatos.findIndex(([id])=>id===panel.formato);
+    opciones.onchange = ()=>{
+      const id = formatos[opciones.selectedIndex][0];
+      if (!cuenta.premium) return suscribir();
+      cambiarFormato(panel,id);
+      preparar(canvas,id);
+      marcar();
+      ir(paso);
+    };
+    grupo.append(opciones);
+    return grupo;
+  }
+
   function pintar() {
     dibujar(canvas,elementos,fotos,paso === 6 ? null : elegido);
   }
@@ -141,9 +289,10 @@ function editar(original, paso = 1) {
   }
   let repintado, actualizarPrincipal;
   function mover() {
-    cambios = panel.manual = true;
+    panel.manual = true;
+    marcar();
     actualizarPrincipal?.();
-    const rango = herramientas.querySelector('input[type=range]');
+    const rango = herramientas.querySelector('input[aria-label="Tamaño"]');
     if (rango) rango.value = elegido.foto ? elegido.w : elegido.tamano;
     if (!repintado) repintado = requestAnimationFrame(() => {
       repintado = null;
@@ -151,16 +300,18 @@ function editar(original, paso = 1) {
     });
   }
   function editarElemento(e) {
+    if (e.codigo) return;
     if (e.foto) seleccionarFoto(e);
     else texto(e);
   }
-  arrastrar(canvas,()=>paso === 6 ? [] : elementos,()=>elegido,elegir,mover,editarElemento);
+  arrastrar(canvas,()=>paso === 6 ? [] : elementos,()=>elegido,elegir,mover,editarElemento,()=>anchoPanel(panel.formato));
   function actualizar(e) {
-    cambios = true;
-    if (!panel.manual) organizar(elementos,panel.estilo,fotos);
+    marcar();
+    if (!panel.manual) aplicarEstilo(panel.estilo);
     elegir(e);
   }
   function agregar(e) {
+    e.id ||= crypto.randomUUID();
     if (panel.manual) {
       // Escalonar las nuevas piezas sin alterar ninguna posición ya elegida.
       const n = elementos.length;
@@ -175,6 +326,7 @@ function editar(original, paso = 1) {
         e.w = 880;
         e.tamano = 62;
       }
+      e.x += (anchoPanel(panel.formato)-1080)/2;
       e.y = 160 + (n*340)%970;
     }
     elementos.push(e);
@@ -244,6 +396,19 @@ function editar(original, paso = 1) {
     const alinear = nodo('select');
     for (const [id,label] of Object.entries({left:'Izquierda',center:'Centro',right:'Derecha'})) alinear.add(new Option(label,id));
     alinear.value = e?.alineacion || 'center';
+    const pesos = ['Automática','Ligera','Regular','Media','Seminegrita','Negrita'];
+    const tipografia = selector('Tipografía Outfit',pesos);
+    const valores = [null,300,400,500,600,700];
+    tipografia.selectedIndex = valores.indexOf(e?.peso || null);
+    const fuente = nodo('label','Tipografía · Outfit');
+    fuente.append(tipografia);
+    const colores = ['', '#092967','#a07931','#fff','#272c38'];
+    const color = selector('Color del texto',['Automático','Azul marino','Dorado','Blanco','Grafito']);
+    color.selectedIndex = colores.indexOf(e?.color || '');
+    const tinta = nodo('label','Color');
+    tinta.append(color);
+    const detalles = nodo('details');
+    detalles.append(nodo('summary','Tipografía y color'),fuente,tinta);
     const formatoTexto = nodo('label','Estilo del texto');
     const alineacion = nodo('label','Alineación');
     formatoTexto.append(estilo);
@@ -252,7 +417,7 @@ function editar(original, paso = 1) {
     const ancho = nodo('input');
     ancho.type = 'range';
     ancho.min = 140;
-    ancho.max = 1080;
+    ancho.max = anchoPanel(panel.formato);
     ancho.value = e?.w || 880;
     anchoTexto.append(ancho);
     anchoTexto.hidden = !e;
@@ -268,6 +433,8 @@ function editar(original, paso = 1) {
       const cambiaFormato = item.formato !== estilo.value;
       item.formato = estilo.value;
       item.alineacion = alinear.value;
+      item.color = colores[color.selectedIndex];
+      item.peso = valores[tipografia.selectedIndex];
       if (e && panel.manual && estilo.value && cambiaFormato) {
         item.tamano = {titulo:94,secundario:46,dorado:58,blanco:62,marfil:62}[estilo.value];
       }
@@ -284,7 +451,7 @@ function editar(original, paso = 1) {
       actualizar(item);
       dialogo.close();
     });
-    dialogo.append(nodo('h2',e ? 'Editar texto' : 'Añadir texto'),campo,formatoTexto,alineacion,anchoTexto,aceptar,accion('Cancelar',()=>dialogo.close()));
+    dialogo.append(nodo('h2',e ? 'Editar texto' : 'Añadir texto'),campo,formatoTexto,alineacion,anchoTexto,detalles,aceptar,accion('Cancelar',()=>dialogo.close()));
     vista.append(dialogo);
     dialogo.onclose = () => dialogo.remove();
     dialogo.showModal();
@@ -295,11 +462,11 @@ function editar(original, paso = 1) {
     herramientas.replaceChildren();
     if (paso === 6) return;
     const acciones = nodo('div','','v-insertar');
-    if (paso === 3 || paso === 5) acciones.append(accion('＋ Fotos',()=>seleccionarFoto()));
+    if (paso === 3 || paso === 5) acciones.append(accion('＋ Fotos',fuentes));
     if (paso === 4 || paso === 5) acciones.append(accion('＋ Texto',()=>texto()));
     actualizarPrincipal = null;
-    if (elegido?.foto && (paso === 3 || paso === 5)) {
-      const fotosPanel = elementos.filter(item => item.foto);
+    if (elegido?.foto && !elegido.codigo && (paso === 3 || paso === 5)) {
+      const fotosPanel = elementos.filter(item => item.foto && !item.codigo);
       if (fotosPanel.length > 1) {
         let mayor;
         const destacar = accion('Principal',()=>{
@@ -323,32 +490,44 @@ function editar(original, paso = 1) {
         acciones.append(destacar);
       }
     }
-    if (elegido?.foto) acciones.append(accion('Recortar',()=>recortar(elegido),'v-recortar'));
+    if (elegido?.foto && !elegido.codigo) acciones.append(accion('Recortar',()=>recortar(elegido),'v-recortar'));
     if (paso === 5) acciones.append(accion('Estilo',()=>{
       volverAComposicion = true;
       ir(2);
     }));
-    if (!elementos.length && paso !== 5) {
-      acciones.prepend(nodo('p',paso === 3 ? 'Elige una o varias fotos para tu panel.' : 'Añade una frase o una intención.'));
+    if (paso === 4) {
+      acciones.append(accion('Decretos',decretos),accion('Códigos',codigos));
+    }
+    if (!elementos.length && paso === 3) {
+      acciones.prepend(nodo('p','Elige una o varias fotos para tu panel.'));
     }
     herramientas.append(acciones);
+    if (paso === 5) {
+      const extras = nodo('details','','v-extras');
+      const grupo = nodo('div','','v-opciones');
+      grupo.append(accion('Decretos',decretos),accion('Códigos de manifestación',codigos));
+      if (cuenta.premium) grupo.append(formatoSalida());
+      extras.append(nodo('summary','Más herramientas'),grupo);
+      herramientas.append(extras);
+    }
     if (!elegido) return;
     const e = elegido;
     const ajuste = nodo('div','','v-ajuste');
     const lista = nodo('select');
     lista.setAttribute('aria-label','Seleccionar elemento');
     let numero = 0;
-    elementos.forEach((item,i)=>lista.add(new Option(item.foto ? 'Foto '+(++numero) : item.texto.slice(0,24),i,false,item===e)));
+    elementos.forEach((item,i)=>lista.add(new Option(item.codigo ? item.nombre : item.foto ? 'Foto '+(++numero) : item.texto.slice(0,24),i,false,item===e)));
     lista.onchange = () => elegir(elementos[lista.selectedIndex]);
     const tamano = nodo('input');
     tamano.type = 'range';
     tamano.setAttribute('aria-label','Tamaño');
     tamano.min = e.foto ? 50 : 18;
-    tamano.max = e.foto ? Math.floor(Math.min(1080,1920*e.w/e.h)) : 200;
+    tamano.max = e.foto ? Math.floor(Math.min(anchoPanel(panel.formato),1920*e.w/e.h)) : 200;
     tamano.value = e.foto ? e.w : e.tamano;
     tamano.oninput = () => {
       if (e.foto) {
-        escalar(e,{...e},tamano.valueAsNumber/e.w,{x:e.x+e.w/2,y:e.y+e.h/2});
+        const centro = {x:e.x+e.w/2,y:e.y+e.h/2};
+        escalar(e,{...e},tamano.valueAsNumber/e.w,centro,centro,anchoPanel(panel.formato));
       } else e.tamano = tamano.valueAsNumber;
       mover();
     };
@@ -370,12 +549,30 @@ function editar(original, paso = 1) {
     const delante = accion('Delante',()=>ordenarCapa(true));
     delante.title = 'Traer al frente';
     delante.disabled = e === elementos.at(-1);
-    capas.append(accion(e.foto ? 'Sustituir' : 'Editar texto',()=>editarElemento(e)),
-      atras,delante,accion('Eliminar',()=>{
+    if (!e.codigo) capas.append(accion(e.foto ? 'Sustituir' : 'Editar texto',()=>editarElemento(e)));
+    else {
+      for (const [clave,label,max,min] of [['giro','Rotación',360,0],['opacidad','Opacidad',100,0]]) {
+        const linea = nodo('label',label,'v-ajuste v-'+clave);
+        const rango = nodo('input');
+        rango.type = 'range';
+        rango.min = min;
+        rango.max = max;
+        rango.value = clave==='giro' ? e.giro : e.opacidad*100;
+        rango.oninput = ()=>{
+          e[clave] = rango.valueAsNumber/(clave==='giro' ? 1 : 100);
+          mover();
+        };
+        linea.append(rango);
+        herramientas.append(linea);
+      }
+    }
+    capas.append(atras,delante,accion('Eliminar',()=>{
         elementos.splice(elementos.indexOf(e),1);
         actualizar(elementos.at(-1));
       }));
     herramientas.append(ajuste,capas);
+    const extras = herramientas.querySelector('details');
+    if (extras) herramientas.append(extras);
   }
   function datos() {
     const form = nodo('div','','v-datos');
@@ -388,7 +585,7 @@ function editar(original, paso = 1) {
     nombre.value = panel.nombre;
     descripcion.value = panel.deseo;
     function recoger() {
-      cambios = true;
+      marcar();
       Object.assign(panel,{ categoria:area.value, nombre:nombre.value, deseo:descripcion.value });
     }
     form.oninput = recoger;
@@ -397,11 +594,12 @@ function editar(original, paso = 1) {
       descripcion.value = deseo.texto;
       recoger();
     }));
+    form.prepend(nodo('p','Elige la realidad que quieres experimentar. Puede ser una gran visión de tu vida o un deseo concreto que quieras hacer realidad.'),guia('deseo',cuenta));
     return form;
   }
   function elegirEstilo() {
     const titulo = nodo('h2','¿Cómo quieres crear tu Panel Visionario?');
-    const subtitulo = nodo('p','Elige el estilo que mejor represente tu visión. Podrás personalizarlo después.');
+    const subtitulo = nodo('p','Elige la composición que más te guste. Después podrás personalizarla a tu manera.');
     const opciones = nodo('div','','v-estilos');
     for (const [id,nombre] of Object.entries(estilos)) {
       const boton = accion('',()=>{
@@ -409,8 +607,8 @@ function editar(original, paso = 1) {
           if (panel.manual && elementos.length && !confirm('¿Reorganizar el panel? Conservarás todas las fotos y los textos. Se ajustarán sus posiciones y tamaños.')) return;
           panel.estilo = id;
           panel.manual = false;
-          cambios = true;
-          organizar(elementos,id,fotos);
+          marcar();
+          aplicarEstilo(id);
         }
         ir(volverAComposicion ? 5 : 3);
       },'v-estilo');
@@ -425,23 +623,32 @@ function editar(original, paso = 1) {
   }
   function ir(numero) {
     paso = numero;
+    bandeja.hidden = true;
+    bandeja.replaceChildren();
+    if (cambios) marcar();
     etiqueta.textContent = paso+' de 6 · '+['Deseo','Estilo','Imágenes','Textos','Composición','Vista previa'][paso-1];
     siguiente.textContent = paso === 6 ? 'Guardar panel' : 'Continuar';
     if (paso !== 2) volverAComposicion = false;
     if (paso === 1) return mostrar(barra,datos(),siguiente);
     if (paso === 2) return elegirEstilo();
     zona.replaceChildren(canvas,herramientas);
-    mostrar(barra,zona,subir,siguiente);
+    const pista = guia(({3:'imagenes',4:'decretos',5:'composicion'})[paso] || 'ninguna',cuenta);
+    mostrar(barra,pista,bandeja,zona,subir,siguiente);
     zona.classList.toggle('v-previa',paso === 6);
     canvas.style.cursor = '';
     canvas.style.touchAction = paso === 6 ? 'auto' : 'none';
-    if (paso !== 6) vista.append(nodo('small','Arrastra para mover, usa las esquinas o dos dedos para ajustar el tamaño y toca dos veces para editar.'));
+    if (paso !== 6) vista.append(nodo('small',{
+      3:'Elige fotos que te acerquen a tu deseo. Puedes moverlas, ampliarlas y recortarlas.',
+      4:'Escribe con tus palabras o elige un decreto y añade un código si te apetece.',
+      5:'Arrastra para mover, usa las esquinas o dos dedos para ajustar el tamaño y toca dos veces para editar.'
+    }[paso]));
     controles();
     pintar();
     if (paso === 6) {
+      if (cuenta.premium) herramientas.append(formatoSalida(),accion('Recolocar elementos',()=>ir(5)));
       herramientas.append(accion('Descargar mi Panel Visionario',()=>descargar(panel,canvas)),
-        nodo('small','PNG · 1080 × 1920 px'));
-      vista.append(nodo('small','Guarda tu Panel Visionario y tenlo siempre presente.'));
+        nodo('small',cuenta.premium ? 'PNG · '+canvas.width+' × '+canvas.height+' px' : 'Descarga Premium'));
+      zona.append(siguiente,activacion(cuenta,suscribir));
       if (original && !cambios) siguiente.textContent = 'Editar panel';
     }
   }
@@ -456,13 +663,17 @@ function editar(original, paso = 1) {
     if (paso < 6) return ir(paso+1);
     ocupado = vista.inert = true;
     try {
-      await cuenta.guardar(panel);
-      activo = null;
+      clearTimeout(temporizador);
+      guardando = true;
+      await cuenta.guardar({...panel,estado:'guardado'});
+      activo = guardarActivo = null;
+      let limpio = true;
+      try { await borradores(cuenta,panel,true); } catch { limpio = false; }
       if (seccionActiva() !== "descubre") return;
       await cargar();
-      if (cuenta && !estado.textContent && vista.querySelector('article')) estado.textContent = 'Panel guardado';
-    } catch (error) { aviso(error.message); }
-    finally { ocupado = vista.inert = false; }
+      if (cuenta && !estado.textContent && vista.querySelector('article')) estado.textContent = limpio ? 'Panel guardado' : 'Panel guardado. Puedes descartar el borrador local.';
+    } catch (error) { marcar(); aviso(error.message); }
+    finally { guardando = ocupado = vista.inert = false; }
   }
   ir(paso);
 }
@@ -470,6 +681,8 @@ function editar(original, paso = 1) {
 function activar() {
   if (seccionActiva() !== 'descubre') {
     turno++;
+    pararGuia();
+    guardarActivo?.().catch(()=>{estado.textContent='Borrador pendiente de guardar.';});
     if (!activo) {
       fotos.clear();
       cuenta = null;
@@ -477,5 +690,8 @@ function activar() {
     }
   } else if (!activo) cargar();
 }
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) guardarActivo?.().catch(()=>{estado.textContent='Borrador pendiente de guardar.';});
+});
 document.querySelector('#contenido').addEventListener('cambioseccion',activar);
 activar();

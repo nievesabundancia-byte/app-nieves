@@ -1,0 +1,38 @@
+# Mi Panel Visionario
+
+Se abre en **Descubre → Llama a tu Gran Visión** (`#descubre`). Se conservan Deseo, Estilo, Imágenes, Textos, Composición y Vista previa. El módulo vive en `public/modulos/vision`.
+
+## Datos y permisos
+
+- El editor guarda un borrador local en IndexedDB por proyecto y perfil, separado de la versión guardada. Conserva el paso y las capas. «Continuar borrador» lo recupera en el mismo navegador. Borrar los datos del sitio borra también los borradores y paneles locales.
+- «Guardar panel» conserva un proyecto editable. Sin sesión se guarda en el dispositivo. Con sesión se usa la ruta privada de R2 `MEDIA_PRIVADA/paneles/<persona>/<id>` y se comprueba la versión antes de escribir. Una versión en conflicto requiere revisar el panel guardado antes de descartar el borrador.
+- El primer proyecto usa `principal` dentro de cada perfil. Los demás y las capas reciben UUID. Duplicar crea identificadores nuevos. Proyectos anteriores sin formato se abren en vertical.
+- `functions/api/paneles.js` reutiliza la identidad de Access y `tienePremium` de `servidor/acceso.js`. Las administradoras y las personas con permiso vigente en `permisos_premium` tienen Premium. Si caduca, los proyectos adicionales se conservan en R2 hasta recuperar el acceso.
+- La invitación utiliza la variable opcional de Pages `VISION_SUSCRIPCION_URL` con la URL HTTPS del flujo de suscripción oficial. Sin URL, se indica que estará disponible próximamente. Este módulo no cobra ni concede permisos.
+- Las búsquedas abren el proveedor elegido después de confirmar la escritura del borrador. Solo se incluye el término buscado en la URL. La instrucción para IA se compone en el navegador y la usuaria decide dónde pegarla.
+
+## Incorporar material aprobado
+
+Editar los datos de `servidor/vision.js` y desplegar. Los catálogos empiezan vacíos. Los identificadores deben ser estables.
+
+| Clave en audios | Pista | Duración prevista | Acceso |
+| --- | --- | --- | --- |
+| bienvenida | Bienvenida y conexión con la visión | 45 s | Gratis |
+| deseo | Definición del deseo | 40 s | Gratis |
+| imagenes | Selección de imágenes | 45 s | Gratis |
+| composicion | Composición del panel | 60 s | Gratis |
+| decretos | Decretos y códigos de manifestación | 40 s | Gratis |
+| express | Activación express | 3–5 min | Gratis |
+| profunda | Activación profunda | 22 min | Premium |
+
+Publicar cada audio en la [biblioteca existente](contenido.md) y sustituir el valor nulo por su ID. La pista profunda debe publicarse con acceso Premium. El reproductor solicita la URL al pulsar y usa el permiso del catálogo. Las duraciones previstas se definen en `guia.js`.
+
+- **Decretos**. Añadir a `decretos` objetos con `id`, `texto`, `acceso` y `etiquetas`. Esta última es una lista con uno o varios nombres exactos de las doce categorías de `guia.js`.
+- **Códigos**. Subir los originales transparentes PNG o WebP a `MEDIA_PRIVADA/vision/`. Añadir a `codigos` objetos con `id`, `titulo`, `archivo` (nombre con extensión, sin el prefijo) y `acceso`.
+- Ambos catálogos usan `gratis` o `premium`. El servidor filtra los recursos. Una capa ya incorporada se conserva dentro del proyecto editable.
+
+## Exportación y pruebas
+
+El selector Premium permite recolocar el diseño antes de exportar. Los PNG se generan desde el lienzo sin la selección. Los formatos son 1080 × 1920, 1920 × 1080 y A4 de 2480 × 3508 con densidad de 11 811 píxeles por metro (300 ppp). Se conserva la importación de fotos del editor, con conversión a WebP de hasta 2160 px en su lado mayor. La definición de impresión depende de la resolución de cada imagen. La descarga solicita autorización al servidor, aunque un lienzo visible en el navegador no impide capturas.
+
+Ejecutar `node pruebas/paneles.mjs` en la raíz con Node 24. Usa claves efímeras y almacenamiento en memoria. Para verificar la interfaz, probar una búsqueda y recargar antes de guardar, editar una foto recortada, cambiar de formato, duplicar y comprobar los tres PNG. Con las grabaciones publicadas, probar ambas activaciones en el móvil y confirmar que se puede pausar sin ocultar el panel.

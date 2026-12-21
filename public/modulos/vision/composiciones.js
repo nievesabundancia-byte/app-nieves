@@ -85,6 +85,7 @@ export function organizar(elementos, estilo, fotos, medir) {
   const espacio = Math.min(esencial ? 60 : 32,maximo*.12);
   const ctx = document.createElement('canvas').getContext('2d');
   textos.forEach((e,i)=>{
+    delete e.escalaTexto;
     e.sugerido = collage ? (i ? 'marfil' : 'blanco')
       : i ? (i%2 ? 'dorado' : 'secundario') : estilo === 'protagonista' ? 'blanco' : 'titulo';
     const tipo = formato(e);

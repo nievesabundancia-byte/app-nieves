@@ -1,15 +1,15 @@
+import { anchoPanel, preparar } from './formatos.js';
 import { formato, regionFoto, organizar as distribuir } from './composiciones.js';
 import { esquinas, limitar, angulo } from './gestos.js';
 
-const ancho = 1080;
+
 const alto = 1920;
 const azul = '#092967';
 
-export function lienzo() {
+export function lienzo(id,mini) {
   const canvas = document.createElement('canvas');
-  canvas.width = ancho;
-  canvas.height = alto;
-  canvas.setAttribute('aria-label', 'Panel Visionario vertical');
+  preparar(canvas,id,mini);
+  canvas.setAttribute('aria-label', 'Panel Visionario');
   return canvas;
 }
 
@@ -41,7 +41,7 @@ function lineasDeTexto(ctx,e) {
     let linea = '';
     for (const palabra of parrafo.split(/\s+/)) {
       const candidata = linea ? linea+' '+palabra : palabra;
-      if (linea && ctx.measureText(candidata).width > e.w-48) {
+      if (linea && ctx.measureText(candidata).width > e.w-48*(e.escalaTexto || 1)) {
         lineas.push(linea);
         linea = palabra;
       } else linea = candidata;
@@ -53,19 +53,25 @@ function lineasDeTexto(ctx,e) {
 
 function medirTexto(ctx,e) {
   const lineas = lineasDeTexto(ctx,e);
-  const aire = Math.min(36,e.tamano);
+  const aire = Math.min(36*(e.escalaTexto || 1),e.tamano);
   const paso = Math.min(e.tamano*1.25, (alto-aire)/lineas.length);
   e.h = paso*lineas.length + aire;
   return {lineas,paso,aire};
 }
 
 function peso(e) {
+  if (e.peso) return e.peso;
   return formato(e) === 'secundario' ? 400 : 600;
 }
 
 export function organizar(elementos,estilo,fotos) {
-  distribuir(elementos,estilo || 'protagonista',fotos,medirTexto);
-  elementos.forEach(limitar);
+  const fotosYTextos = elementos.filter(e=>!e.codigo);
+  distribuir(fotosYTextos,estilo || 'protagonista',fotos,medirTexto);
+  let n = 0;
+  elementos.forEach((e,i)=>{
+    if (!e.codigo) elementos[i] = fotosYTextos[n++];
+    limitar(elementos[i]);
+  });
 }
 
 function caja(ctx,e,inset=0) {
@@ -93,12 +99,13 @@ function rotulo(ctx,e,{lineas,paso,aire}) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  ctx.fillStyle = tipo === 'dorado' ? '#996e23' : azul;
+  ctx.fillStyle = e.color || (tipo === 'dorado' ? '#996e23' : azul);
   ctx.textAlign = e.alineacion || 'center';
   ctx.textBaseline = 'middle';
   ctx.font = peso(e)+' '+paso/1.25+'px Outfit';
-  const x = e.x + (ctx.textAlign === 'center' ? e.w/2 : ctx.textAlign === 'left' ? 24 : e.w-24);
-  lineas.forEach((linea,i)=>ctx.fillText(linea,x,e.y+aire/2+paso*(i+.5),e.w-48));
+  const lado = 24*(e.escalaTexto || 1);
+  const x = e.x + (ctx.textAlign === 'center' ? e.w/2 : ctx.textAlign === 'left' ? lado : e.w-lado);
+  lineas.forEach((linea,i)=>ctx.fillText(linea,x,e.y+aire/2+paso*(i+.5),e.w-48*(e.escalaTexto || 1)));
 }
 
 function fotografia(ctx,e,fotos) {
@@ -116,18 +123,23 @@ function fotografia(ctx,e,fotos) {
 
 export function dibujar(canvas,elementos,fotos,seleccionado) {
   const ctx = canvas.getContext('2d');
+  const ancho = anchoPanel(canvas.dataset.formato);
+  ctx.setTransform(canvas.width/ancho,0,0,canvas.height/alto,0,0);
   ctx.imageSmoothingQuality = seleccionado ? 'low' : 'high';
   ctx.fillStyle = '#fcf9f3';
   ctx.fillRect(0,0,ancho,alto);
   for (const e of elementos) {
     ctx.save();
     const medida = e.foto ? null : medirTexto(ctx,e);
-    limitar(e);
+    limitar(e,ancho);
     const x = e.x+e.w/2, y = e.y+e.h/2;
     ctx.translate(x,y);
     ctx.rotate(angulo(e));
     ctx.translate(-x,-y);
-    if (e.foto) fotografia(ctx,e,fotos);
+    if (e.codigo) {
+      ctx.globalAlpha = e.opacidad ?? 1;
+      ctx.drawImage(fotos.get(e.foto),e.x,e.y,e.w,e.h);
+    } else if (e.foto) fotografia(ctx,e,fotos);
     else rotulo(ctx,e,medida);
     ctx.restore();
   }
