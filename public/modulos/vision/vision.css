@@ -1,0 +1,68 @@
+body:has(#descubre:not([hidden]))::before { display:none }
+#descubre {
+  width:min(100%,780px);
+  margin:0 auto;
+  padding:12px max(16px,var(--margen-lateral)) 24px;
+  --sombra-vision:0 6px 25px rgb(9 41 103 / 8%);
+}
+#descubre h1 { font-size:clamp(24px,6.6vw,32px); margin:4px auto 16px }
+#vision { display:grid; justify-items:center; gap:14px; grid-template-columns:minmax(0,1fr) }
+#vision :is(button,input,textarea,select) { font-family:inherit; font-size:16px; color:inherit; min-width:0 }
+#vision button { font-weight:600; padding:0 12px; border-radius:24px }
+#vision .accion { background:var(--champan-satinado); color:var(--azul-profundo); width:min(100%,330px); min-height:48px; box-shadow:var(--sombra-vision) }
+#vision button:not(.accion):not(.v-mini) { background:var(--perla); border:1px solid #cba34d66 }
+#vision small { color:var(--azul-oscuro); font-size:14px }
+.v-intro { max-width:48ch; font-size:17px; line-height:1.55; margin:0 auto }
+.v-galeria { width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:18px }
+.v-galeria article,.v-datos {
+  width:min(100%,340px); padding:16px; border:1px solid #09296710;
+  border-radius:22px; background:white; box-shadow:var(--sombra-vision)
+}
+.v-galeria h2 { font-size:20px; margin:10px auto 0; overflow-wrap:anywhere }
+.v-galeria small { display:block; margin-bottom:10px }
+#vision .v-mini { display:block; margin:auto; padding:0; width:min(54vw,215px) }
+#vision canvas,.v-plantilla { display:block; width:100%; aspect-ratio:9/16; border-radius:14px; box-shadow:var(--sombra-vision) }
+#vision .v-plantilla {
+  width:clamp(130px,23svh,214px); display:grid; grid-template-columns:1fr 1fr;
+  grid-template-rows:1.45fr 1fr .46fr; gap:7px; padding:10px;
+  background:linear-gradient(140deg,var(--azul-hielo),white 65%,#faf1dc);
+  border:1px solid #cba34d44; transform:rotate(-3deg); margin:10px auto 14px
+}
+.v-plantilla i { background:linear-gradient(135deg,#fffdfa,#f3e0a199); border-radius:9px }
+.v-plantilla i:first-child,.v-plantilla i:last-child { grid-column:span 2; background:linear-gradient(150deg,#bde5fc,#fff) }
+.v-plantilla i:nth-child(3) { background:linear-gradient(40deg,#e6f5ff,#bde5fc) }
+.v-plantilla i:last-child { background:var(--blanco); border:1px solid #f3e0a166 }
+.v-barra { display:flex; justify-content:space-between; align-items:center; width:100%; gap:4px }
+#vision .v-barra button { padding:0 9px; font-size:14px }
+.v-datos { width:min(100%,460px) }
+.v-datos label { display:block; font-weight:600; text-align:left; margin:16px 0 0 }
+#vision :is(select,textarea,input:not([type=range])) {
+  display:block; width:100%; background:white; border:1px solid #09296724;
+  border-radius:12px; min-height:46px; padding:10px; margin:6px 0
+}
+.v-zona { display:grid; justify-items:center; gap:14px; width:100%; grid-template-columns:minmax(0,1fr) }
+#vision .v-zona canvas { width:min(100%,max(160px,26svh),330px); user-select:none; cursor:move }
+.v-herramientas { display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:6px; width:min(100%,430px) }
+#vision .v-herramientas button { font-size:14px; padding:0 9px }
+#vision .v-herramientas select { width:46%; margin:0; font-size:14px }
+.v-herramientas input[type=range] { width:48%; min-height:44px; margin:0; accent-color:var(--oro-oscuro) }
+#vision dialog h2 { font-size:21px; margin-bottom:14px }
+#vision dialog button { margin:8px 0 0 }
+#vision-estado { margin:8px 0; font-weight:600 }
+@media(min-width:700px) {
+  .v-zona:has(.v-herramientas select) { grid-template-columns:1fr 1fr; align-items:center }
+  #vision .v-zona canvas { width:min(100%,32svh,360px) }
+}
+#vision .v-galeria article button + button { margin-left:6px }
+#vision .v-zona:has(.v-herramientas button:only-child) canvas { cursor:default }
+#vision .v-herramientas:empty { display:none }
+@media(max-width:699px) {
+  #descubre:has(.v-barra) h1 { font-size:19px; margin:0 auto 4px }
+  #descubre:has(.v-barra) { padding-top:2px }
+  #vision:has(.v-barra) { gap:8px }
+  #vision .v-zona { gap:8px }
+  #vision .v-zona:has(select) canvas { width:min(100%,clamp(140px,calc((100svh - 408px) * .5625),300px)) }
+  #vision .v-barra strong { font-size:14px }
+  #vision .v-herramientas button { padding:0 7px }
+  #vision .v-mini { width:min(51vw,23svh) }
+}

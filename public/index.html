@@ -11,6 +11,7 @@
   <link rel="preload" href="./assets/outfit/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/cartas/reverso.webp" as="image">
   <link rel="stylesheet" href="./estilo.css">
+  <link rel="stylesheet" href="./modulos/vision/vision.css">
   <link rel="stylesheet" href="./modulos/avisos/avisos.css">
   <link rel="stylesheet" href="./modulos/diario/diario.css">
   <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
@@ -168,9 +169,10 @@
       <div id="diario-vista"></div>
       <p role="status" id="diario-aviso"></p>
     </section>
-    <section class="provisional" id="descubre" data-seccion="descubre" aria-labelledby="titulo-descubre" hidden>
-      <h1 id="titulo-descubre">Descubre</h1>
-      <p>Próximamente</p>
+    <section id="descubre" data-seccion="descubre" aria-labelledby="titulo-descubre" hidden>
+      <h1 id="titulo-descubre">Mi Panel Visionario</h1>
+      <div id="vision"></div>
+      <p id="vision-estado" role="status"></p>
     </section>
     <section class="provisional" id="perfil" data-seccion="perfil" aria-labelledby="titulo-perfil" hidden>
       <h1 id="titulo-perfil">Perfil</h1>
@@ -225,6 +227,7 @@
   <script type="module" src="./modulos/contenido/retos.js"></script>
   <script type="module" src="./modulos/diario/vista.js"></script>
   <script type="module" src="./modulos/avisos/vista.js"></script>
+  <script type="module" src="./modulos/vision/vista.js"></script>
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
   <script type="module" src="./modulos/inicio/vista.js"></script>

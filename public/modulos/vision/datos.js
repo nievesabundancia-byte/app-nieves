@@ -1,0 +1,66 @@
+import { abrirDatos } from '../datos.js';
+
+export const categorias = {
+  abundancia: 'Dinero y abundancia',
+  amor: 'Amor y pareja',
+  salud: 'Salud y vitalidad',
+  hogar: 'Hogar y propiedades',
+  viajes: 'Viajes y experiencias',
+  exito: 'Éxito y negocios',
+  familia: 'Familia y relaciones',
+  belleza: 'Belleza y magnetismo',
+  crecimiento: 'Espiritualidad y crecimiento',
+  otro: 'Otro deseo'
+};
+
+async function api(id, panel) {
+  const ruta = '/api/paneles' + (id ? '?id=' + encodeURIComponent(id) : '');
+  const r = await fetch(ruta, panel ? {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(panel)
+  } : { cache: 'no-store' });
+  if (r.status === 413) throw new Error('El archivo es demasiado grande. Prueba con fotos de menor resolución.');
+  const datos = await r.json();
+  if (!r.ok) throw new Error(datos.error);
+  return datos;
+}
+
+async function enDispositivo(panel) {
+  const db = await abrirDatos();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('paneles', panel ? 'readwrite' : 'readonly');
+    const tabla = tx.objectStore('paneles');
+    const lectura = tabla.get('principal');
+    let resultado;
+    lectura.onsuccess = () => {
+      resultado = lectura.result;
+      if (!panel) return;
+      if (resultado?.version !== panel.version) {
+        reject(new Error('El panel ha cambiado en otra pestaña. Vuelve a abrirlo.'));
+        return;
+      }
+      resultado = { ...panel, version: crypto.randomUUID(), modificado: new Date().toISOString() };
+      tabla.put(resultado, 'principal');
+    };
+    tx.oncomplete = () => resolve(resultado);
+    tx.onabort = () => reject(new Error('No se pudo guardar. Comprueba el espacio disponible.'));
+  });
+}
+
+export async function biblioteca() {
+  const cuenta = await api();
+  if (cuenta.local) {
+    const panel = await enDispositivo();
+    return {
+      local: true, propietario: panel?.propietario || crypto.randomUUID(),
+      paneles: panel ? [panel] : [], guardar: enDispositivo
+    };
+  }
+  const paneles = [];
+  for (const id of cuenta.ids) {
+    const panel = await api(id);
+    if (panel.propietario !== cuenta.propietario) throw new Error('Vuelve a abrir tu sesión.');
+    paneles.push(panel);
+  }
+  paneles.sort((a,b) => b.modificado.localeCompare(a.modificado));
+  return { ...cuenta, paneles, guardar: panel => api(panel.id, panel) };
+}
