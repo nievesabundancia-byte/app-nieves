@@ -25,6 +25,14 @@ const nuevo=(propietario,id)=>({propietario,id,elementos:[{texto:'ejemplo'}]});
 const id=crypto.randomUUID();
 assert.equal((await consultar('',id)).status,401);
 assert.equal((await consultar('uno','principal',nuevo('uno','principal'))).status,200);
+const guiado = await (await consultar('uno','principal')).json();
+const intencion = {
+  modo:'guiada', mapa:'vision', emociones:['Libre','En paz'], identidad:'Vivo junto al mar',
+  contrato:{nombre:'Prueba',texto:'Mi declaración',fecha:new Date().toISOString()}
+};
+assert.equal((await consultar('uno','principal',{...guiado,...intencion})).status,200);
+const guardado = await (await consultar('uno','principal')).json();
+for (const [k,v] of Object.entries(intencion)) assert.deepEqual(guardado[k],v);
 assert.equal((await consultar('otro','principal')).status,404);
 assert.equal((await consultar('otro','principal',nuevo('uno','principal'))).status,403);
 assert.equal((await consultar('uno','principal',nuevo('uno','principal'))).status,409);

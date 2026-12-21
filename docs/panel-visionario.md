@@ -1,6 +1,22 @@
 # Mi Panel Visionario
 
-Se abre en **Descubre → Llama a tu Gran Visión** (`#descubre`). Se conservan Deseo, Estilo, Imágenes, Textos, Composición y Vista previa. El módulo vive en `public/modulos/vision`.
+Se abre en **Descubre → Llama a tu Gran Visión** (`#descubre`). El módulo vive en `public/modulos/vision`. En la primera visita se puede elegir «Comenzar mi ritual de creación» o «Crear mi panel». Con un panel guardado se entra por «Revisar con Nieves» o «Editar». Si hay cambios pendientes, continuar o descartar primero el borrador.
+
+## Recorrido y uso diario
+
+El modo guiado comparte editor con el libre. `ritual.js` contiene las indicaciones y los mapas. `vista.js` gestiona el paso, el lienzo y el guardado.
+
+1. Conecta con tu alma.
+2. Define tu gran visión. Puedes traer el deseo de Inicio. Las emociones y la descripción de tu identidad se guardan en el panel sin modificar Inicio.
+3. Encuentra tus imágenes. Selecciona fotos propias o empieza con palabras.
+4. Da forma a tu realidad. En «Nieves te guía» se puede alternar entre Mi gran visión, Mi nueva identidad, Un deseo, una realidad, Las nueve áreas de expansión y el lienzo libre. Las guías son elementos HTML independientes del dibujo. «Estilo» reorganiza las capas y «Principal» cambia la foto destacada.
+5. Decreta tu realidad. Añade textos o elige los recursos disponibles en Más herramientas.
+6. Mi contrato con el Universo. La propuesta se puede personalizar u omitir. Al sellarla se conservan el nombre, la declaración y la fecha con el panel. El contrato queda fuera del PNG y de los duplicados.
+7. Activa tu visión. La vista previa permite contemplar, activar, guardar o volver al editor.
+
+El modo libre abre directamente el editor. Ambos modos comparten el historial de las 30 últimas operaciones de edición durante la sesión. Cada gesto o ajuste continuo ocupa un solo paso. Los borradores anteriores sin `modo` se abren en la etapa equivalente del recorrido guiado.
+
+«Contemplar» muestra solo el panel y el control para cerrar. «Activar mi visión» permite recorrer Contempla, Experimenta, Encarna, Confía y Actúa con el panel a la vista. Funciona por escrito mientras se preparan las grabaciones. Las imágenes de portada son ejemplos de los estilos actuales y no se incorporan al panel.
 
 ## Datos y permisos
 

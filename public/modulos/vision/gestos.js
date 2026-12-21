@@ -52,10 +52,10 @@ export function escalar(e,base,factor,origen,destino=origen,ancho=1080) {
   limitar(e,ancho);
 }
 
-export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho=()=>1080) {
+export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho=()=>1080,antesDeMover=()=>{}) {
   let ancho = obtenerAncho();
   const dedos = new Map();
-  let gesto, toque;
+  let gesto, toque, guardado;
   function punto(ev) {
     ancho = obtenerAncho();
     const r = canvas.getBoundingClientRect();
@@ -86,6 +86,7 @@ export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho
       gesto = {e,base:{...e},origen:centro(a,b),distancia:Math.max(1,distancia(a,b)),movido:true};
       return;
     }
+    guardado = false;
     const radio = (ev.pointerType==='mouse' ? 10 : 22)*ancho/canvas.clientWidth;
     const i = esquina(p,radio);
     const e = i<0 ? obtener().findLast(item=>contiene(item,p)) : actual();
@@ -113,12 +114,13 @@ export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho
     dedos.set(ev.pointerId,p);
     const g = gesto;
     if (!g.e) return window.scrollTo(0,g.scroll+g.inicio-ev.clientY);
+    if (dedos.size===1 && !g.movido && distancia(p,g.p)*canvas.clientWidth/ancho<3) return;
+    if (!guardado) { antesDeMover(); guardado = true; }
     const {e,base,fija,vertice} = g;
     if (dedos.size===2) {
       const [a,b] = dedos.values();
       escalar(e,base,distancia(a,b)/g.distancia,g.origen,centro(a,b),ancho);
     } else {
-      if (!g.movido && distancia(p,g.p)*canvas.clientWidth/ancho<3) return;
       if (fija) {
         const dx = vertice.x-fija.x, dy = vertice.y-fija.y;
         const factor = 1+((p.x-g.p.x)*dx+(p.y-g.p.y)*dy)/(dx*dx+dy*dy);

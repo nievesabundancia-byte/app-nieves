@@ -113,7 +113,7 @@ export function guia(clave,cuenta) {
       }
       await audio.play();
       if (clave==='express' || clave==='profunda') {
-        document.querySelector('#vision .v-previa canvas')?.scrollIntoView({block:'start'});
+        document.querySelector('#vision .v-contemplar canvas, #vision .v-previa canvas')?.scrollIntoView({block:'start'});
       }
     } catch {
       if (detener === cerrar) {
