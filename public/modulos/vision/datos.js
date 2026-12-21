@@ -44,19 +44,15 @@ export async function borradores(cuenta,panel,eliminar=false) {
   });
 }
 
-// Temporal. Solo el editor local de la web de pruebas admite proyectos adicionales.
-const pruebaLocal = location.hostname === 'manifiesta-con-nieves-prueba.pages.dev';
-const prefijoPrueba = 'prueba:';
-
 async function enDispositivo(panel) {
+  if (panel && (panel.id !== 'principal' || panel.formato !== 'movil')) {
+    throw new Error('Solo se puede guardar un panel vertical en este dispositivo.');
+  }
   const db = await abrirDatos();
   return new Promise((resolve, reject) => {
     const tx = db.transaction('paneles', panel ? 'readwrite' : 'readonly');
     const tabla = tx.objectStore('paneles');
-    const id = !panel || panel.id === 'principal' ? 'principal' : prefijoPrueba+panel.id;
-    const lectura = tabla.get(id);
-    const extras = !panel && pruebaLocal
-      ? tabla.getAll(IDBKeyRange.bound(prefijoPrueba,prefijoPrueba+'\uffff')) : null;
+    const lectura = tabla.get('principal');
     let resultado;
     lectura.onsuccess = () => {
       resultado = lectura.result;
@@ -66,9 +62,10 @@ async function enDispositivo(panel) {
         return;
       }
       resultado = { ...panel, version: crypto.randomUUID(), modificado: new Date().toISOString() };
-      tabla.put(resultado, id);
+      tabla.put(resultado, 'principal');
+      tabla.delete('b:local:principal');
     };
-    tx.oncomplete = () => resolve(panel ? resultado : [resultado,...(extras?.result || [])].filter(Boolean));
+    tx.oncomplete = () => resolve(resultado);
     tx.onabort = () => reject(new Error('No se pudo guardar. Comprueba el espacio disponible.'));
   });
 }
@@ -76,10 +73,10 @@ async function enDispositivo(panel) {
 export async function biblioteca() {
   const cuenta = await api();
   if (cuenta.local) {
-    const paneles = await enDispositivo();
+    const panel = await enDispositivo();
     return {
-      ...cuenta, pruebaLocal, editorCompleto:pruebaLocal, propietario: paneles[0]?.propietario || crypto.randomUUID(),
-      paneles, guardar: enDispositivo
+      ...cuenta, premium:false, local: true, propietario: panel?.propietario || crypto.randomUUID(),
+      paneles: panel ? [panel] : [], guardar: enDispositivo
     };
   }
   const paneles = [];
@@ -89,5 +86,5 @@ export async function biblioteca() {
     paneles.push(panel);
   }
   paneles.sort((a,b) => b.modificado.localeCompare(a.modificado));
-  return { ...cuenta, editorCompleto:cuenta.premium, paneles, guardar: panel => api(panel.id, panel) };
+  return { ...cuenta, paneles, guardar: panel => api(panel.id, panel) };
 }

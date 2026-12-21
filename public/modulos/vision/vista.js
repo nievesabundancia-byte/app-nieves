@@ -1,5 +1,4 @@
-import { opcionesFotos, selector } from './inspiracion.js';
-import { guia, pararGuia, activacion, mostrarDecretos, mostrarCodigos } from './guia.js';
+import { selector, guia, pararGuia, activacion, mostrarDecretos, mostrarCodigos } from './guia.js';
 import { formatosPanel, cambiarFormato, anchoPanel, exportar, preparar } from './formatos.js';
 import { seccionActiva } from '../navegacion.js';
 import { leerDeseo } from '../inicio/datos.js';
@@ -7,7 +6,7 @@ import { nodo, boton } from '../contenido/vista-reto.js';
 import { biblioteca, categorias, borradores } from './datos.js';
 import { arrastrar, escalar } from './gestos.js';
 import { abrirRecorte } from './recorte.js';
-import { estilos, formatos, regionFoto } from './composiciones.js';
+import { estilos, formatos, regionFoto, situar } from './composiciones.js';
 import { lienzo, imagen, incorporar, organizar, dibujar } from './lienzo.js';
 
 const vista = document.querySelector('#vision');
@@ -50,13 +49,9 @@ function suscribir() {
 }
 
 async function descargar(panel,canvas) {
-  if (!cuenta.editorCompleto) return suscribir();
+  if (!cuenta.premium) return suscribir();
   try {
-    if (cuenta.pruebaLocal) return await exportar(canvas,panel.nombre);
-    const permiso = await fetch('/api/paneles?descarga=1',{cache:'no-store'});
-    if (permiso.status===403) return suscribir();
-    if (!permiso.ok || !(await permiso.json()).premium) throw new Error('No se pudo comprobar el acceso.');
-    await exportar(canvas,panel.nombre);
+    if (!await exportar(canvas,panel.nombre)) suscribir();
   } catch (error) { aviso(error.message); }
 }
 
@@ -71,7 +66,7 @@ async function cargar() {
     fotos.clear();
     cuenta = datos;
     deseo = inicio;
-    pendientes = locales.filter(b=>cuenta.editorCompleto || b.id==='principal');
+    pendientes = locales.filter(b=>cuenta.premium || b.id==='principal');
     for (const panel of [...cuenta.paneles,...pendientes]) {
       panel.formato ||= 'movil';
       for (const e of panel.elementos) {
@@ -90,11 +85,15 @@ async function cargar() {
 }
 
 async function duplicar(origen) {
-  if (!cuenta.editorCompleto) return suscribir();
+  if (!cuenta.premium) return suscribir();
   const copia = structuredClone(origen);
   delete copia.version;
   copia.id = crypto.randomUUID();
-  copia.nombre += ' (copia)';
+  let numero = 1;
+  do {
+    copia.nombre = origen.nombre + (numero === 1 ? ' (copia)' : ' (copia '+numero+')');
+    numero++;
+  } while (cuenta.paneles.some(p=>p.nombre===copia.nombre));
   copia.creado = new Date().toISOString();
   for (const item of copia.elementos) item.id = crypto.randomUUID();
   vista.inert = true;
@@ -111,31 +110,36 @@ function galeria() {
   activo = guardarActivo = null;
   const intro = nodo('p','Da forma a la vida que deseas experimentar. Reúne imágenes, palabras e intenciones que representen tus deseos y mantén presente la visión de aquello que quieres manifestar.', 'v-intro');
   const lista = nodo('div','','v-galeria');
-  for (const panel of pendientes) {
-    const ficha = nodo('article','','v-borrador');
+  function accionesBorrador(ficha,panel) {
     ficha.append(nodo('small','Borrador en este dispositivo · '+fecha(panel.actualizado)),
-      nodo('h2',panel.nombre || 'Mi visión'),
       principal('Continuar borrador',()=>editar(panel,panel.paso,true)),
       accion('Descartar borrador',async()=>{
         if (!confirm('¿Descartar estos cambios? El panel guardado se conservará.')) return;
         try { await borradores(cuenta,panel,true); await cargar(); } catch (e) { aviso(e.message); }
       }));
+  }
+  for (const panel of pendientes) {
+    if (cuenta.paneles.some(p=>p.id===panel.id)) continue;
+    const ficha = nodo('article','','v-borrador');
+    ficha.append(nodo('h2',panel.nombre || 'Mi visión'));
+    accionesBorrador(ficha,panel);
     lista.append(ficha);
   }
   for (const panel of cuenta.paneles) {
     const ficha = nodo('article');
     const miniatura = lienzo(panel.formato,true);
     dibujar(miniatura,panel.elementos,fotos);
+    const borrador = pendientes.find(b=>b.id===panel.id);
     const ver = accion('', () => editar(panel,6), 'v-mini');
     ver.setAttribute('aria-label','Vista previa de ' + panel.nombre);
     ver.append(miniatura);
     ficha.append(ver,nodo('h2',panel.nombre),nodo('small',categorias[panel.categoria]+' · '+formatosPanel[panel.formato].nombre),
       nodo('small','Creado '+fecha(panel.creado)+' · Guardado '+fecha(panel.modificado)));
-    const borrador = pendientes.find(b=>b.id===panel.id);
     const botones = nodo('div','','v-opciones');
-    botones.append(accion('Editar',()=>borrador ? editar(borrador,borrador.paso,true) : editar(panel,5)));
-    if (cuenta.editorCompleto) botones.append(accion('Duplicar',()=>duplicar(panel)));
-    ficha.append(botones,accion('Descargar mi Panel Visionario',()=>cuenta.editorCompleto ? editar(panel,6) : suscribir()));
+    if (borrador) accionesBorrador(ficha,borrador);
+    else botones.append(accion('Editar',()=>editar(panel,5)));
+    if (cuenta.premium) botones.append(accion('Duplicar',()=>duplicar(panel)));
+    ficha.append(botones,accion('Descargar mi Panel Visionario',()=>cuenta.premium ? editar(panel,6) : suscribir()));
     lista.append(ficha);
   }
   if (!lista.childElementCount) {
@@ -145,12 +149,12 @@ function galeria() {
     lista.append(plantilla);
   }
   const crear = principal('Crear mi Panel Visionario', () => {
-    if (!cuenta.editorCompleto && cuenta.paneles.length) return suscribir();
-    if (!cuenta.editorCompleto && pendientes.length) return editar(pendientes[0],pendientes[0].paso,true);
+    if (!cuenta.premium && cuenta.paneles.length) return suscribir();
+    if (!cuenta.premium && pendientes.length) return editar(pendientes[0],pendientes[0].paso,true);
     editar();
   });
   const cabecera = [nodo('strong','Llama a tu Gran Visión','v-seccion'),intro,guia('bienvenida',cuenta)];
-  if (cuenta.editorCompleto) cabecera.push(nodo('h2','Mis paneles visionarios'));
+  if (cuenta.premium) cabecera.push(nodo('h2','Mis paneles visionarios'));
   mostrar(...cabecera,lista,crear,nodo('small', cuenta.local ?
     'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Guardado en tu cuenta. Los borradores se conservan en este dispositivo.'));
 }
@@ -165,7 +169,7 @@ function editar(original, paso = 1, reanudado = false) {
   };
   delete panel.paso;
   delete panel.actualizado;
-  if (!cuenta.editorCompleto && panel.formato!=='movil') cambiarFormato(panel,'movil');
+  if (!cuenta.premium && panel.formato!=='movil') cambiarFormato(panel,'movil');
   activo = panel;
   const elementos = panel.elementos;
   const canvas = lienzo(panel.formato);
@@ -174,7 +178,7 @@ function editar(original, paso = 1, reanudado = false) {
   const siguiente = principal('Continuar', avanzar);
   const anterior = accion('Volver',()=>{
     if (paso === 1) return salir();
-    ir(paso === 2 && volverAComposicion ? 5 : paso-1);
+    ir(paso === 2 && volverAlPaso ? volverAlPaso : paso-1);
   });
   const cerrar = accion('Cerrar',salir);
   const barra = nodo('div','','v-barra');
@@ -184,12 +188,14 @@ function editar(original, paso = 1, reanudado = false) {
   subir.type = 'file';
   subir.accept = 'image/*';
   subir.hidden = true;
-  let volverAComposicion = false;
+  let volverAlPaso;
   let elegido = elementos.at(-1), reemplazo, cambios = reanudado, ocupado = false;
   let temporizador, guardando = false;
   const bandeja = nodo('section','','v-bandeja');
   bandeja.hidden = true;
   function abrirHerramienta(nombre,mostrarContenido) {
+    const extras = herramientas.querySelector('details');
+    if (extras) extras.open = false;
     const cerrar = accion('Cerrar',()=>{bandeja.hidden = true; bandeja.replaceChildren();});
     const cabecera = nodo('div','','v-barra');
     cabecera.append(nodo('strong',nombre),cerrar);
@@ -198,12 +204,6 @@ function editar(original, paso = 1, reanudado = false) {
     bandeja.hidden = false;
     mostrarContenido(cuerpo);
     bandeja.scrollIntoView({block:'nearest'});
-  }
-  function fuentes() {
-    abrirHerramienta('Añadir imágenes',caja=>opcionesFotos(caja,()=>{
-      bandeja.hidden = true;
-      seleccionarFoto();
-    },async()=>{ marcar(); await guardarBorrador(); }));
   }
   function decretos() {
     abrirHerramienta('Decretos',caja=>mostrarDecretos(caja,cuenta.recursos?.decretos || [],d=>{
@@ -222,10 +222,12 @@ function editar(original, paso = 1, reanudado = false) {
       copia.getContext('2d').drawImage(img,0,0);
       const foto = copia.toDataURL('image/png');
       fotos.set(foto,copia);
-      const k = 450/Math.max(copia.width,copia.height);
+      const lado = Math.min(anchoPanel(panel.formato)*.62,960);
+      const k = lado/Math.max(copia.width,copia.height);
       const w = copia.width*k, h = copia.height*k;
       const e = {id:crypto.randomUUID(),codigo:codigo.id,nombre:codigo.titulo,foto,w,h,
         x:(anchoPanel(panel.formato)-w)/2,y:(1920-h)/2,giro:0,opacidad:1,marco:0};
+      situar(e,elementos,anchoPanel(panel.formato));
       elementos.push(e);
       bandeja.hidden = true;
       actualizar(e);
@@ -255,6 +257,7 @@ function editar(original, paso = 1, reanudado = false) {
     finally { ocupado = vista.inert = false; }
   }
   function aplicarEstilo(id) {
+    baseFormato = null;
     organizar(elementos,id,fotos);
     if (panel.formato!=='movil') {
       const destino = panel.formato;
@@ -263,15 +266,28 @@ function editar(original, paso = 1, reanudado = false) {
       panel.manual = false;
     }
   }
+  // Previsualizar cada formato a partir del último diseño editado, sin acumular reducciones.
+  let baseFormato;
   function formatoSalida() {
     const grupo = nodo('div','','v-formatos');
     const formatos = Object.entries(formatosPanel);
     const opciones = selector('Formato del panel',formatos.map(([,f])=>f.nombre+' · '+f.w+' × '+f.h+(f.nombre==='Impresión A4' ? ' · 300 ppp' : '')));
-    opciones.selectedIndex = formatos.findIndex(([id])=>id===panel.formato);
+    if (cuenta.premium) opciones.selectedIndex = formatos.findIndex(([id])=>id===panel.formato);
+    else {
+      opciones.add(new Option('Formatos de descarga · Premium',''),0);
+      opciones.selectedIndex = 0;
+    }
     opciones.onchange = ()=>{
+      if (!cuenta.premium) {
+        opciones.selectedIndex = 0;
+        return suscribir();
+      }
       const id = formatos[opciones.selectedIndex][0];
-      if (!cuenta.editorCompleto) return suscribir();
-      cambiarFormato(panel,id);
+      baseFormato ??= { formato:panel.formato, manual:panel.manual, capas:elementos.map(e=>({...e})) };
+      elementos.forEach((e,i)=>Object.assign(e,{escalaTexto:undefined},baseFormato.capas[i]));
+      panel.formato = baseFormato.formato;
+      panel.manual = baseFormato.manual;
+      if (panel.formato !== id) cambiarFormato(panel,id);
       preparar(canvas,id);
       marcar();
       ir(paso);
@@ -284,12 +300,14 @@ function editar(original, paso = 1, reanudado = false) {
     dibujar(canvas,elementos,fotos,paso === 6 ? null : elegido);
   }
   function elegir(e) {
+    bandeja.hidden = true;
     elegido = e;
     controles();
     pintar();
   }
   let repintado, actualizarPrincipal;
   function mover() {
+    baseFormato = null;
     panel.manual = true;
     marcar();
     actualizarPrincipal?.();
@@ -307,6 +325,7 @@ function editar(original, paso = 1, reanudado = false) {
   }
   arrastrar(canvas,()=>paso === 6 ? [] : elementos,()=>elegido,elegir,mover,editarElemento,()=>anchoPanel(panel.formato));
   function actualizar(e) {
+    baseFormato = null;
     marcar();
     if (!panel.manual) aplicarEstilo(panel.estilo);
     elegir(e);
@@ -314,25 +333,24 @@ function editar(original, paso = 1, reanudado = false) {
   function agregar(e) {
     e.id ||= crypto.randomUUID();
     if (panel.manual) {
-      // Escalonar las nuevas piezas sin alterar ninguna posición ya elegida.
-      const n = elementos.length;
+      const ancho = anchoPanel(panel.formato);
       if (e.foto) {
         const foto = fotos.get(e.foto);
-        const escala = Math.min(580/foto.width,760/foto.height);
+        const escala = Math.min(ancho*.66/foto.width,1060/foto.height);
         e.w = foto.width*escala;
         e.h = foto.height*escala;
-        e.x = n%2 ? 80 : 1000-e.w;
       } else {
-        e.x = 100;
-        e.w = 880;
+        e.w = Math.min(980,ancho*.85);
         e.tamano = 62;
+        e.h = 114;
       }
-      e.x += (anchoPanel(panel.formato)-1080)/2;
-      e.y = 160 + (n*340)%970;
+      situar(e,elementos,ancho);
     }
     elementos.push(e);
   }
   function seleccionarFoto(e) {
+    // No esperar a IndexedDB antes del clic. El selector requiere el gesto original.
+    guardarBorrador().catch(()=>{estado.textContent='Borrador pendiente de guardar.';});
     reemplazo = e;
     subir.multiple = !e;
     subir.value = '';
@@ -382,7 +400,10 @@ function editar(original, paso = 1, reanudado = false) {
         delete reemplazo.recorteAnterior;
         delete reemplazo.marcoOriginal;
         if (panel.manual) encajar(reemplazo);
-      } else nuevas.forEach(agregar);
+      } else {
+        if (!elementos.length) panel.manual = false;
+        nuevas.forEach(agregar);
+      }
       actualizar(reemplazo || nuevas.at(-1));
       estado.textContent = '';
     } catch { aviso('No se pudo abrir la imagen. Prueba con una foto JPEG, PNG o WebP.'); }
@@ -463,10 +484,10 @@ function editar(original, paso = 1, reanudado = false) {
     herramientas.replaceChildren();
     if (paso === 6) return;
     const acciones = nodo('div','','v-insertar');
-    if (paso === 3 || paso === 5) acciones.append(accion('＋ Fotos',fuentes));
-    if (paso === 4 || paso === 5) acciones.append(accion('＋ Texto',()=>texto()));
+    acciones.append(accion('＋ Fotos',()=>seleccionarFoto()));
+    acciones.append(accion('＋ Texto',()=>texto()));
     actualizarPrincipal = null;
-    if (elegido?.foto && !elegido.codigo && (paso === 3 || paso === 5)) {
+    if (elegido?.foto && !elegido.codigo) {
       const fotosPanel = elementos.filter(item => item.foto && !item.codigo);
       if (fotosPanel.length > 1) {
         let mayor;
@@ -492,23 +513,23 @@ function editar(original, paso = 1, reanudado = false) {
       }
     }
     if (elegido?.foto && !elegido.codigo) acciones.append(accion('Recortar',()=>recortar(elegido),'v-recortar'));
-    if (paso === 5) acciones.append(accion('Estilo',()=>{
-      volverAComposicion = true;
+    if (elementos.length) acciones.append(accion('Estilo',()=>{
+      volverAlPaso = paso;
       ir(2);
     }));
-    if (paso === 4) {
-      acciones.append(accion('Decretos',decretos),accion('Códigos',codigos));
-    }
     if (!elementos.length && paso === 3) {
       acciones.prepend(nodo('p','Elige una o varias fotos para tu panel.'));
     }
     herramientas.append(acciones);
-    if (paso === 5) {
+    if (elementos.length || paso !== 3) {
       const extras = nodo('details','','v-extras');
       const grupo = nodo('div','','v-opciones');
       grupo.append(accion('Decretos',decretos),accion('Códigos de manifestación',codigos));
-      if (cuenta.editorCompleto) grupo.append(formatoSalida());
+      if (paso === 5) grupo.append(formatoSalida());
       extras.append(nodo('summary','Más herramientas'),grupo);
+      extras.ontoggle = ()=>{
+        if (extras.open) extras.scrollIntoView({block:'nearest'});
+      };
       herramientas.append(extras);
     }
     if (!elegido) return;
@@ -589,9 +610,16 @@ function editar(original, paso = 1, reanudado = false) {
       marcar();
       Object.assign(panel,{ categoria:area.value, nombre:nombre.value, deseo:descripcion.value });
     }
+    function sugerirNombre() {
+      if (!nombre.value.trim() || nombre.value === categorias[panel.categoria]) {
+        nombre.value = categorias[area.value] || '';
+      }
+    }
+    area.oninput = sugerirNombre;
     form.oninput = recoger;
     if (deseo) form.prepend(accion('Usar mi deseo de Inicio',()=>{
       area.value = ({ vitalidad:'salud', manifestar:'crecimiento' })[deseo.area] || deseo.area;
+      sugerirNombre();
       descripcion.value = deseo.texto;
       recoger();
     }));
@@ -604,14 +632,14 @@ function editar(original, paso = 1, reanudado = false) {
     const opciones = nodo('div','','v-estilos');
     for (const [id,nombre] of Object.entries(estilos)) {
       const boton = accion('',()=>{
-        if (panel.estilo !== id || volverAComposicion) {
+        if (panel.estilo !== id || volverAlPaso) {
           if (panel.manual && elementos.length && !confirm('¿Reorganizar el panel? Conservarás todas las fotos y los textos. Se ajustarán sus posiciones y tamaños.')) return;
           panel.estilo = id;
           panel.manual = false;
           marcar();
           aplicarEstilo(id);
         }
-        ir(volverAComposicion ? 5 : 3);
+        ir(volverAlPaso || 3);
       },'v-estilo');
       const ejemplo = nodo('img');
       ejemplo.src = new URL('./'+id+'.webp',import.meta.url);
@@ -623,13 +651,18 @@ function editar(original, paso = 1, reanudado = false) {
     mostrar(barra,titulo,subtitulo,opciones);
   }
   function ir(numero) {
+    // Si se contempló la versión guardada, editar siempre los cambios pendientes.
+    if (paso===6 && numero===5 && original && !cambios) {
+      const borrador = pendientes.find(b=>b.id===panel.id);
+      if (borrador) return editar(borrador,borrador.paso,true);
+    }
     paso = numero;
     bandeja.hidden = true;
     bandeja.replaceChildren();
     if (cambios) marcar();
     etiqueta.textContent = paso+' de 6 · '+['Deseo','Estilo','Imágenes','Textos','Composición','Vista previa'][paso-1];
     siguiente.textContent = paso === 6 ? 'Guardar panel' : 'Continuar';
-    if (paso !== 2) volverAComposicion = false;
+    if (paso !== 2) volverAlPaso = null;
     if (paso === 1) return mostrar(barra,datos(),siguiente);
     if (paso === 2) return elegirEstilo();
     zona.replaceChildren(canvas,herramientas);
@@ -646,11 +679,13 @@ function editar(original, paso = 1, reanudado = false) {
     controles();
     pintar();
     if (paso === 6) {
-      if (cuenta.editorCompleto) herramientas.append(formatoSalida(),accion('Recolocar elementos',()=>ir(5)));
+      herramientas.append(formatoSalida(),accion('Recolocar elementos',()=>ir(5)));
       herramientas.append(accion('Descargar mi Panel Visionario',()=>descargar(panel,canvas)),
-        nodo('small',cuenta.editorCompleto ? 'PNG · '+canvas.width+' × '+canvas.height+' px' : 'Descarga Premium'));
+        nodo('small',cuenta.premium ? 'PNG · '+canvas.width+' × '+canvas.height+' px' : 'Descarga Premium'));
       zona.append(siguiente,activacion(cuenta,suscribir));
-      if (original && !cambios) siguiente.textContent = 'Editar panel';
+      if (original && !cambios) {
+        siguiente.textContent = pendientes.some(b=>b.id===panel.id) ? 'Continuar borrador' : 'Editar panel';
+      }
     }
   }
   async function avanzar() {
@@ -669,7 +704,9 @@ function editar(original, paso = 1, reanudado = false) {
       await cuenta.guardar({...panel,estado:'guardado'});
       activo = guardarActivo = null;
       let limpio = true;
-      try { await borradores(cuenta,panel,true); } catch { limpio = false; }
+      if (!cuenta.local) {
+        try { await borradores(cuenta,panel,true); } catch { limpio = false; }
+      }
       if (seccionActiva() !== "descubre") return;
       await cargar();
       if (cuenta && !estado.textContent && vista.querySelector('article')) estado.textContent = limpio ? 'Panel guardado' : 'Panel guardado. Puedes descartar el borrador local.';

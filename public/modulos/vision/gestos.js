@@ -64,6 +64,8 @@ export function arrastrar(canvas,obtener,actual,elegir,mover,editar,obtenerAncho
   function esquina(p,radio) {
     const e = actual();
     if (!e) return -1;
+    // Dejar libre el centro incluso en una foto pequeña para poder moverla.
+    radio = Math.min(radio,Math.min(e.w,e.h)*.36);
     const puntos = esquinas(e);
     let indice = -1;
     puntos.forEach((v,i)=>{

@@ -20,55 +20,115 @@ export function regionFoto(e,fotos) {
   return {x:r.x*width,y:r.y*height,width:r.w*width,height:r.h*height};
 }
 
-// Solo se reparte el espacio. Los objetos y sus archivos se conservan.
-function filasDeFotos(fotos, estilo) {
-  const filas = [];
-  let i = 0;
-  while (i < fotos.length) {
-    const cabecera = i === 0 && (estilo === 'protagonista' || estilo === 'esencial');
-    const quedan = fotos.length-i;
-    let cantidad = 2;
-    if (cabecera || (estilo === 'equilibrio' && quedan % 2)) cantidad = 1;
-    else if (estilo === 'esencial') cantidad = Math.ceil(quedan/Math.ceil(quedan/4));
-    else if (quedan === 3 && estilo === 'protagonista') cantidad = 3;
-    const items = fotos.slice(i,i+cantidad);
-    const peso = cabecera ? (estilo === 'esencial' ? 3 : 2) : 1;
-    filas.push({items,peso,textos:[]});
-    i += items.length;
+// Las fotos de una fila comparten altura. Su anchura depende del encuadre real.
+function filasDeFotos(imagenes,estilo,fotos,ancho,alto) {
+  const fotosConRatio = imagenes.map(e=>{
+    const f = regionFoto(e,fotos);
+    return {e,ratio:f.width/f.height};
+  });
+  const principal = estilo !== 'equilibrio' && imagenes.length > 1;
+  const cabecera = principal ? [fotosConRatio[0]] : [];
+  // En retratos, llenar el lateral de la foto principal con dos fotos más pequeñas.
+  if (principal && fotosConRatio[0].ratio<.9 && imagenes.length>=5) {
+    const [a,b] = fotosConRatio.slice(1,3);
+    cabecera.push({pila:[a,b],ratio:1/(1/a.ratio+1/b.ratio)});
   }
-  return filas;
+  const resto = fotosConRatio.slice(cabecera.length===2 ? 3 : cabecera.length);
+  const suma = resto.reduce((s,f)=>s+f.ratio,0);
+  const reserva = principal ? Math.min(alto*.58,ancho/fotosConRatio[0].ratio) : 0;
+  const estimacion = Math.sqrt((alto-reserva)*suma/ancho);
+  const hueco = estilo==='collage' ? -34 : estilo==='esencial' ? 34 : estilo==='equilibrio' ? 24 : 16;
+  let mejor, puntuacion = -Infinity;
+  // Probar unas pocas distribuciones próximas a la altura disponible.
+  const centro = Math.min(resto.length,Math.max(Math.ceil(resto.length/4),Math.round(estimacion)));
+  for (let n=Math.max(Math.ceil(resto.length/4),centro-2); n<=Math.min(resto.length,centro+3); n++) {
+    const filas = principal ? [cabecera] : [];
+    let i = 0, pendiente = suma;
+    for (let r=n;r>0;r--) {
+      const objetivo = pendiente/r;
+      const fila = [resto[i++]];
+      let total = fila[0].ratio;
+      while (i<=resto.length-r && (r===1 || total+resto[i].ratio/2<=objetivo)) {
+        total += resto[i].ratio;
+        fila.push(resto[i++]);
+      }
+      filas.push(fila);
+      pendiente -= total;
+    }
+    const espacio = Math.min(hueco,alto/(filas.length*5));
+    const util = alto-espacio*(filas.length-1);
+    const medidas = filas.map((items,j)=>{
+      const ratio = items.reduce((s,f)=>s+f.ratio,0);
+      const max = (ancho-espacio*(items.length-1))/ratio;
+      const peso = j===0 && principal ? (estilo==='esencial' ? 2.3 : 1.8) : 1;
+      return {items,ratio,max,peso,espacio,textos:[]};
+    });
+    // Devolver el espacio sobrante de las panorámicas a las otras filas.
+    let libre = util, pesos = medidas.reduce((s,f)=>s+f.peso,0);
+    for (const f of [...medidas].sort((a,b)=>a.max/a.peso-b.max/b.peso)) {
+      f.h = Math.min(f.max,libre*f.peso/pesos);
+      pesos -= f.peso;
+      libre -= f.h;
+    }
+    const area = medidas.reduce((s,f)=>s+f.h*f.h*f.ratio,0);
+    // Evitar que una sola foto grande gane a costa de miniaturas ilegibles.
+    const superficie = ancho*alto/imagenes.length;
+    const deficit = medidas.reduce((s,f)=>s+f.items.reduce((a,item)=>
+      a+Math.max(0,superficie*.43-f.h*f.h*item.ratio),0),0);
+    const nota = area - 2*deficit - Math.max(0,libre)*ancho*.25;
+    if (nota>puntuacion) { mejor = medidas; puntuacion = nota; }
+  }
+  return mejor;
 }
 
-function distribuir(fila, indice, zona, estilo, fotos) {
-  const {x,y,w,h} = zona;
-  const {items} = fila;
-  const collage = estilo === 'collage';
-  function colocar(e, izquierda, arriba, ancho, alto, giro = 0) {
-    const foto = regionFoto(e,fotos);
-    const escala = Math.min(ancho/foto.width,alto/foto.height);
-    e.w = escala*foto.width;
-    e.h = escala*foto.height;
-    e.x = x+izquierda+(ancho-e.w)/2;
-    e.y = y+arriba+(alto-e.h)/2;
-    e.giro = giro;
+function distribuir(fila,indice,x,y,ancho,estilo) {
+  const {items,h,ratio,espacio} = fila;
+  const collage = estilo==='collage';
+  let izquierda = x+(ancho-ratio*h-espacio*(items.length-1))/2;
+  function colocar({e,ratio},i,izquierda,y,h) {
+    const inclinacion = (i+indice)%2 ? 1 : -1;
+    const escala = collage ? 1.07 : 1;
+    e.w = h*ratio*escala;
+    e.h = h*escala;
+    e.x = izquierda+(h*ratio-e.w)/2;
+    e.y = y+(h-e.h)/2+(collage ? inclinacion*h*.045 : 0);
+    e.giro = collage ? inclinacion*(i ? 5 : 3) : 0;
     e.completa = true;
     delete e.marcoOriginal;
-    e.marco = collage ? 18 : (estilo === 'protagonista' ? 10 : 0);
+    e.marco = collage ? 15 : estilo==='protagonista' ? 9 : 0;
   }
-  if (items.length === 1) {
-    colocar(items[0],0,0,w,h,collage ? -3 : 0);
-  } else if (collage) {
-    const [a,b] = indice%2 ? [...items].reverse() : items;
-    colocar(a,0,-h*.05,w*.62,h*1.1,indice%2 ? 4 : -5);
-    colocar(b,w*.52,h*.12,w*.48,h*.91,indice%2 ? -4 : 6);
-  } else if (items.length === 3 && estilo === 'protagonista' && indice === 1) {
-    colocar(items[0],0,0,w*.56,h);
-    colocar(items[1],w*.58,0,w*.42,h*.48);
-    colocar(items[2],w*.58,h*.52,w*.42,h*.48);
-  } else {
-    const celda = Math.min((w-22*(items.length-1))/items.length,h*1.18);
-    const inicio = (w-celda*items.length-22*(items.length-1))/2;
-    items.forEach((e,i)=>colocar(e,inicio+i*(celda+22),0,celda,h));
+  items.forEach((foto,i)=>{
+    if (foto.pila) {
+      const w = (h-espacio)*foto.ratio;
+      let arriba = y;
+      for (const pieza of foto.pila) {
+        colocar(pieza,i,izquierda,arriba,w/pieza.ratio);
+        arriba += w/pieza.ratio+espacio;
+      }
+    } else colocar(foto,i,izquierda,y,h);
+    izquierda += h*foto.ratio+espacio;
+  });
+}
+
+// Tras una edición manual, buscar el hueco con menos solapamiento sin mover otras capas.
+export function situar(e,elementos,ancho) {
+  const alto = 1920;
+  let minimo = Infinity;
+  for (const y of [.5,.2,.8,.02,.98]) {
+    for (const x of [.5,.04,.96,.27,.73]) {
+      const izq = (ancho-e.w)*x, arriba = (alto-e.h)*y;
+      let coste = 0;
+      for (const otro of elementos) {
+        const w = Math.min(izq+e.w,otro.x+otro.w)-Math.max(izq,otro.x);
+        const h = Math.min(arriba+e.h,otro.y+otro.h)-Math.max(arriba,otro.y);
+        if (w>0 && h>0) coste += w*h/Math.min(otro.w*otro.h,e.w*e.h);
+      }
+      if (coste<minimo) {
+        minimo = coste;
+        e.x = izq;
+        e.y = arriba;
+      }
+    }
   }
 }
 
@@ -76,14 +136,13 @@ export function organizar(elementos, estilo, fotos, medir) {
   if (!elementos.length) return;
   const imagenes = elementos.filter(e => e.foto);
   const textos = elementos.filter(e => !e.foto);
-  const filas = filasDeFotos(imagenes,estilo);
   const esencial = estilo === 'esencial';
   const collage = estilo === 'collage';
-  const margen = esencial ? 105 : collage ? 78 : 48;
+  const margen = esencial ? 66 : collage ? 58 : 34;
   const util = 1920-2*margen;
-  const maximo = util*(filas.length ? .48 : 1)/(textos.length || 1);
+  const maximo = util*(imagenes.length ? .48 : 1)/(textos.length || 1);
   const espacio = Math.min(esencial ? 60 : 32,maximo*.12);
-  const ctx = document.createElement('canvas').getContext('2d');
+  const ctx = textos.length && document.createElement('canvas').getContext('2d');
   textos.forEach((e,i)=>{
     delete e.escalaTexto;
     e.sugerido = collage ? (i ? 'marfil' : 'blanco')
@@ -103,29 +162,26 @@ export function organizar(elementos, estilo, fotos, medir) {
       e.w = Math.min(e.w,Math.max(420,largo+112));
     }
     e.x = (1080-e.w)/2;
-    if (!filas.length) e.y = margen+maximo*(i+.5)-e.h/2;
-    else filas[esencial ? filas.length-1 : Math.min(i,filas.length-1)].textos.push(e);
+    if (!imagenes.length) e.y = margen+maximo*(i+.5)-e.h/2;
   });
-  if (!filas.length) return;
+  if (!imagenes.length) return;
   const reserva = textos.reduce((s,e)=>s+e.h+espacio,0);
   const disponible = util-reserva;
-  const unidad = disponible/filas.reduce((s,f)=>s+f.peso,0);
-  // Mantener la frase cerca de la foto cuando sobra altura (p. ej. una panorámica).
-  const unica = imagenes.length === 1 && regionFoto(imagenes[0],fotos);
-  const sobrante = unica ? Math.max(0,disponible-(1080-2*margen)*unica.height/unica.width-36) : 0;
-  let y = margen+sobrante/2;
+  const ancho = 1080-2*margen;
+  const filas = filasDeFotos(imagenes,estilo,fotos,ancho,disponible);
+  textos.forEach((e,i)=>filas[esencial ? filas.length-1 : Math.min(i,filas.length-1)].textos.push(e));
+  const hueco = filas[0].espacio;
+  const sobrante = disponible-filas.reduce((s,f)=>s+f.h,0)-hueco*(filas.length-1);
+  const aire = Math.max(0,sobrante)/(filas.length+1);
+  let y = margen+aire;
   filas.forEach((fila,i)=>{
-    const h = unidad*fila.peso-sobrante;
-    const gap = Math.min(12,h*.04);
-    const tarjeta = fila.textos[0] && ['blanco','marfil'].includes(formato(fila.textos[0]));
-    const borde = tarjeta ? Math.min(h*.15, fila.textos[0].h*.5) : 0;
-    const extra = collage ? h*.14 : 0;
-    distribuir(fila,i,{x:margen,y:y+gap-extra,w:1080-2*margen,h:h-2*gap+borde+extra*2},estilo,fotos);
-    y += h;
+    distribuir(fila,i,margen,y,ancho,estilo);
+    y += fila.h;
     for (const e of fila.textos) {
       e.y = y+espacio/2;
       y += e.h+espacio;
     }
+    y += hueco+aire;
   });
   elementos.splice(0,elementos.length,...imagenes,...textos);
 }

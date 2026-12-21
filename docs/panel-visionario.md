@@ -9,7 +9,9 @@ Se abre en **Descubre → Llama a tu Gran Visión** (`#descubre`). Se conservan 
 - El primer proyecto usa `principal` dentro de cada perfil. Los demás y las capas reciben UUID. Duplicar crea identificadores nuevos. Proyectos anteriores sin formato se abren en vertical.
 - `functions/api/paneles.js` reutiliza la identidad de Access y `tienePremium` de `servidor/acceso.js`. Las administradoras y las personas con permiso vigente en `permisos_premium` tienen Premium. Si caduca, los proyectos adicionales se conservan en R2 hasta recuperar el acceso.
 - La invitación utiliza la variable opcional de Pages `VISION_SUSCRIPCION_URL` con la URL HTTPS del flujo de suscripción oficial. Sin URL, se indica que estará disponible próximamente. Este módulo no cobra ni concede permisos.
-- Las búsquedas abren el proveedor elegido después de confirmar la escritura del borrador. Solo se incluye el término buscado en la URL. La instrucción para IA se compone en el navegador y la usuaria decide dónde pegarla.
+- «＋ Fotos» abre directamente el selector de imágenes, con selección múltiple para añadir y simple para sustituir. La composición inicial aprovecha las proporciones de las fotos. Al mover una capa, los siguientes elementos buscan espacio sin desplazar los anteriores.
+- La galería agrupa por ID la miniatura guardada y las acciones del borrador. El guardado local actualiza el proyecto y retira su borrador en una sola transacción. Los paneles adicionales de la antigua prueba local quedan intactos en IndexedDB bajo el prefijo `prueba:`, fuera de la galería gratuita.
+- La versión gratuita conserva un panel vertical editable. Crear otro, elegir un formato de descarga o descargar requiere Premium. El servidor comprueba los permisos antes de cada exportación.
 
 ## Incorporar material aprobado
 
@@ -35,4 +37,4 @@ Publicar cada audio en la [biblioteca existente](contenido.md) y sustituir el va
 
 El selector Premium permite recolocar el diseño antes de exportar. Los PNG se generan desde el lienzo sin la selección. Los formatos son 1080 × 1920, 1920 × 1080 y A4 de 2480 × 3508 con densidad de 11 811 píxeles por metro (300 ppp). Se conserva la importación de fotos del editor, con conversión a WebP de hasta 2160 px en su lado mayor. La definición de impresión depende de la resolución de cada imagen. La descarga solicita autorización al servidor, aunque un lienzo visible en el navegador no impide capturas.
 
-Ejecutar `node pruebas/paneles.mjs` en la raíz con Node 24. Usa claves efímeras y almacenamiento en memoria. Para verificar la interfaz, probar una búsqueda y recargar antes de guardar, editar una foto recortada, cambiar de formato, duplicar y comprobar los tres PNG. Con las grabaciones publicadas, probar ambas activaciones en el móvil y confirmar que se puede pausar sin ocultar el panel.
+Ejecutar `node pruebas/paneles.mjs` y `node pruebas/composiciones.mjs` en la raíz con Node 24. Las pruebas usan claves efímeras y almacenamiento en memoria. Para verificar la interfaz, añadir varias fotos y reabrir el borrador antes de guardar, editar una foto recortada, cambiar de formato, duplicar y comprobar los tres PNG. Con las grabaciones publicadas, probar ambas activaciones en el móvil y confirmar que se puede pausar sin ocultar el panel.

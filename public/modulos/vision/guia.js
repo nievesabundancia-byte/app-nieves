@@ -1,5 +1,11 @@
 import { nodo, boton } from '../contenido/vista-reto.js';
-import { selector } from './inspiracion.js';
+
+export function selector(titulo,opciones) {
+  const campo = nodo('select');
+  campo.setAttribute('aria-label',titulo);
+  opciones.forEach(nombre=>campo.add(new Option(nombre,nombre)));
+  return campo;
+}
 
 const categorias = ['Manifestación','Dinero y riqueza','Éxito y expansión','Amor y pareja',
   'Salud y vitalidad','Merecimiento','Magnetismo','Identidad y poder personal','Fe y confianza',
@@ -21,7 +27,7 @@ export function mostrarDecretos(caja,lista,agregar) {
 
 export function mostrarCodigos(caja,lista,agregar) {
   if (!lista.length) {
-    caja.append(nodo('small','Aquí encontrarás las geometrías originales de las cartas de Nieves cuando estén disponibles.'));
+    caja.append(nodo('small','Próximamente encontrarás aquí las geometrías originales de las cartas de Nieves'));
     return;
   }
   const galeria = nodo('div','','v-codigos');
@@ -125,7 +131,7 @@ export function guia(clave,cuenta) {
 export function activacion(cuenta,suscribir) {
   const bloque = nodo('section','','v-activar');
   bloque.append(nodo('h3','Activa tu visión con Nieves'),guia('express',cuenta));
-  if (cuenta.editorCompleto) bloque.append(guia('profunda',cuenta));
+  if (cuenta.premium) bloque.append(guia('profunda',cuenta));
   else bloque.append(boton('Activación profunda · 22 min · Premium',suscribir,''));
   return bloque;
 }

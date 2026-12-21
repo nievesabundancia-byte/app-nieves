@@ -84,8 +84,7 @@ body:has(#descubre:not([hidden]))::before { display:none }
   #descubre:has(.v-barra) h1 { font-size:19px; margin:0 auto 4px }
   #descubre:has(.v-barra) { padding-top:2px }
   #vision:has(.v-barra),#vision .v-zona { gap:8px }
-  #vision .v-zona canvas { width:min(100%,clamp(154px,calc((var(--alto-util) - 254px)*.5625),340px)) }
-  #vision .v-zona:has(select) canvas { width:min(100%,clamp(146px,calc((var(--alto-util) - 354px)*.5625),320px)) }
+
   #vision .v-barra strong { font-size:14px }
 }
 @media(max-width:360px) {
@@ -96,7 +95,6 @@ body:has(#descubre:not([hidden]))::before { display:none }
 @media(max-width:699px) and (max-height:640px) {
   #descubre:has(.v-zona) h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   #vision:has(.v-barra),#vision .v-zona { gap:4px }
-  #vision .v-zona:has(select) canvas { width:clamp(110px,calc((var(--alto-util) - 314px)*.5625),180px) }
   #vision .v-herramientas:has(.v-ajuste) { padding-block:0 }
   .v-ajuste { padding-block:0 }
 }
@@ -125,7 +123,6 @@ body:has(#descubre:not([hidden]))::before { display:none }
 #vision .v-texto input[type=range] { width:100%; accent-color:var(--oro-oscuro); margin:0; min-height:32px }
 @media(max-width:699px) {
   #vision .v-estilos { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:clamp(252px,calc((var(--alto-util) - 308px)*.575),390px); gap:4px 10px }
-  #vision .v-zona.v-previa canvas { width:min(100%,clamp(150px,calc((var(--alto-util) - 276px)*.5625),340px)) }
 }
 
 @media(max-width:699px) and (max-height:780px) {
@@ -198,10 +195,10 @@ body:has(.v-recorte[open]) { overflow:hidden }
 .v-contenido,.v-activar,.v-previa .v-herramientas { display:grid; gap:8px; justify-items:center; grid-template-columns:minmax(0,1fr) }
 .v-contenido,.v-formatos { width:100% }
 .v-contenido:empty,.v-audio small:empty,.v-contenido small:empty { display:none }
-.v-contenido textarea { resize:vertical }
+.v-contenido { max-height:min(34svh,260px); overflow:auto; overscroll-behavior:contain }
 #vision .v-bandeja .v-opciones button { font-size:15px; line-height:1.25; padding:7px 12px; overflow-wrap:anywhere }
-#vision .v-codigos button { width:120px; flex-direction:column; padding:8px; font-size:14px }
-.v-codigos img { width:88px; height:88px; object-fit:contain }
+#vision .v-codigos button { width:92px; flex-direction:column; padding:6px; font-size:13px; overflow-wrap:anywhere }
+.v-codigos img { width:58px; height:58px; object-fit:contain }
 #vision summary { display:list-item; color:var(--oro-texto); cursor:pointer; padding:10px 0; font-weight:500; font-size:15px }
 .v-extras { border-top:1px solid #e8dfce }
 #vision .v-extras .v-opciones button { white-space:normal; background:var(--perla); border:var(--linea-vision) }
@@ -220,39 +217,55 @@ body:has(.v-recorte[open]) { overflow:hidden }
 .v-activar h3 { font-size:18px }
 .v-activar { margin:8px auto 0 }
 #vision .v-activar .v-audio small { font-size:15px }
-#vision .v-zona canvas[data-formato=ordenador] { width:100% }
-#vision .v-zona canvas[data-formato=a4] { width:min(100%,34svh,360px) }
-#vision .v-zona.v-previa:has([data-formato=ordenador]) { grid-template-columns:minmax(0,1fr) }
-#vision .v-zona.v-previa canvas { scroll-margin-top:12px }
+
+#vision .v-zona { --alto-lienzo: clamp(240px,var(--alto-util) - 276px,660px); gap:12px }
+#vision .v-zona.v-previa { --alto-lienzo: min(67svh,664px) }
+#vision .v-zona canvas {
+  width:auto; height:auto; max-width:100%; max-height:var(--alto-lienzo);
+  scroll-margin-top:12px
+}
 #vision .v-zona.v-previa .v-herramientas button { width:100%; font-size:15px }
 #vision .v-formatos select { margin:0 auto }
-#vision .v-zona.v-previa { gap:14px }
-#vision .v-zona.v-previa canvas:not([data-formato=ordenador]) { width:min(100%,max(144px,26svh),310px) }
-#vision .v-zona.v-previa:has(.v-formatos) canvas:not([data-formato=ordenador]) { width:min(100%,max(128px,23svh),290px) }
-#vision .v-zona.v-previa canvas[data-formato=ordenador] { max-width:580px }
-#vision .v-zona.v-vacia .v-herramientas:has(.v-insertar button:nth-of-type(3)) { width:100% }
-#vision .v-zona.v-vacia .v-insertar:has(button:nth-of-type(3)) { flex-direction:column }
+.v-previa .v-activar,.v-previa > .accion { grid-column:1/-1 }
+#vision .v-extras[open] { scroll-margin-bottom:calc(var(--alto-menu) + 70px) }
+#vision .v-zona.v-vacia .v-herramientas { width:min(80%,230px) }
+#vision .v-herramientas:has(.v-giro) .v-ajuste:is(.v-giro,.v-opacidad) {
+  display:inline-flex; flex-direction:column; width:50%; gap:0; border-bottom:0;
+  padding:4px 8px 0; font-size:14px
+}
+#vision :is(.v-giro,.v-opacidad) input { min-height:32px }
 @media(min-width:700px) {
   #vision .v-zona.v-previa { grid-template-columns:1fr 1fr; align-items:center }
+  #vision:has(> .v-audio button) .v-zona { --alto-lienzo:clamp(240px,var(--alto-util) - 330px,610px) }
+  #vision .v-zona:has([data-formato=ordenador]) { grid-template-columns:minmax(0,1fr) }
+  #vision .v-zona canvas[data-formato=ordenador] { max-width:min(100%,690px) }
 }
 @media(max-width:699px) {
-  #vision .v-zona:has(.v-extras select,.v-extras summary) canvas[data-formato=movil] {
-    width:min(100%,clamp(110px,calc((var(--alto-util) - 394px)*.5625),300px))
-  }
-  #vision .v-zona:has(.v-ajuste) canvas[data-formato=a4] { width:min(100%,clamp(130px,calc((var(--alto-util) - 394px)*.705),330px)) }
-  #vision .v-zona.v-previa:has(.v-formatos) canvas[data-formato=movil] { width:min(100%,clamp(120px,calc((var(--alto-util) - 392px)*.5625),330px)) }
-  #vision .v-zona.v-previa:not(:has(.v-formatos)) canvas[data-formato=movil] { width:min(100%,clamp(134px,calc((var(--alto-util) - 288px)*.5625),330px)) }
-}
-
-.v-previa .v-activar,.v-previa > .accion { grid-column:1/-1 }
-@media(max-width:699px) {
-  /* Mantener la práctica junto al lienzo incluso al pausar y reanudar. */
+  #vision .v-zona { --reserva:386px; --alto-lienzo:clamp(140px, var(--alto-util) - var(--reserva) - var(--guia,0px), 610px); gap:8px }
+  #vision .v-zona.v-vacia { --reserva:220px }
+  #vision .v-zona:has(.v-giro) { --reserva:440px }
+  #vision .v-zona.v-previa { --alto-lienzo:min(100vw * 1.64, max(270px,var(--alto-util) - 210px)) }
+  #vision .v-zona.v-previa:has(.v-audio button) { --alto-lienzo:max(180px,var(--alto-util) - 256px) }
+  #vision:has(> .v-audio button) .v-zona { --guia:48px }
+  .v-previa:not(:has(.v-audio button)) > .accion { grid-row:2 }
   .v-previa:has(.v-audio button) .v-activar { grid-row:2 }
   .v-previa:has(.v-audio button) .v-herramientas { grid-row:3 }
-  #vision .v-zona.v-previa:has(.v-audio button) canvas:not([data-formato=ordenador]) {
-    width:min(100%,max(112px,calc((var(--alto-util) - 280px)*.5625)),312px)
-  }
-  #vision .v-zona:has(.v-giro) canvas:not([data-formato=ordenador]) {
-    width:min(100%,clamp(120px,calc((var(--alto-util) - 537px)*.5625),300px))
-  }
+  #vision .v-herramientas:has(.v-ajuste) { padding:2px 6px }
+  #vision .v-herramientas:has(.v-ajuste) button { min-height:41px; padding:0 2px; font-size:clamp(12px,3.7vw,15px) }
+  #vision .v-ajuste { padding:0; gap:5px }
+  #vision .v-ajuste label { gap:4px; font-size:13px }
+  #vision .v-ajuste select { font-size:16px; height:40px }
+  #vision summary { padding:9px 0; font-size:14px }
+  #vision :is(button,input,select,summary) { scroll-margin-block:12px calc(var(--alto-menu) + 14px) }
+  #vision:has(.v-zona:not(.v-previa)) > .accion { margin-bottom:6px }
+  #vision .v-insertar { flex-wrap:wrap }
+  #vision .v-extras .v-opciones button { padding:0 8px; white-space:normal }
+  #vision .v-extras .v-opciones { padding-top:2px }
+}
+@media(max-width:699px) and (max-height:640px) {
+  #vision .v-zona { --reserva:328px; gap:4px }
+  #vision .v-zona:has(.v-giro) { --reserva:380px; --alto-lienzo:max(124px, var(--alto-util) - 380px) }
+  #vision:has(> .v-audio button) > .v-audio { order:1 }
+  #vision .v-barra button,#vision .v-herramientas:has(.v-ajuste) button { min-height:36px }
+  #vision .v-ajuste :is(select,input) { min-height:36px; height:36px }
 }

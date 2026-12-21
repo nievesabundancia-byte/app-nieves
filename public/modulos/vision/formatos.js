@@ -72,6 +72,9 @@ async function impresion(blob) {
 }
 
 export async function exportar(canvas,nombre) {
+  const permiso = await fetch('/api/paneles?descarga=1',{cache:'no-store'});
+  if (permiso.status === 403) return false;
+  if (!permiso.ok || (await permiso.json()).premium !== true) throw new Error('No se pudo comprobar el acceso.');
   const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   if (!blob) throw new Error('No se pudo crear la imagen. Inténtalo otra vez.');
   const enlace = document.createElement('a');
@@ -81,4 +84,5 @@ export async function exportar(canvas,nombre) {
   enlace.click();
   enlace.remove();
   setTimeout(()=>URL.revokeObjectURL(enlace.href),60000);
+  return true;
 }
