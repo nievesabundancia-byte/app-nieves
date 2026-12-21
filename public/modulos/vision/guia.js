@@ -125,7 +125,7 @@ export function guia(clave,cuenta) {
 export function activacion(cuenta,suscribir) {
   const bloque = nodo('section','','v-activar');
   bloque.append(nodo('h3','Activa tu visión con Nieves'),guia('express',cuenta));
-  if (cuenta.premium) bloque.append(guia('profunda',cuenta));
+  if (cuenta.editorCompleto) bloque.append(guia('profunda',cuenta));
   else bloque.append(boton('Activación profunda · 22 min · Premium',suscribir,''));
   return bloque;
 }

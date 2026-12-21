@@ -50,8 +50,9 @@ function suscribir() {
 }
 
 async function descargar(panel,canvas) {
-  if (!cuenta.premium) return suscribir();
+  if (!cuenta.editorCompleto) return suscribir();
   try {
+    if (cuenta.pruebaLocal) return await exportar(canvas,panel.nombre);
     const permiso = await fetch('/api/paneles?descarga=1',{cache:'no-store'});
     if (permiso.status===403) return suscribir();
     if (!permiso.ok || !(await permiso.json()).premium) throw new Error('No se pudo comprobar el acceso.');
@@ -70,7 +71,7 @@ async function cargar() {
     fotos.clear();
     cuenta = datos;
     deseo = inicio;
-    pendientes = locales.filter(b=>cuenta.premium || b.id==='principal');
+    pendientes = locales.filter(b=>cuenta.editorCompleto || b.id==='principal');
     for (const panel of [...cuenta.paneles,...pendientes]) {
       panel.formato ||= 'movil';
       for (const e of panel.elementos) {
@@ -89,7 +90,7 @@ async function cargar() {
 }
 
 async function duplicar(origen) {
-  if (!cuenta.premium) return suscribir();
+  if (!cuenta.editorCompleto) return suscribir();
   const copia = structuredClone(origen);
   delete copia.version;
   copia.id = crypto.randomUUID();
@@ -133,8 +134,8 @@ function galeria() {
     const borrador = pendientes.find(b=>b.id===panel.id);
     const botones = nodo('div','','v-opciones');
     botones.append(accion('Editar',()=>borrador ? editar(borrador,borrador.paso,true) : editar(panel,5)));
-    if (cuenta.premium) botones.append(accion('Duplicar',()=>duplicar(panel)));
-    ficha.append(botones,accion('Descargar mi Panel Visionario',()=>cuenta.premium ? editar(panel,6) : suscribir()));
+    if (cuenta.editorCompleto) botones.append(accion('Duplicar',()=>duplicar(panel)));
+    ficha.append(botones,accion('Descargar mi Panel Visionario',()=>cuenta.editorCompleto ? editar(panel,6) : suscribir()));
     lista.append(ficha);
   }
   if (!lista.childElementCount) {
@@ -144,12 +145,12 @@ function galeria() {
     lista.append(plantilla);
   }
   const crear = principal('Crear mi Panel Visionario', () => {
-    if (!cuenta.premium && cuenta.paneles.length) return suscribir();
-    if (!cuenta.premium && pendientes.length) return editar(pendientes[0],pendientes[0].paso,true);
+    if (!cuenta.editorCompleto && cuenta.paneles.length) return suscribir();
+    if (!cuenta.editorCompleto && pendientes.length) return editar(pendientes[0],pendientes[0].paso,true);
     editar();
   });
   const cabecera = [nodo('strong','Llama a tu Gran Visión','v-seccion'),intro,guia('bienvenida',cuenta)];
-  if (cuenta.premium) cabecera.push(nodo('h2','Mis paneles visionarios'));
+  if (cuenta.editorCompleto) cabecera.push(nodo('h2','Mis paneles visionarios'));
   mostrar(...cabecera,lista,crear,nodo('small', cuenta.local ?
     'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Guardado en tu cuenta. Los borradores se conservan en este dispositivo.'));
 }
@@ -164,7 +165,7 @@ function editar(original, paso = 1, reanudado = false) {
   };
   delete panel.paso;
   delete panel.actualizado;
-  if (!cuenta.premium && panel.formato!=='movil') cambiarFormato(panel,'movil');
+  if (!cuenta.editorCompleto && panel.formato!=='movil') cambiarFormato(panel,'movil');
   activo = panel;
   const elementos = panel.elementos;
   const canvas = lienzo(panel.formato);
@@ -269,7 +270,7 @@ function editar(original, paso = 1, reanudado = false) {
     opciones.selectedIndex = formatos.findIndex(([id])=>id===panel.formato);
     opciones.onchange = ()=>{
       const id = formatos[opciones.selectedIndex][0];
-      if (!cuenta.premium) return suscribir();
+      if (!cuenta.editorCompleto) return suscribir();
       cambiarFormato(panel,id);
       preparar(canvas,id);
       marcar();
@@ -506,7 +507,7 @@ function editar(original, paso = 1, reanudado = false) {
       const extras = nodo('details','','v-extras');
       const grupo = nodo('div','','v-opciones');
       grupo.append(accion('Decretos',decretos),accion('Códigos de manifestación',codigos));
-      if (cuenta.premium) grupo.append(formatoSalida());
+      if (cuenta.editorCompleto) grupo.append(formatoSalida());
       extras.append(nodo('summary','Más herramientas'),grupo);
       herramientas.append(extras);
     }
@@ -645,9 +646,9 @@ function editar(original, paso = 1, reanudado = false) {
     controles();
     pintar();
     if (paso === 6) {
-      if (cuenta.premium) herramientas.append(formatoSalida(),accion('Recolocar elementos',()=>ir(5)));
+      if (cuenta.editorCompleto) herramientas.append(formatoSalida(),accion('Recolocar elementos',()=>ir(5)));
       herramientas.append(accion('Descargar mi Panel Visionario',()=>descargar(panel,canvas)),
-        nodo('small',cuenta.premium ? 'PNG · '+canvas.width+' × '+canvas.height+' px' : 'Descarga Premium'));
+        nodo('small',cuenta.editorCompleto ? 'PNG · '+canvas.width+' × '+canvas.height+' px' : 'Descarga Premium'));
       zona.append(siguiente,activacion(cuenta,suscribir));
       if (original && !cambios) siguiente.textContent = 'Editar panel';
     }
