@@ -1,4 +1,4 @@
-import { formato, organizar as distribuir } from './composiciones.js';
+import { formato, regionFoto, organizar as distribuir } from './composiciones.js';
 import { esquinas, limitar, angulo } from './gestos.js';
 
 const ancho = 1080;
@@ -101,7 +101,8 @@ function rotulo(ctx,e,{lineas,paso,aire}) {
   lineas.forEach((linea,i)=>ctx.fillText(linea,x,e.y+aire/2+paso*(i+.5),e.w-48));
 }
 
-function fotografia(ctx,e,foto) {
+function fotografia(ctx,e,fotos) {
+  const foto = regionFoto(e,fotos);
   const marco = Math.min(e.marco ?? 16,e.w*.04,e.h*.04);
   const ajustar = e.completa ? Math.min : Math.max;
   const escala = ajustar((e.w-2*marco)/foto.width,(e.h-2*marco)/foto.height);
@@ -109,7 +110,8 @@ function fotografia(ctx,e,foto) {
   if (marco) papel(ctx,e);
   caja(ctx,e,marco);
   ctx.clip();
-  ctx.drawImage(foto,e.x+(e.w-w)/2,e.y+(e.h-h)/2,w,h);
+  ctx.drawImage(fotos.get(e.foto),foto.x,foto.y,foto.width,foto.height,
+    e.x+(e.w-w)/2,e.y+(e.h-h)/2,w,h);
 }
 
 export function dibujar(canvas,elementos,fotos,seleccionado) {
@@ -125,7 +127,7 @@ export function dibujar(canvas,elementos,fotos,seleccionado) {
     ctx.translate(x,y);
     ctx.rotate(angulo(e));
     ctx.translate(-x,-y);
-    if (e.foto) fotografia(ctx,e,fotos.get(e.foto));
+    if (e.foto) fotografia(ctx,e,fotos);
     else rotulo(ctx,e,medida);
     ctx.restore();
   }

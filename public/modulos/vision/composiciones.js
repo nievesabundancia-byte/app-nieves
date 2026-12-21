@@ -12,6 +12,14 @@ export function formato(e) {
   return e.formato || e.sugerido || 'blanco';
 }
 
+// Leer siempre de la imagen importada, sin generar copias al cambiar el encuadre.
+export function regionFoto(e,fotos) {
+  const {width,height} = fotos.get(e.foto);
+  const r = e.recorte;
+  if (!r) return {x:0,y:0,width,height};
+  return {x:r.x*width,y:r.y*height,width:r.w*width,height:r.h*height};
+}
+
 // Solo se reparte el espacio. Los objetos y sus archivos se conservan.
 function filasDeFotos(fotos, estilo) {
   const filas = [];
@@ -36,7 +44,7 @@ function distribuir(fila, indice, zona, estilo, fotos) {
   const {items} = fila;
   const collage = estilo === 'collage';
   function colocar(e, izquierda, arriba, ancho, alto, giro = 0) {
-    const foto = fotos.get(e.foto);
+    const foto = regionFoto(e,fotos);
     const escala = Math.min(ancho/foto.width,alto/foto.height);
     e.w = escala*foto.width;
     e.h = escala*foto.height;
@@ -44,6 +52,7 @@ function distribuir(fila, indice, zona, estilo, fotos) {
     e.y = y+arriba+(alto-e.h)/2;
     e.giro = giro;
     e.completa = true;
+    delete e.marcoOriginal;
     e.marco = collage ? 18 : (estilo === 'protagonista' ? 10 : 0);
   }
   if (items.length === 1) {
@@ -101,7 +110,7 @@ export function organizar(elementos, estilo, fotos, medir) {
   const disponible = util-reserva;
   const unidad = disponible/filas.reduce((s,f)=>s+f.peso,0);
   // Mantener la frase cerca de la foto cuando sobra altura (p. ej. una panorámica).
-  const unica = imagenes.length === 1 && fotos.get(imagenes[0].foto);
+  const unica = imagenes.length === 1 && regionFoto(imagenes[0],fotos);
   const sobrante = unica ? Math.max(0,disponible-(1080-2*margen)*unica.height/unica.width-36) : 0;
   let y = margen+sobrante/2;
   filas.forEach((fila,i)=>{

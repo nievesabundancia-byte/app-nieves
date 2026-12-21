@@ -1,11 +1,11 @@
 const prefijo = 'manifiesta-' + self.registration.scope + '-';
-const revision = '38';
+const revision = '39';
 const version = prefijo + revision;
 // Pages redirige index.html a la raíz. Una navegación no admite la respuesta redirigida en caché.
 const portada = './';
 const catalogo = './modulos/cartas/catalogo.json';
 const base = [portada, './modulos/vision/vision.css', './modulos/vision/vista.js',
-  './modulos/vision/gestos.js', './modulos/vision/composiciones.js',
+  './modulos/vision/recorte.js', './modulos/vision/gestos.js', './modulos/vision/composiciones.js',
   './modulos/vision/protagonista.webp', './modulos/vision/equilibrio.webp',
   './modulos/vision/collage.webp', './modulos/vision/esencial.webp',
   './modulos/vision/datos.js', './modulos/vision/lienzo.js', './modulos/avisos/vista.js', './modulos/avisos/avisos.css', './modulos/diario/diario.css', './modulos/diario/vista.js',

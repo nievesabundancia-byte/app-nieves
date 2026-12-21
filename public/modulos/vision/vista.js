@@ -3,7 +3,8 @@ import { leerDeseo } from '../inicio/datos.js';
 import { nodo, boton } from '../contenido/vista-reto.js';
 import { biblioteca, categorias } from './datos.js';
 import { arrastrar, escalar } from './gestos.js';
-import { estilos, formatos } from './composiciones.js';
+import { abrirRecorte } from './recorte.js';
+import { estilos, formatos, regionFoto } from './composiciones.js';
 import { lienzo, imagen, incorporar, organizar, dibujar } from './lienzo.js';
 
 const vista = document.querySelector('#vision');
@@ -184,14 +185,32 @@ function editar(original, paso = 1) {
     subir.value = '';
     subir.click();
   }
-  function encajar(e) {
-    const foto = fotos.get(e.foto);
-    const escala = Math.min(e.w/foto.width,e.h/foto.height);
+  function encajar(e,ancho=e.w,alto=e.h) {
+    const foto = regionFoto(e,fotos);
+    const escala = Math.min(ancho/foto.width,alto/foto.height);
     e.x += (e.w-foto.width*escala)/2;
     e.y += (e.h-foto.height*escala)/2;
     e.w = foto.width*escala;
     e.h = foto.height*escala;
     e.completa = true;
+  }
+  function recortar(e) {
+    abrirRecorte(vista,e,fotos.get(e.foto),recorte=>{
+      if (!e.recorte && !recorte) return;
+      if (e.recorte && recorte && ['x','y','w','h'].every(k=>Math.abs(e.recorte[k]-recorte[k])<1e-8)) return;
+      // Usar de nuevo el marco disponible al deshacer, sin encoger la pieza
+      // en cada recorte. Si se escaló a mano, respetar esa misma escala.
+      const factor = e.marcoOriginal ? e.w/e.marcoOriginal.anchoAplicado : 1;
+      const ancho = e.marcoOriginal ? e.marcoOriginal.ancho*factor : e.w;
+      const alto = e.marcoOriginal ? e.marcoOriginal.alto*factor : e.h;
+      e.recorteAnterior = e.recorte ?? null;
+      e.recorte = recorte;
+      if (panel.manual) {
+        encajar(e,ancho,alto);
+        e.marcoOriginal = recorte ? {ancho,alto,anchoAplicado:e.w} : null;
+      }
+      actualizar(e);
+    });
   }
   subir.onchange = async () => {
     ocupado = vista.inert = true;
@@ -206,6 +225,9 @@ function editar(original, paso = 1) {
       if (!nuevas.length) return;
       if (reemplazo) {
         reemplazo.foto = nuevas[0].foto;
+        delete reemplazo.recorte;
+        delete reemplazo.recorteAnterior;
+        delete reemplazo.marcoOriginal;
         if (panel.manual) encajar(reemplazo);
       } else nuevas.forEach(agregar);
       actualizar(reemplazo || nuevas.at(-1));
@@ -281,7 +303,11 @@ function editar(original, paso = 1) {
       if (fotosPanel.length > 1) {
         let mayor;
         const destacar = accion('Principal',()=>{
-          [mayor.foto,elegido.foto] = [elegido.foto,mayor.foto];
+          for (const campo of ['foto','recorte','recorteAnterior']) {
+            [mayor[campo],elegido[campo]] = [elegido[campo],mayor[campo]];
+          }
+          delete mayor.marcoOriginal;
+          delete elegido.marcoOriginal;
           if (panel.manual) {
             encajar(mayor);
             encajar(elegido);
@@ -297,6 +323,7 @@ function editar(original, paso = 1) {
         acciones.append(destacar);
       }
     }
+    if (elegido?.foto) acciones.append(accion('Recortar',()=>recortar(elegido),'v-recortar'));
     if (paso === 5) acciones.append(accion('Estilo',()=>{
       volverAComposicion = true;
       ir(2);

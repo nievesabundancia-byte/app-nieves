@@ -134,3 +134,53 @@ body:has(#descubre:not([hidden]))::before { display:none }
   #vision:has(.v-estilos) { gap:5px }
   #vision:has(.v-estilos) p { font-size:15px }
 }
+
+/* El área táctil de las esquinas es mayor que el punto visible. */
+#vision .v-herramientas .v-insertar button.v-recortar { color:var(--oro-texto) }
+#vision .v-insertar:has(button:nth-child(5)) { gap:0 }
+#vision dialog.v-recorte {
+  width:min(94vw,540px); max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding:20px; overflow:auto; overscroll-behavior:contain; background:var(--perla);
+  box-shadow:0 20px 70px #09296735
+}
+body:has(.v-recorte[open]) { overflow:hidden }
+#vision .v-recorte h2 { margin:0 0 12px; font-size:23px; letter-spacing:-.02em }
+#vision .v-recorte p { min-height:2.56em; display:grid; align-items:center; margin:4px auto 10px; font-size:15px; line-height:1.28; text-wrap:balance }
+#vision .v-recorte button { margin:0; font-size:15px; padding:0 10px }
+.v-modos,.v-restaurar,.v-fin-recorte,.v-recorte label { display:flex; align-items:center; justify-content:center; gap:8px }
+#vision .v-modos { width:min(100%,324px); margin:auto; padding:3px; border-radius:28px; background:#f3ecdf; gap:0 }
+#vision .v-modos button { border:0; background:transparent; flex:1; font-weight:500; min-height:40px; padding:0 }
+#vision .v-modos button[aria-pressed=true] { background:white; box-shadow:0 2px 6px #5143251a; font-weight:600 }
+.v-foto-recorte {
+  position:relative; margin:0 auto; overflow:hidden; background:#f3ecdf;
+  width:min(100%,calc(max(160px,100dvh - 380px) * var(--proporcion)));
+  aspect-ratio:var(--proporcion); touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; cursor:move
+}
+.v-foto-recorte img,.v-marco { position:absolute; display:block; max-width:none }
+.v-foto-recorte img { pointer-events:none }
+.v-marco { box-shadow:0 0 0 150vmax #07183180,inset 0 0 0 2px #f4d893,inset 0 0 0 3px #09296730 }
+.v-marco::before,.v-marco::after { content:''; position:absolute; pointer-events:none; inset:0 33.333%; border-inline:1px solid #fff9 }
+.v-marco::after { inset:33.333% 0; border-inline:none; border-block:1px solid #fff9 }
+.v-marco i { position:absolute; width:44px; height:44px; top:-22px; left:-22px; cursor:nwse-resize; z-index:1 }
+.v-marco i::after { content:''; position:absolute; inset:15px; border-radius:50%; background:white; border:2px solid #bd9444; box-shadow:0 1px 5px #09296744 }
+.v-marco i[data-esquina$=d] { left:auto; right:-22px }
+.v-marco i[data-esquina^=i] { top:auto; bottom:-22px }
+.v-marco :is(i[data-esquina=sd],i[data-esquina=ii]) { cursor:nesw-resize }
+.v-mover-foto { cursor:grab }
+.v-mover-foto:active { cursor:grabbing }
+.v-recorte label { margin:12px auto 0; gap:14px; font-weight:500; font-size:15px }
+#vision .v-recorte input[type=range] { margin:0; padding:0; border:0; flex:1; height:36px; accent-color:var(--oro-oscuro) }
+#vision .v-restaurar button { color:var(--oro-texto); font-weight:500; border:0; background:transparent; padding:0 5px }
+.v-fin-recorte { margin-top:10px }
+#vision .v-fin-recorte .accion { width:auto; flex:1.6 }
+#vision .v-fin-recorte button:first-child { flex:1; min-height:48px }
+@media(max-width:360px),(max-height:640px) {
+  #vision .v-recorte { padding:14px }
+  #vision .v-recorte button { font-size:14px; padding:0 5px }
+  #vision .v-recorte h2 { font-size:20px; margin-bottom:8px }
+  #vision .v-recorte p { margin:7px auto 10px; font-size:14px }
+  .v-recorte label,.v-fin-recorte { margin-top:4px }
+  .v-foto-recorte { width:min(100%,calc(max(146px,100dvh - 326px) * var(--proporcion))) }
+  #vision .v-insertar:has(button:nth-child(5)) button { padding:0 1px }
+}
