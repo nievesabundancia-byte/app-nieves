@@ -108,3 +108,29 @@ body:has(#descubre:not([hidden]))::before { display:none }
 .v-vacia p { font-size:15px; margin:0; text-wrap:balance }
 #vision .v-vacia .v-insertar button { background:white; padding-inline:16px }
 #vision:has(.v-vacia) > small { display:none }
+#vision:has(.v-estilos) h2 { margin:2px auto 0; font-size:clamp(23px,5vw,30px); line-height:1.13; text-wrap:balance; letter-spacing:-.03em }
+#vision:has(.v-estilos) p { margin:0 auto 4px; max-width:42ch; line-height:1.35; text-wrap:balance; color:#405577 }
+.v-estilos { display:grid; width:100%; gap:14px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+#vision .v-estilos .v-estilo {
+  display:flex; flex-direction:column; gap:7px; padding:6px; border:2px solid transparent;
+  background:transparent; border-radius:12px; font-size:clamp(14px,3.8vw,16px)
+}
+#vision .v-estilo img { width:100%; aspect-ratio:9/16; border-radius:4px; box-shadow:var(--sombra-vision) }
+#vision .v-estilo strong { font-weight:600 }
+#vision .v-estilos .v-estilo[aria-pressed=true] { border-color:#c9a85f; background:#fff9ed }
+#vision .v-galeria article button + button { margin:6px auto 0; display:flex; font-size:15px }
+#vision .v-previa small { display:block; margin:4px auto 0 }
+#vision .v-texto { overflow:auto; max-height:86dvh; width:min(94vw,410px) }
+#vision .v-texto label { display:block; text-align:left; font-size:15px; font-weight:500; margin:10px 0 }
+#vision .v-texto input[type=range] { width:100%; accent-color:var(--oro-oscuro); margin:0; min-height:32px }
+@media(max-width:699px) {
+  #vision .v-estilos { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:clamp(252px,calc((var(--alto-util) - 308px)*.575),390px); gap:4px 10px }
+  #vision .v-zona.v-previa canvas { width:min(100%,clamp(150px,calc((var(--alto-util) - 276px)*.5625),340px)) }
+}
+
+@media(max-width:699px) and (max-height:780px) {
+  #vision .v-estilos { gap:2px 6px }
+  #vision .v-estilos .v-estilo { gap:3px; padding:3px }
+  #vision:has(.v-estilos) { gap:5px }
+  #vision:has(.v-estilos) p { font-size:15px }
+}

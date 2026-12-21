@@ -2,7 +2,9 @@ import { seccionActiva } from '../navegacion.js';
 import { leerDeseo } from '../inicio/datos.js';
 import { nodo, boton } from '../contenido/vista-reto.js';
 import { biblioteca, categorias } from './datos.js';
-import { lienzo, imagen, incorporar, organizar, limitar, dibujar, arrastrar } from './lienzo.js';
+import { arrastrar, escalar } from './gestos.js';
+import { estilos, formatos } from './composiciones.js';
+import { lienzo, imagen, incorporar, organizar, dibujar } from './lienzo.js';
 
 const vista = document.querySelector('#vision');
 const estado = document.querySelector('#vision-estado');
@@ -66,11 +68,11 @@ function galeria() {
     const ficha = nodo('article');
     const miniatura = lienzo();
     dibujar(miniatura,panel.elementos,fotos);
-    const ver = accion('', () => editar(panel,5), 'v-mini');
+    const ver = accion('', () => editar(panel,6), 'v-mini');
     ver.setAttribute('aria-label','Vista previa de ' + panel.nombre);
     ver.append(miniatura);
     ficha.append(ver,nodo('h2',panel.nombre),nodo('small',categorias[panel.categoria]),
-      accion('Editar',()=>editar(panel,4)),accion('Descargar PNG',()=>descargar(panel,miniatura)));
+      accion('Editar',()=>editar(panel,5)),accion('Descargar mi Panel Visionario',()=>descargar(panel,miniatura)));
     lista.append(ficha);
   }
   if (!lista.childElementCount) {
@@ -107,7 +109,10 @@ function editar(original, paso = 1) {
   const herramientas = nodo('div','','v-herramientas');
   const zona = nodo('div','','v-zona');
   const siguiente = principal('Continuar', avanzar);
-  const anterior = accion('Volver',()=>paso === 1 ? salir() : ir(paso-1));
+  const anterior = accion('Volver',()=>{
+    if (paso === 1) return salir();
+    ir(paso === 2 && volverAComposicion ? 5 : paso-1);
+  });
   const cerrar = accion('Cerrar',salir);
   const barra = nodo('div','','v-barra');
   const etiqueta = nodo('strong');
@@ -116,6 +121,7 @@ function editar(original, paso = 1) {
   subir.type = 'file';
   subir.accept = 'image/*';
   subir.hidden = true;
+  let volverAComposicion = false;
   let elegido = elementos.at(-1), reemplazo, cambios = false, ocupado = false;
   function salir() {
     if (ocupado || (cambios && !confirm('¿Salir sin guardar los cambios?'))) return;
@@ -125,25 +131,32 @@ function editar(original, paso = 1) {
     galeria();
   }
   function pintar() {
-    dibujar(canvas,elementos,fotos,paso === 5 ? null : elegido);
+    dibujar(canvas,elementos,fotos,paso === 6 ? null : elegido);
   }
   function elegir(e) {
     elegido = e;
     controles();
     pintar();
   }
-  let repintado;
+  let repintado, actualizarPrincipal;
   function mover() {
     cambios = panel.manual = true;
+    actualizarPrincipal?.();
+    const rango = herramientas.querySelector('input[type=range]');
+    if (rango) rango.value = elegido.foto ? elegido.w : elegido.tamano;
     if (!repintado) repintado = requestAnimationFrame(() => {
       repintado = null;
       pintar();
     });
   }
-  arrastrar(canvas,()=>paso === 5 ? [] : elementos,elegir,mover);
+  function editarElemento(e) {
+    if (e.foto) seleccionarFoto(e);
+    else texto(e);
+  }
+  arrastrar(canvas,()=>paso === 6 ? [] : elementos,()=>elegido,elegir,mover,editarElemento);
   function actualizar(e) {
     cambios = true;
-    if (!panel.manual) organizar(elementos);
+    if (!panel.manual) organizar(elementos,panel.estilo,fotos);
     elegir(e);
   }
   function agregar(e) {
@@ -171,6 +184,15 @@ function editar(original, paso = 1) {
     subir.value = '';
     subir.click();
   }
+  function encajar(e) {
+    const foto = fotos.get(e.foto);
+    const escala = Math.min(e.w/foto.width,e.h/foto.height);
+    e.x += (e.w-foto.width*escala)/2;
+    e.y += (e.h-foto.height*escala)/2;
+    e.w = foto.width*escala;
+    e.h = foto.height*escala;
+    e.completa = true;
+  }
   subir.onchange = async () => {
     ocupado = vista.inert = true;
     estado.textContent = 'Preparando imágenes…';
@@ -179,31 +201,68 @@ function editar(original, paso = 1) {
       for (const archivo of subir.files) {
         const foto = await incorporar(archivo);
         fotos.set(foto,await imagen(foto));
-        nuevas.push({foto});
+        nuevas.push({foto,completa:true});
       }
       if (!nuevas.length) return;
-      if (reemplazo) reemplazo.foto = nuevas[0].foto;
-      else nuevas.forEach(agregar);
+      if (reemplazo) {
+        reemplazo.foto = nuevas[0].foto;
+        if (panel.manual) encajar(reemplazo);
+      } else nuevas.forEach(agregar);
       actualizar(reemplazo || nuevas.at(-1));
       estado.textContent = '';
     } catch { aviso('No se pudo abrir la imagen. Prueba con una foto JPEG, PNG o WebP.'); }
     finally { ocupado = vista.inert = false; }
   };
   function texto(e) {
-    const dialogo = nodo('dialog');
+    const dialogo = nodo('dialog','','v-texto');
+    const estilo = nodo('select');
+    estilo.add(new Option('Según la composición',''));
+    for (const [id,label] of Object.entries(formatos)) estilo.add(new Option(label,id));
+    estilo.value = e?.formato || '';
+    const alinear = nodo('select');
+    for (const [id,label] of Object.entries({left:'Izquierda',center:'Centro',right:'Derecha'})) alinear.add(new Option(label,id));
+    alinear.value = e?.alineacion || 'center';
+    const formatoTexto = nodo('label','Estilo del texto');
+    const alineacion = nodo('label','Alineación');
+    formatoTexto.append(estilo);
+    alineacion.append(alinear);
+    const anchoTexto = nodo('label','Ancho del texto');
+    const ancho = nodo('input');
+    ancho.type = 'range';
+    ancho.min = 140;
+    ancho.max = 1080;
+    ancho.value = e?.w || 880;
+    anchoTexto.append(ancho);
+    anchoTexto.hidden = !e;
     const campo = nodo('textarea');
-    campo.rows = 4;
+    campo.rows = 3;
+    campo.setAttribute('aria-label','Texto de la frase');
     campo.placeholder = 'Una frase, una intención o una cifra…';
     campo.value = e?.texto || '';
     const aceptar = principal(e ? 'Aplicar' : 'Añadir',()=>{
       if (!campo.value.trim()) return campo.focus();
       const item = e || {};
       item.texto = campo.value.trim();
-      if (!e) agregar(item);
+      const cambiaFormato = item.formato !== estilo.value;
+      item.formato = estilo.value;
+      item.alineacion = alinear.value;
+      if (e && panel.manual && estilo.value && cambiaFormato) {
+        item.tamano = {titulo:94,secundario:46,dorado:58,blanco:62,marfil:62}[estilo.value];
+      }
+      if (!e) {
+        agregar(item);
+        if (panel.manual && item.formato === 'titulo') item.tamano = 94;
+        if (panel.manual && item.formato === 'secundario') item.tamano = 46;
+      }
+      if (e && Math.abs(e.w-ancho.valueAsNumber) > .5) {
+        panel.manual = true;
+        item.x += (item.w-ancho.valueAsNumber)/2;
+        item.w = ancho.valueAsNumber;
+      }
       actualizar(item);
       dialogo.close();
     });
-    dialogo.append(nodo('h2',e ? 'Editar texto' : 'Añadir texto'),campo,aceptar,accion('Cancelar',()=>dialogo.close()));
+    dialogo.append(nodo('h2',e ? 'Editar texto' : 'Añadir texto'),campo,formatoTexto,alineacion,anchoTexto,aceptar,accion('Cancelar',()=>dialogo.close()));
     vista.append(dialogo);
     dialogo.onclose = () => dialogo.remove();
     dialogo.showModal();
@@ -212,19 +271,22 @@ function editar(original, paso = 1) {
   function controles() {
     zona.classList.toggle('v-vacia',!elementos.length);
     herramientas.replaceChildren();
-    if (paso === 5) return;
+    if (paso === 6) return;
     const acciones = nodo('div','','v-insertar');
-    if (paso === 2 || paso === 4) acciones.append(accion('＋ Fotos',()=>seleccionarFoto()));
-    if (paso === 3 || paso === 4) acciones.append(accion('＋ Texto',()=>texto()));
-    let actualizarPrincipal;
-    if (elegido?.foto && (paso === 2 || paso === 4)) {
+    if (paso === 3 || paso === 5) acciones.append(accion('＋ Fotos',()=>seleccionarFoto()));
+    if (paso === 4 || paso === 5) acciones.append(accion('＋ Texto',()=>texto()));
+    actualizarPrincipal = null;
+    if (elegido?.foto && (paso === 3 || paso === 5)) {
       const fotosPanel = elementos.filter(item => item.foto);
       if (fotosPanel.length > 1) {
         let mayor;
         const destacar = accion('Principal',()=>{
           [mayor.foto,elegido.foto] = [elegido.foto,mayor.foto];
-          cambios = true;
-          elegir(mayor);
+          if (panel.manual) {
+            encajar(mayor);
+            encajar(elegido);
+          }
+          actualizar(mayor);
         });
         actualizarPrincipal = () => {
           mayor = fotosPanel.reduce((a,b) => a.w*a.h >= b.w*b.h ? a : b);
@@ -235,13 +297,12 @@ function editar(original, paso = 1) {
         acciones.append(destacar);
       }
     }
-    if (paso === 4) acciones.append(accion('Ordenar',()=>{
-      if (panel.manual && elementos.length && !confirm('¿Volver a la composición automática? Se reajustarán los tamaños y las posiciones.')) return;
-      panel.manual = false;
-      actualizar(elegido);
+    if (paso === 5) acciones.append(accion('Estilo',()=>{
+      volverAComposicion = true;
+      ir(2);
     }));
-    if (!elementos.length && paso !== 4) {
-      acciones.prepend(nodo('p',paso === 2 ? 'Elige una o varias fotos para tu panel.' : 'Añade una frase o una intención.'));
+    if (!elementos.length && paso !== 5) {
+      acciones.prepend(nodo('p',paso === 3 ? 'Elige una o varias fotos para tu panel.' : 'Añade una frase o una intención.'));
     }
     herramientas.append(acciones);
     if (!elegido) return;
@@ -255,18 +316,13 @@ function editar(original, paso = 1) {
     const tamano = nodo('input');
     tamano.type = 'range';
     tamano.setAttribute('aria-label','Tamaño');
-    tamano.min = e.foto ? 50 : 22;
-    tamano.max = e.foto ? Math.floor(Math.min(1080,1920*e.w/e.h)) : 155;
+    tamano.min = e.foto ? 50 : 18;
+    tamano.max = e.foto ? Math.floor(Math.min(1080,1920*e.w/e.h)) : 200;
     tamano.value = e.foto ? e.w : e.tamano;
     tamano.oninput = () => {
       if (e.foto) {
-        const w = tamano.valueAsNumber, h = w*e.h/e.w;
-        e.x += (e.w-w)/2;
-        e.y += (e.h-h)/2;
-        Object.assign(e,{w,h});
-        actualizarPrincipal?.();
+        escalar(e,{...e},tamano.valueAsNumber/e.w,{x:e.x+e.w/2,y:e.y+e.h/2});
       } else e.tamano = tamano.valueAsNumber;
-      limitar(e);
       mover();
     };
     tamano.title = e.foto ? 'Tamaño de la foto' : 'Tamaño del texto';
@@ -287,7 +343,7 @@ function editar(original, paso = 1) {
     const delante = accion('Delante',()=>ordenarCapa(true));
     delante.title = 'Traer al frente';
     delante.disabled = e === elementos.at(-1);
-    capas.append(accion(e.foto ? 'Sustituir' : 'Editar texto',()=>e.foto ? seleccionarFoto(e) : texto(e)),
+    capas.append(accion(e.foto ? 'Sustituir' : 'Editar texto',()=>editarElemento(e)),
       atras,delante,accion('Eliminar',()=>{
         elementos.splice(elementos.indexOf(e),1);
         actualizar(elementos.at(-1));
@@ -316,32 +372,61 @@ function editar(original, paso = 1) {
     }));
     return form;
   }
+  function elegirEstilo() {
+    const titulo = nodo('h2','¿Cómo quieres crear tu Panel Visionario?');
+    const subtitulo = nodo('p','Elige el estilo que mejor represente tu visión. Podrás personalizarlo después.');
+    const opciones = nodo('div','','v-estilos');
+    for (const [id,nombre] of Object.entries(estilos)) {
+      const boton = accion('',()=>{
+        if (panel.estilo !== id || volverAComposicion) {
+          if (panel.manual && elementos.length && !confirm('¿Reorganizar el panel? Conservarás todas las fotos y los textos. Se ajustarán sus posiciones y tamaños.')) return;
+          panel.estilo = id;
+          panel.manual = false;
+          cambios = true;
+          organizar(elementos,id,fotos);
+        }
+        ir(volverAComposicion ? 5 : 3);
+      },'v-estilo');
+      const ejemplo = nodo('img');
+      ejemplo.src = new URL('./'+id+'.webp',import.meta.url);
+      ejemplo.alt = '';
+      boton.setAttribute('aria-pressed',String(panel.estilo === id));
+      boton.append(ejemplo,nodo('strong',nombre));
+      opciones.append(boton);
+    }
+    mostrar(barra,titulo,subtitulo,opciones);
+  }
   function ir(numero) {
     paso = numero;
-    etiqueta.textContent = paso+' de 5 · '+['Deseo','Imágenes','Textos','Composición','Vista previa'][paso-1];
-    siguiente.textContent = paso === 5 ? 'Guardar panel' : 'Continuar';
+    etiqueta.textContent = paso+' de 6 · '+['Deseo','Estilo','Imágenes','Textos','Composición','Vista previa'][paso-1];
+    siguiente.textContent = paso === 6 ? 'Guardar panel' : 'Continuar';
+    if (paso !== 2) volverAComposicion = false;
     if (paso === 1) return mostrar(barra,datos(),siguiente);
+    if (paso === 2) return elegirEstilo();
     zona.replaceChildren(canvas,herramientas);
     mostrar(barra,zona,subir,siguiente);
-    zona.classList.toggle('v-previa',paso === 5);
-    canvas.style.touchAction = paso === 5 ? 'auto' : 'none';
-    if (paso !== 5) vista.append(nodo('small','Toca un elemento para seleccionarlo y arrástralo para moverlo.'));
+    zona.classList.toggle('v-previa',paso === 6);
+    canvas.style.cursor = '';
+    canvas.style.touchAction = paso === 6 ? 'auto' : 'none';
+    if (paso !== 6) vista.append(nodo('small','Arrastra para mover, usa las esquinas o dos dedos para ajustar el tamaño y toca dos veces para editar.'));
     controles();
     pintar();
-    if (paso === 5) {
-      herramientas.append(accion('Descargar PNG',()=>descargar(panel,canvas)));
+    if (paso === 6) {
+      herramientas.append(accion('Descargar mi Panel Visionario',()=>descargar(panel,canvas)),
+        nodo('small','PNG · 1080 × 1920 px'));
+      vista.append(nodo('small','Guarda tu Panel Visionario y tenlo siempre presente.'));
       if (original && !cambios) siguiente.textContent = 'Editar panel';
     }
   }
   async function avanzar() {
     if (ocupado) return;
-    if (paso === 5 && original && !cambios) return ir(4);
+    if (paso === 6 && original && !cambios) return ir(5);
     if (paso === 1) {
       if (!panel.categoria) return aviso('Elige el área de tu deseo.');
       panel.nombre = panel.nombre.trim() || categorias[panel.categoria];
     }
-    if (paso >= 3 && !elementos.length) return aviso('Añade una foto o un texto para crear tu panel.');
-    if (paso < 5) return ir(paso+1);
+    if (paso >= 4 && !elementos.length) return aviso('Añade una foto o un texto para crear tu panel.');
+    if (paso < 6) return ir(paso+1);
     ocupado = vista.inert = true;
     try {
       await cuenta.guardar(panel);
