@@ -305,22 +305,39 @@ body:has(.v-recorte[open]) { overflow:hidden }
 .v-elegir-mapa { width:100%; text-align:center }
 #vision .v-elegir-mapa button { font-size:14px; min-height:40px; margin-top:4px }
 .v-soporte { position:relative; width:fit-content; max-width:100%; min-width:0 }
+/* Con la guía abierta reservamos espacio para pulsar incluso las zonas laterales. */
+#vision .v-zona:has(.v-mapa:not([hidden])) { --alto-lienzo:clamp(470px,64svh,650px) }
 .v-mapa {
-  position:absolute; inset:0; display:grid; gap:1.3%; padding:3%; pointer-events:none; container-type:inline-size;
-  background:rgb(255 254 248 / 22%); grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:1fr 1.2fr 1fr
+  position:absolute; inset:0; pointer-events:none; container-type:inline-size;
 }
 .v-mapa span {
-  display:grid; align-items:center; padding:1px; border:1px dashed #be994f; border-radius:6px;
-  background:rgb(255 252 241 / 75%); color:var(--azul-profundo); font-size:clamp(7px,4cqw,14px);
-  font-weight:600; line-height:1.13; overflow-wrap:anywhere; text-wrap:balance
+  position:absolute; display:grid; place-items:center; grid-template-columns:minmax(0,1fr);
+  border:1px dashed #be994f; border-radius:8px; background:rgb(255 252 241 / 80%)
 }
-.v-mapa[data-tipo=vision] span:not(:nth-child(3),:nth-child(5)) { grid-column:span 2 }
-.v-mapa[data-tipo=identidad] { grid-template-columns:1fr }
-.v-mapa[data-tipo=deseo] { grid-template-columns:repeat(2,1fr); grid-template-rows:2fr 1fr 1fr }
-.v-mapa[data-tipo=deseo] span:first-child { grid-column:1/-1 }
-.v-mapa[data-tipo=bagua] { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,1fr) }
 .v-mapa[data-tipo=vision] span:nth-child(4),.v-mapa[data-tipo=identidad] span:nth-child(2),
-.v-mapa[data-tipo=deseo] span:first-child,.v-mapa[data-tipo=bagua] span:nth-child(5) { background:#f1d899d9; border-style:solid }
+.v-mapa[data-tipo=deseo] span:first-child,.v-mapa[data-tipo=bagua] span:nth-child(5) {
+  background:#f7e6badb; border-style:solid
+}
+#vision .v-mapa span:has([hidden]) { background:transparent; border-color:transparent }
+#vision .v-mapa button:not(.accion) {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; width:100%; min-height:44px; padding:2px; pointer-events:auto; touch-action:manipulation;
+  border:none; background:transparent; border-radius:8px; color:var(--azul-profundo);
+  font-size:clamp(11px,4cqw,15px); line-height:1.14; text-wrap:balance; overflow-wrap:anywhere
+}
+#vision .v-zona:not(:has(.v-ajuste)) .v-mapa button { height:100% }
+#vision .v-mapa button::before {
+  content:'+'; display:grid; place-items:center; width:clamp(32px,12cqw,42px); aspect-ratio:1;
+  background:white; color:var(--oro-texto); font-size:25px; font-weight:400; line-height:1;
+  border:1px solid #d5b875; border-radius:50%; box-shadow:0 3px 9px #65481613
+}
+#vision .v-mapa button:is(:hover,:active,:focus-visible)::before { background:var(--champan-satinado); color:var(--azul-profundo) }
+#vision .v-mapa button[hidden] { display:none }
+@media(max-width:699px) {
+  #vision .v-soporte:has([data-formato=ordenador]) .v-mapa[data-tipo=deseo] button { flex-direction:row; min-height:100%; gap:4px }
+  #vision .v-soporte:has([data-formato=ordenador]) .v-mapa button { font-size:11px; gap:1px; padding:0 }
+  #vision .v-soporte:has([data-formato=ordenador]) .v-mapa button::before { width:24px; font-size:19px }
+}
 #vision [hidden] { display:none }
 body:has(.v-contemplar[open]) { overflow:hidden }
 #vision dialog.v-contemplar {

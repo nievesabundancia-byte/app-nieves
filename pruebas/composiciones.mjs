@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { casillas, ocupada, recorteCentrado } from '../public/modulos/vision/casillas.js';
 import { estilos } from '../public/modulos/vision/composiciones.js';
 import { organizar } from '../public/modulos/vision/lienzo.js';
 import { esquinas } from '../public/modulos/vision/gestos.js';
@@ -30,6 +31,32 @@ for (const cantidad of [1, 2, 3, 6, 10, 14]) {
       }
     }
     if (cantidad>=3) assert.equal(distribuciones.size,4);
+  }
+}
+
+// Las zonas se calculan sobre el lienzo, independientemente de la pantalla.
+for (const formato of ['movil','ordenador','a4']) {
+  const ancho = anchoPanel(formato);
+  for (const [tipo,n] of Object.entries({vision:7,identidad:3,deseo:5,bagua:9})) {
+    const zonas = casillas(tipo,ancho);
+    assert.equal(zonas.length,n);
+    for (const c of zonas) {
+      assert(c.x>0 && c.y>0 && c.x+c.w<ancho && c.y+c.h<1920);
+      assert(ocupada(c,[{...c,foto:'foto'}]));
+      assert(!ocupada(c,[{...c,foto:'codigo',codigo:'a'},{...c,texto:'Una intención'}]));
+      for (const otra of zonas) {
+        if (otra===c) continue;
+        assert(c.x+c.w<=otra.x || otra.x+otra.w<=c.x || c.y+c.h<=otra.y || otra.y+otra.h<=c.y);
+        assert(!ocupada(c,[{...otra,foto:'foto'}]));
+      }
+      for (const [width,height] of [[1200,600],[640,1500],[800,800]]) {
+        const r = recorteCentrado(c,{width,height});
+        assert(r.x>=0 && r.y>=0 && r.x+r.w<=1 && r.y+r.h<=1);
+        assert(Math.abs(r.w*width/(r.h*height)-c.w/c.h)<1e-8);
+        assert.equal(r.x+r.w/2,.5);
+        assert.equal(r.y+r.h/2,.5);
+      }
+    }
   }
 }
 

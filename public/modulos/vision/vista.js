@@ -1,3 +1,4 @@
+import { recorteCentrado } from './casillas.js';
 import { pasos, portada, conectar, intencion, contrato, acompañar, dibujarMapa, opcionesMapa, contemplar } from './ritual.js';
 import { historial } from './historial.js';
 import { selector, guia, pararGuia, activacion, mostrarDecretos, mostrarCodigos } from './guia.js';
@@ -217,9 +218,15 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     ir(paso);
   });
   const mapa = nodo('div','','v-mapa');
-  mapa.setAttribute('aria-hidden','true');
+  mapa.setAttribute('role','group');
+  mapa.setAttribute('aria-label','Añadir fotos por zonas');
+  let destino, actualizarCasillas;
+  function prepararMapa() {
+    actualizarCasillas = dibujarMapa(mapa,panel,c=>seleccionarFoto(null,c));
+  }
   function refrescarMapa() {
-    dibujarMapa(mapa,panel);
+    prepararMapa();
+    controles();
     marcar();
   }
   const bandeja = nodo('section','','v-bandeja');
@@ -332,6 +339,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
 
   function pintar() {
     dibujar(canvas,elementos,fotos,paso === 7 ? null : elegido);
+    if (paso!==7) actualizarCasillas?.();
   }
   function elegir(e) {
     bandeja.hidden = true;
@@ -358,8 +366,8 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     else texto(e);
   }
   arrastrar(canvas,()=>paso === 7 ? [] : elementos,()=>elegido,elegir,mover,editarElemento,()=>anchoPanel(panel.formato),memoria.guardar);
-  function actualizar(e) {
-    vista.querySelector('.v-acompanar')?.removeAttribute('open');
+  function actualizar(e,plegar = true) {
+    if (plegar) vista.querySelector('.v-acompanar')?.removeAttribute('open');
     baseFormato = null;
     marcar();
     if (!panel.manual) aplicarEstilo(panel.estilo);
@@ -383,11 +391,12 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     }
     elementos.push(e);
   }
-  function seleccionarFoto(e) {
+  function seleccionarFoto(e,casilla) {
     // No esperar a IndexedDB antes del clic. El selector requiere el gesto original.
     guardarBorrador().catch(()=>{estado.textContent='Borrador pendiente de guardar.';});
     reemplazo = e;
-    subir.multiple = !e;
+    destino = casilla;
+    subir.multiple = !e && !casilla;
     subir.value = '';
     subir.click();
   }
@@ -431,7 +440,13 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
       }
       if (!nuevas.length) return;
       memoria.guardar();
-      if (reemplazo) {
+      if (destino) {
+        // La nueva foto es una capa normal. Conservar todas las posiciones actuales.
+        const item = nuevas[0];
+        panel.manual = true;
+        elementos.push({...item,...destino,id:crypto.randomUUID(),marco:6,
+          recorte:recorteCentrado(destino,fotos.get(item.foto))});
+      } else if (reemplazo) {
         reemplazo.foto = nuevas[0].foto;
         delete reemplazo.recorte;
         delete reemplazo.recorteAnterior;
@@ -441,7 +456,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
         if (!elementos.length) panel.manual = false;
         nuevas.forEach(agregar);
       }
-      actualizar(reemplazo || nuevas.at(-1));
+      actualizar(reemplazo || elementos.at(-1),!destino);
       estado.textContent = '';
     } catch { aviso('No se pudo abrir la imagen. Prueba con una foto JPEG, PNG o WebP.'); }
     finally { ocupado = vista.inert = false; }
@@ -518,7 +533,8 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     campo.focus();
   }
   function controles() {
-    zona.classList.toggle('v-vacia',!elementos.length);
+    const vacio = !elementos.length && mapa.hidden;
+    zona.classList.toggle('v-vacia',vacio);
     herramientas.replaceChildren();
     if (paso === 7) return;
     const acciones = nodo('div','','v-insertar');
@@ -556,7 +572,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
       volverAlPaso = paso;
       elegirEstilo();
     }));
-    if (!elementos.length) {
+    if (vacio) {
       acciones.prepend(nodo('p','Elige una o varias fotos para tu panel.'));
     }
     herramientas.append(acciones);
@@ -731,9 +747,9 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     zona.classList.toggle('v-previa',paso===7);
     canvas.style.cursor = '';
     canvas.style.touchAction = paso===7 ? 'auto' : 'none';
-    controles();
-    pintar();
     if (paso===7) {
+      controles();
+      pintar();
       siguiente.textContent = 'Guardar panel';
       if (original && !cambios) {
         siguiente.textContent = pendientes.some(b=>b.id===panel.id) ? 'Continuar borrador' : 'Editar panel';
@@ -763,10 +779,12 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
     }
     fila.append(memoria.barra);
     const soporte = nodo('div','','v-soporte');
-    dibujarMapa(mapa,panel);
+    prepararMapa();
     soporte.append(canvas,mapa);
+    controles();
     zona.replaceChildren(soporte,herramientas);
     mostrar(barra,fila,bandeja,zona,subir,siguiente);
+    pintar();
   }
   async function avanzar() {
     if (ocupado) return;

@@ -1,3 +1,5 @@
+import { anchoPanel } from './formatos.js';
+import { casillas, ocupada } from './casillas.js';
 import { nodo, boton } from '../contenido/vista-reto.js';
 import { guia, selector, pararGuia } from './guia.js';
 
@@ -72,12 +74,36 @@ const mapas = {
   libre: ['Lienzo libre','Organiza tus fotos como quieras. Puedes usar una plantilla visual en «Estilo».',[]]
 };
 
-export function dibujarMapa(caja,panel) {
+export function dibujarMapa(caja,panel,añadir) {
   caja.replaceChildren();
   caja.hidden = !panel.verMapa || !panel.mapa || panel.mapa==='libre';
   if (caja.hidden) return;
   caja.dataset.tipo = panel.mapa;
-  for (const zona of mapas[panel.mapa][2]) caja.append(nodo('span',zona));
+  const ancho = anchoPanel(panel.formato);
+  const zonas = casillas(panel.mapa,ancho);
+  const botones = zonas.map((c,i)=>{
+    const nombre = mapas[panel.mapa][2][i];
+    const zona = nodo('span');
+    Object.assign(zona.style,{
+      left:c.x/ancho*100+'%', top:c.y/1920*100+'%',
+      width:c.w/ancho*100+'%', height:c.h/1920*100+'%'
+    });
+    const mas = boton(nombre,()=>añadir(c),'');
+    const etiqueta = panel.mapa==='deseo' && i ? nombre+' '+i : nombre;
+    mas.setAttribute('aria-label','Añadir foto en '+etiqueta);
+    zona.append(mas);
+    caja.append(zona);
+    return mas;
+  });
+  // Al mover o borrar una foto se libera el hueco, también al deshacer.
+  function actualizar() {
+    zonas.forEach((c,i)=>{
+      const llena = ocupada(c,panel.elementos);
+      if (botones[i].hidden!==llena) botones[i].hidden = llena;
+    });
+  }
+  actualizar();
+  return actualizar;
 }
 
 export function opcionesMapa(panel,cambiar) {
@@ -89,7 +115,7 @@ export function opcionesMapa(panel,cambiar) {
   function actualizar() {
     const id = panel.mapa || 'libre';
     lista.selectedIndex = ids.indexOf(id);
-    texto.textContent = mapas[id][1];
+    texto.textContent = mapas[id][1] + (panel.verMapa && id!=='libre' ? ' Pulsa el + de una zona para añadir una foto.' : '');
     alternar.hidden = id==='libre';
     alternar.textContent = panel.verMapa ? 'Ocultar guía' : 'Mostrar guía';
   }
@@ -111,7 +137,7 @@ export function acompañar(paso,panel,cuenta,cambiar,abierto) {
   cabecera.append(nodo('span',pasos[paso]));
   caja.append(cabecera);
   if (paso===3) {
-    caja.append(nodo('p','Elige imágenes en las que puedas reconocerte. Imagina la escena desde tus propios ojos. ¿Qué ves, qué sientes y qué puedes compartir con los demás?'));
+    caja.append(nodo('p','Elige imágenes en las que puedas reconocerte. ¿Qué ves y qué sientes? Puedes subirlas aquí o añadirlas por zonas en el siguiente paso.'));
     if (panel.emociones?.length) caja.append(nodo('strong','Quieres sentirte '+panel.emociones.join(', ').toLowerCase()+'.'));
   } else if (paso===4) {
     caja.append(opcionesMapa(panel,cambiar));

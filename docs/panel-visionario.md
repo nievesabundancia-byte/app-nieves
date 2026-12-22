@@ -9,7 +9,7 @@ El modo guiado comparte editor con el libre. `ritual.js` contiene las indicacion
 1. Conecta con tu alma.
 2. Define tu gran visión. Puedes traer el deseo de Inicio. Las emociones y la descripción de tu identidad se guardan en el panel sin modificar Inicio.
 3. Encuentra tus imágenes. Selecciona fotos propias o empieza con palabras.
-4. Da forma a tu realidad. En «Nieves te guía» se puede alternar entre Mi gran visión, Mi nueva identidad, Un deseo, una realidad, Las nueve áreas de expansión y el lienzo libre. Las guías son elementos HTML independientes del dibujo. «Estilo» reorganiza las capas y «Principal» cambia la foto destacada.
+4. Da forma a tu realidad. En «Nieves te guía» se puede alternar entre Mi gran visión, Mi nueva identidad, Un deseo, una realidad, Las nueve áreas de expansión y el lienzo libre. Puedes llegar sin fotos. El «+» de cada casilla libre abre el selector para una sola foto. La nueva capa usa un recorte centrado y reversible y conserva las posiciones del resto. Para recuperar el original, selecciona «Recortar» y «Foto completa». Al dejar libre una casilla reaparece el «+». Las guías y sus botones son elementos HTML independientes del dibujo y quedan fuera del PNG. «Estilo» reorganiza las capas y «Principal» cambia la foto destacada.
 5. Decreta tu realidad. Añade textos o elige los recursos disponibles en Más herramientas.
 6. Mi contrato con el Universo. La propuesta se puede personalizar u omitir. Al sellarla se conservan el nombre, la declaración y la fecha con el panel. El contrato queda fuera del PNG y de los duplicados.
 7. Activa tu visión. La vista previa permite contemplar, activar, guardar o volver al editor.
