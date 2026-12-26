@@ -3,8 +3,8 @@ import { casillas, ocupada } from './casillas.js';
 import { nodo, boton } from '../contenido/vista-reto.js';
 import { guia, selector, pararGuia } from './guia.js';
 
-export const pasos = ['', 'Conecta con tu alma', 'Define tu gran visión', 'Encuentra tus imágenes',
-  'Da forma a tu realidad', 'Decreta tu realidad', 'Mi contrato con el Universo', 'Activa tu visión'];
+export const pasos = ['', 'Conecta con tu alma', 'Define tu gran visión', 'Crea tu panel',
+  'Decreta tu realidad', 'Mi contrato con el Universo', 'Activa tu visión'];
 
 export function portada(empezar) {
   const portada = nodo('div','','v-portada');
@@ -18,7 +18,7 @@ export function portada(empezar) {
   portada.append(nodo('p','Toda creación comienza con una visión.','v-intro'),muestra);
   const caminos = nodo('div','','v-caminos');
   for (const [modo,titulo,texto,cta] of [
-    ['guiada','Creación guiada','Nieves te acompaña en siete pasos, desde tu deseo hasta la activación de tu visión.','Comenzar mi ritual de creación'],
+    ['guiada','Creación guiada','Nieves te acompaña en seis pasos, desde tu deseo hasta la activación de tu visión.','Comenzar mi ritual de creación'],
     ['libre','Creación libre','Entra directamente en el editor y crea a tu ritmo.','Crear mi panel']
   ]) {
     const ficha = nodo('section');
@@ -40,7 +40,7 @@ export function conectar(cuenta) {
 
 export function intencion(form,panel,marcar) {
   const grupo = nodo('fieldset');
-  grupo.append(nodo('legend','¿Cómo eliges sentirte?'));
+  grupo.append(nodo('legend','¿Cómo quieres sentirte?'));
   panel.emociones ??= [];
   for (const emocion of ['Libre','Amada','Próspera','Poderosa','Plena','Vital','En paz','Realizada']) {
     const opcion = boton(emocion,()=>{
@@ -52,7 +52,7 @@ export function intencion(form,panel,marcar) {
     opcion.setAttribute('aria-pressed',panel.emociones.includes(emocion));
     grupo.append(opcion);
   }
-  const identidad = nodo('label','¿Qué versión de ti vive esa realidad?');
+  const identidad = nodo('label','¿En quién quieres convertirte?');
   const campo = nodo('textarea');
   campo.placeholder = 'Si te apetece, describe cómo eres en esa vida…';
   campo.rows = 2;
@@ -74,25 +74,78 @@ const mapas = {
   libre: ['Lienzo libre','Organiza tus fotos como quieras. Puedes usar una plantilla visual en «Estilo».',[]]
 };
 
-export function dibujarMapa(caja,panel,añadir) {
-  caja.replaceChildren();
-  caja.hidden = !panel.verMapa || !panel.mapa || panel.mapa==='libre';
-  if (caja.hidden) return;
-  caja.dataset.tipo = panel.mapa;
-  const ancho = anchoPanel(panel.formato);
-  const zonas = casillas(panel.mapa,ancho);
-  const botones = zonas.map((c,i)=>{
-    const nombre = mapas[panel.mapa][2][i];
+// Los borradores anteriores al ritual y los de siete pasos usaban índices distintos.
+export function pasoGuardado(borrador) {
+  const { paso, modo, versionRitual } = borrador;
+  if (versionRitual === 2) return paso;
+  if (!modo) return [null,2,3,3,4,3,6][paso] || 2;
+  return [null,1,2,3,3,4,5,6][paso] || 1;
+}
+
+function distribuirZonas(caja,tipo,ancho) {
+  caja.dataset.tipo = tipo;
+  const zonas = casillas(tipo,ancho);
+  for (const c of zonas) {
     const zona = nodo('span');
     Object.assign(zona.style,{
       left:c.x/ancho*100+'%', top:c.y/1920*100+'%',
       width:c.w/ancho*100+'%', height:c.h/1920*100+'%'
     });
+    caja.append(zona);
+  }
+  return zonas;
+}
+
+const plantillas = {
+  vision: 'Coloca tu gran visión en el centro y rodéala con las distintas áreas de tu vida.',
+  identidad: 'Imagina qué quieres tener, quién quieres ser y cómo quieres actuar.',
+  deseo: 'Elige un objetivo concreto y destaca los detalles que lo hacen tuyo.'
+};
+
+// Conservar la guía de los paneles y borradores anteriores sin ofrecerla en proyectos nuevos.
+export function plantillasDisponibles(panel) {
+  return panel.mapa==='bagua'
+    ? {...plantillas,bagua:'Conserva las nueve áreas de tu panel actual.'}
+    : plantillas;
+}
+
+export function elegirPlantilla(panel,cuenta,elegir) {
+  const caja = nodo('section','','v-plantillas');
+  const lista = nodo('div','','v-lista-plantillas');
+  caja.append(nodo('h2','Elige tu plantilla'),
+    nodo('p',panel.elementos.length ? 'Tus fotos y textos conservarán su posición.' : 'Después podrás añadir tus fotos con el botón + de cada zona.'),
+    guia('imagenes',cuenta),lista);
+  for (const [id,descripcion] of Object.entries(plantillasDisponibles(panel))) {
+    const titulo = mapas[id][0];
+    const opcion = boton('',()=>elegir(id),'v-plantilla');
+    const dibujo = nodo('span','','v-esquema');
+    dibujo.setAttribute('aria-hidden','true');
+    const ancho = anchoPanel(panel.formato);
+    dibujo.style.aspectRatio = ancho+'/1920';
+    distribuirZonas(dibujo,id,ancho);
+    const detalle = nodo('span',descripcion);
+    detalle.id = 'v-explica-'+id;
+    opcion.setAttribute('aria-label',titulo);
+    opcion.setAttribute('aria-describedby',detalle.id);
+    opcion.setAttribute('aria-pressed',String(panel.mapa===id));
+    opcion.append(dibujo,nodo('strong',titulo),detalle);
+    lista.append(opcion);
+  }
+  return caja;
+}
+
+export function dibujarMapa(caja,panel,añadir) {
+  caja.replaceChildren();
+  caja.hidden = !panel.verMapa || !panel.mapa || panel.mapa==='libre';
+  if (caja.hidden) return;
+  const zonas = distribuirZonas(caja,panel.mapa,anchoPanel(panel.formato));
+  const botones = zonas.map((c,i)=>{
+    const nombre = mapas[panel.mapa][2][i];
+    const zona = caja.children[i];
     const mas = boton(nombre,()=>añadir(c),'');
     const etiqueta = panel.mapa==='deseo' && i ? nombre+' '+i : nombre;
     mas.setAttribute('aria-label','Añadir foto en '+etiqueta);
     zona.append(mas);
-    caja.append(zona);
     return mas;
   });
   // Al mover o borrar una foto se libera el hueco, también al deshacer.
@@ -108,7 +161,7 @@ export function dibujarMapa(caja,panel,añadir) {
 
 export function opcionesMapa(panel,cambiar) {
   const caja = nodo('div','','v-elegir-mapa');
-  const ids = Object.keys(mapas);
+  const ids = [...Object.keys(plantillasDisponibles(panel)),'libre'];
   const lista = selector('Guía de composición',ids.map(id=>mapas[id][0]));
   const texto = nodo('p');
   const alternar = boton('',()=>{panel.verMapa = !panel.verMapa; actualizar(); cambiar();},'');
@@ -130,21 +183,48 @@ export function opcionesMapa(panel,cambiar) {
   return caja;
 }
 
-export function acompañar(paso,panel,cuenta,cambiar,abierto) {
+function respuestas(panel) {
+  const limpiar = valor=>typeof valor==='string' ? valor.trim() : '';
+  const emociones = Array.isArray(panel.emociones) ? panel.emociones.map(limpiar).filter(Boolean) : [];
+  return {
+    deseo:limpiar(panel.deseo),
+    sentir:new Intl.ListFormat('es').format(emociones).toLowerCase(),
+    identidad:limpiar(panel.identidad)
+  };
+}
+
+export function palabrasDelPanel(panel) {
+  const {deseo,sentir,identidad} = respuestas(panel);
+  return [
+    ['Mi deseo',deseo],
+    ['Cómo quiero sentirme',sentir && 'Me siento '+sentir+'.'],
+    ['Quién quiero ser',identidad]
+  ].filter(([,frase])=>frase);
+}
+
+export function pistaFotos(panel) {
+  const {deseo,sentir,identidad} = respuestas(panel);
+  if (sentir) return 'Elige imágenes que te hagan sentir '+sentir+'.';
+  if (deseo) return 'Busca una imagen que represente tu deseo «'+deseo+'».';
+  if (identidad) return 'Elige una imagen en la que puedas reconocerte como «'+identidad+'».';
+  return '';
+}
+
+export function acompañar(paso,panel,cuenta,abierto) {
   const caja = nodo('details','','v-acompanar');
   caja.open = abierto;
   const cabecera = nodo('summary','Nieves te guía');
-  cabecera.append(nodo('span',pasos[paso]));
+  cabecera.append(nodo('span',paso===3 ? mapas[panel.mapa][0] : pasos[paso]));
   caja.append(cabecera);
   if (paso===3) {
-    caja.append(nodo('p','Elige imágenes en las que puedas reconocerte. ¿Qué ves y qué sientes? Puedes subirlas aquí o añadirlas por zonas en el siguiente paso.'));
-    if (panel.emociones?.length) caja.append(nodo('strong','Quieres sentirte '+panel.emociones.join(', ').toLowerCase()+'.'));
-  } else if (paso===4) {
-    caja.append(opcionesMapa(panel,cambiar));
+    caja.append(nodo('p',mapas[panel.mapa][1]));
+    const {deseo,identidad} = respuestas(panel);
+    if (deseo) caja.append(nodo('p','Tu deseo · '+deseo));
+    if (identidad) caja.append(nodo('p','Quién quieres ser · '+identidad));
   } else {
-    caja.append(nodo('p','Escribe en presente desde la persona que ya vive tu visión. Puedes añadir una palabra, una cifra o una fecha. En «Más herramientas» encontrarás decretos y códigos.'));
+    caja.append(nodo('p','Escribe en presente desde la persona que ya vive tu visión. Puedes añadir una palabra, una cifra o una fecha.'));
   }
-  caja.append(guia(({3:'imagenes',4:'composicion',5:'decretos'})[paso],cuenta));
+  caja.append(guia(paso===3 ? 'composicion' : 'decretos',cuenta));
   return caja;
 }
 
@@ -153,7 +233,18 @@ const declaracion = [
   'Me permito recibir, expandirme y convertirme en la persona capaz de vivir y sostener esta visión.',
   'Me comprometo a actuar en coherencia con mis deseos, reconocer las oportunidades y confiar en el proceso de creación.',
   'Me abro a que esta visión se materialice de esta forma o de una forma aún más extraordinaria.'
-].join('\n\n');
+];
+
+export function declaracionPersonal(panel) {
+  const {deseo,sentir,identidad} = respuestas(panel);
+  if (!deseo && !sentir && !identidad) return declaracion.join('\n\n');
+  return [
+    deseo ? 'Me abro a vivir este deseo.\n«'+deseo+'»' : declaracion[0],
+    sentir && 'Hoy elijo sentirme '+sentir+'.',
+    identidad && 'Así me veo en esta nueva etapa.\n«'+identidad+'»',
+    ...declaracion.slice(2)
+  ].filter(Boolean).join('\n\n');
+}
 
 export function contrato(panel,marcar,continuar) {
   const caja = nodo('section','','v-contrato');
@@ -181,7 +272,10 @@ export function contrato(panel,marcar,continuar) {
     editar.hidden = true;
   },'');
   const propuesta = panel.propuesta || panel.contrato;
-  texto.value = propuesta?.texto ?? declaracion;
+  const sugerida = declaracionPersonal(panel);
+  // Solo el borrador automático sigue las respuestas al volver al paso 2.
+  let automatica = !propuesta || !!panel.propuesta?.automatica;
+  texto.value = automatica ? sugerida : propuesta.texto;
   texto.readOnly = true;
   nombre.value = propuesta?.nombre || '';
   function actualizar() {
@@ -191,13 +285,14 @@ export function contrato(panel,marcar,continuar) {
     sellar.hidden = !!sellado;
     seguir.classList.toggle('accion',!!sellado);
   }
-  nombre.oninput = texto.oninput = ()=>{
-    panel.propuesta = {nombre:nombre.value,texto:texto.value};
+  nombre.oninput = texto.oninput = evento=>{
+    if (evento.target===texto) automatica = false;
+    panel.propuesta = {nombre:nombre.value,texto:texto.value,automatica};
     actualizar();
     marcar();
   };
   actualizar();
-  caja.append(nodo('h2',pasos[6]),nodo('p','Haz tuya esta declaración si resuena contigo. Es opcional y queda fuera de la imagen.'),
+  caja.append(nodo('h2',pasos[5]),nodo('p','Haz tuya esta declaración si resuena contigo. Es opcional y queda fuera de la imagen.'),
     texto,editar,firma,fecha,sellar,seguir);
   return caja;
 }
@@ -211,7 +306,7 @@ const practica = [
 ];
 
 // El lienzo de la vista previa vuelve a su sitio al cerrar. En la galería es temporal.
-export function contemplar(vista,canvas,audios) {
+export function contemplar(vista,canvas,audios,panel = {}) {
   const dialogo = nodo('dialog','','v-contemplar');
   dialogo.setAttribute('aria-label',audios ? 'Activar mi visión' : 'Contemplar mi panel');
   const hueco = document.createComment('panel');
@@ -236,7 +331,18 @@ export function contemplar(vista,canvas,audios) {
     }
     pintar();
     bloque.append(titulo,descripcion,anterior,siguiente);
-    dialogo.append(bloque,audios);
+    const frases = palabrasDelPanel(panel);
+    if (frases.length) {
+      const recuerdo = nodo('section','','v-recordatorio');
+      const lista = nodo('dl');
+      for (const [titulo,frase] of frases) lista.append(nodo('dt',titulo),nodo('dd',frase));
+      recuerdo.append(nodo('h2','Vuelve a tu intención'),lista,boton('Comenzar la práctica',()=>{
+        recuerdo.replaceWith(bloque,audios);
+        siguiente.focus();
+        reproducir();
+      }));
+      dialogo.append(recuerdo);
+    } else dialogo.append(bloque,audios);
   }
   vista.append(dialogo);
   dialogo.onclose = ()=>{
@@ -245,5 +351,8 @@ export function contemplar(vista,canvas,audios) {
     dialogo.remove();
   };
   dialogo.showModal();
-  audios?.querySelector('.v-audio:first-of-type button')?.click();
+  function reproducir() {
+    audios.querySelector('.v-audio:first-of-type button')?.click();
+  }
+  if (audios && dialogo.contains(audios)) reproducir();
 }

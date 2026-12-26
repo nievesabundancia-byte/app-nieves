@@ -1,9 +1,33 @@
 import assert from 'node:assert/strict';
+import { pasos, pasoGuardado, plantillasDisponibles, pistaFotos, palabrasDelPanel, declaracionPersonal } from '../public/modulos/vision/ritual.js';
 import { casillas, ocupada, recorteCentrado } from '../public/modulos/vision/casillas.js';
 import { estilos } from '../public/modulos/vision/composiciones.js';
 import { organizar } from '../public/modulos/vision/lienzo.js';
 import { esquinas } from '../public/modulos/vision/gestos.js';
 import { cambiarFormato, anchoPanel, exportar } from '../public/modulos/vision/formatos.js';
+
+const disponibles = ['vision','identidad','deseo'];
+for (const mapa of [undefined,'libre',...disponibles]) {
+  assert.deepEqual(Object.keys(plantillasDisponibles({mapa})),disponibles);
+}
+assert.deepEqual(Object.keys(plantillasDisponibles({mapa:'bagua'})),[...disponibles,'bagua']);
+
+// Las respuestas orientan el ritual sin crear capas en la imagen por sí solas.
+const vision = {deseo:' Vivir junto al mar ',emociones:['Libre','Plena','En paz'],identidad:'Disfruto de mi tiempo',elementos:[]};
+assert.equal(pistaFotos(vision),'Elige imágenes que te hagan sentir libre, plena y en paz.');
+assert.deepEqual(palabrasDelPanel(vision).map(([,frase])=>frase),
+  ['Vivir junto al mar','Me siento libre, plena y en paz.','Disfruto de mi tiempo']);
+for (const parte of ['Vivir junto al mar','libre, plena y en paz','Disfruto de mi tiempo']) {
+  assert(declaracionPersonal(vision).includes(parte));
+}
+assert.deepEqual(vision.elementos,[]);
+assert.equal(pistaFotos({}),'');
+assert.deepEqual(palabrasDelPanel({deseo:' ',identidad:null}),[]);
+assert.equal(declaracionPersonal({emociones:[],deseo:'  '}),declaracionPersonal({}));
+assert.match(declaracionPersonal({}),/Hoy elijo abrirme/);
+assert.match(pistaFotos({identidad:'Soy artista'}),/Soy artista/);
+assert.match(pistaFotos({deseo:'Un hogar'}),/Un hogar/);
+assert.equal(palabrasDelPanel({emociones:['Libre']})[0][1],'Me siento libre.');
 
 for (const cantidad of [1, 2, 3, 6, 10, 14]) {
   for (const ratios of [[1], [.6], [1.6], [.65, 1.56, 1, 1.86, .75]]) {
@@ -64,3 +88,13 @@ for (const formato of ['movil','ordenador','a4']) {
 globalThis.fetch = async()=>Response.json({premium:false},{status:403});
 assert.equal(await exportar({toBlob:()=>assert.fail('Descarga sin permiso')},'Panel'),false);
 console.log('Plantillas, proporciones, límites del lienzo y bloqueo de descarga correctos.');
+
+// Un borrador de cualquiera de los dos recorridos anteriores debe abrir la etapa equivalente.
+assert.equal(pasos.length-1,6);
+assert.deepEqual([1,2,3,4,5,6].map(paso=>pasoGuardado({paso})),[2,3,3,4,3,6]);
+assert.deepEqual([1,2,3,4,5,6,7].map(paso=>pasoGuardado({paso,modo:'guiada'})),[1,2,3,3,4,5,6]);
+assert.equal(pasoGuardado({paso:4,modo:'libre'}),3);
+assert.equal(pasoGuardado({paso:7,modo:'libre'}),6);
+for (let paso=1;paso<=6;paso++) {
+  assert.equal(pasoGuardado({paso,modo:'guiada',versionRitual:2}),paso);
+}

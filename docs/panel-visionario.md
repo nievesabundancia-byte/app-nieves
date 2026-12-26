@@ -1,20 +1,19 @@
 # Mi Panel Visionario
 
-Se abre en **Descubre → Llama a tu Gran Visión** (`#descubre`). El módulo vive en `public/modulos/vision`. En la primera visita se puede elegir «Comenzar mi ritual de creación» o «Crear mi panel». Con un panel guardado se entra por «Revisar con Nieves» o «Editar». Si hay cambios pendientes, continuar o descartar primero el borrador.
+Se abre desde **Panel** (`#panel`) en la barra inferior. En Inicio, al guardar un deseo, también aparece «Mi Panel Visionario» justo debajo de «Tu carta de hoy». El módulo vive en `public/modulos/vision`. En la primera visita se puede elegir «Comenzar mi ritual de creación» o «Crear mi panel». Con un panel guardado se entra por «Revisar con Nieves» o «Editar». Si hay cambios pendientes, continuar o descartar primero el borrador.
 
 ## Recorrido y uso diario
 
 El modo guiado comparte editor con el libre. `ritual.js` contiene las indicaciones y los mapas. `vista.js` gestiona el paso, el lienzo y el guardado.
 
 1. Conecta con tu alma.
-2. Define tu gran visión. Puedes traer el deseo de Inicio. Las emociones y la descripción de tu identidad se guardan en el panel sin modificar Inicio.
-3. Encuentra tus imágenes. Selecciona fotos propias o empieza con palabras.
-4. Da forma a tu realidad. En «Nieves te guía» se puede alternar entre Mi gran visión, Mi nueva identidad, Un deseo, una realidad, Las nueve áreas de expansión y el lienzo libre. Puedes llegar sin fotos. El «+» de cada casilla libre abre el selector para una sola foto. La nueva capa usa un recorte centrado y reversible y conserva las posiciones del resto. Para recuperar el original, selecciona «Recortar» y «Foto completa». Al dejar libre una casilla reaparece el «+». Las guías y sus botones son elementos HTML independientes del dibujo y quedan fuera del PNG. «Estilo» reorganiza las capas y «Principal» cambia la foto destacada.
-5. Decreta tu realidad. Añade textos o elige los recursos disponibles en Más herramientas.
-6. Mi contrato con el Universo. La propuesta se puede personalizar u omitir. Al sellarla se conservan el nombre, la declaración y la fecha con el panel. El contrato queda fuera del PNG y de los duplicados.
-7. Activa tu visión. La vista previa permite contemplar, activar, guardar o volver al editor.
+2. Define tu gran visión. Puedes traer el deseo de Inicio. El área y el nombre del panel son opcionales. Las emociones y la descripción de tu identidad se guardan en el panel sin modificar Inicio.
+3. Elige tu plantilla. Hay tres opciones para empezar. «Mi gran visión» reúne distintas áreas de la vida, «Mi nueva identidad» organiza tener, ser y hacer, y «Un deseo, una realidad» se centra en un objetivo concreto. Los paneles y borradores que ya usan «Las nueve áreas de expansión» conservan esa guía hasta que elijas otra. Al elegir una, se abre directamente el mapa. Si hay respuestas, una pista recuerda cómo quieres sentirte o qué quieres representar. «Nieves te guía» permite consultar el deseo y la identidad. «Cambiar plantilla» vuelve al selector conservando las posiciones de las capas. El «+» de cada casilla libre abre el selector de fotos. La nueva capa usa un recorte centrado y reversible. Toca una foto para moverla, sustituirla o recortarla y pulsa «Listo» al terminar. «Recortar» y «Foto completa» recuperan el encuadre original. Las guías y sus botones quedan fuera del PNG. Puedes avanzar sin rellenar todas las zonas.
+4. Decreta tu realidad. En «Tus palabras», toca el + de una frase para añadirla como texto editable. Solo las frases que incorpores al lienzo aparecerán en el PNG. Editarlas no cambia las respuestas originales. También puedes escribir una frase o seleccionar un decreto o un código disponible. Basta con una foto, un texto o un código para continuar.
+5. Mi contrato con el Universo. La propuesta utiliza las respuestas disponibles o la declaración general si están vacías. Se puede personalizar u omitir. Al cambiar las respuestas se actualiza la sugerencia automática y se respetan los textos editados o sellados. Al sellarla se conservan el nombre, la declaración y la fecha con el panel. El contrato queda fuera del PNG y de los duplicados.
+6. Activa tu visión. La vista previa permite contemplar, activar, guardar o volver al editor. Tanto aquí como en la galería, «Activar mi visión» recuerda las respuestas antes de empezar la práctica y el audio disponible. Sin respuestas, la práctica empieza directamente. «Contemplar» muestra únicamente el panel.
 
-El modo libre abre directamente el editor. Ambos modos comparten el historial de las 30 últimas operaciones de edición durante la sesión. Cada gesto o ajuste continuo ocupa un solo paso. Los borradores anteriores sin `modo` se abren en la etapa equivalente del recorrido guiado.
+El modo libre abre directamente el editor. Ambos modos comparten el historial de las 30 últimas operaciones de edición durante la sesión. Cada gesto o ajuste continuo ocupa un solo paso. Los borradores actuales usan `versionRitual: 2` y distinguen la selección de plantilla del tablero dentro del tercer paso. Los anteriores, con siete pasos o sin `modo`, se abren en su etapa equivalente. Si todavía no hay una plantilla se muestran las cuatro opciones antes del tablero.
 
 «Contemplar» muestra solo el panel y el control para cerrar. «Activar mi visión» permite recorrer Contempla, Experimenta, Encarna, Confía y Actúa con el panel a la vista. Funciona por escrito mientras se preparan las grabaciones. Las imágenes de portada son ejemplos de los estilos actuales y no se incorporan al panel.
 

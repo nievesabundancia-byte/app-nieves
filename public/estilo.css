@@ -135,12 +135,103 @@ body:not(.lectura) #contenido { margin-bottom: var(--alto-menu); }
   padding: 24px max(16px, var(--margen-lateral));
 }
 .provisional p { margin: 0; color: var(--azul-oscuro); }
+body:has(#descubre:not([hidden]))::before { display: none; }
+#descubre {
+  width: min(100%, 640px);
+  margin-inline: auto;
+  padding-inline: var(--margen-lateral);
+  text-align: left;
+}
+.retrato-nieves {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center bottom;
+  padding-top: clamp(12px, 4vw, 24px);
+  background: radial-gradient(ellipse at 50% 70%, var(--blanco) 32%, var(--azul-hielo) 100%);
+}
+#titulo-descubre { margin: 0; padding: 16px 20px; background: var(--perla); }
+.biografia-nieves {
+  padding: 18px 20px 32px;
+  color: var(--azul-oscuro);
+  font-size: clamp(1rem, 3.8vw, 1.125rem);
+  line-height: var(--interlineado-lectura);
+  text-wrap: pretty;
+}
+.biografia-nieves p { margin: 0; }
+.biografia-nieves p + p { margin-top: 1em; }
+.biografia-nieves p:first-child {
+  font-size: 1.125em;
+  line-height: 1.35;
+  font-weight: var(--peso-titulo);
+}
+.biografia-nieves strong {
+  color: var(--azul-profundo);
+  font-weight: var(--peso-titulo);
+  background: linear-gradient(transparent 78%, var(--oro-champan) 78% 94%, transparent 94%);
+}
+.programas-nieves {
+  display: grid;
+  gap: 14px;
+  padding: 0 clamp(12px, 4vw, 20px) 28px;
+}
+.programas-nieves h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 5vw, 1.75rem);
+  letter-spacing: -.025em;
+}
+.programas-nieves a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(204px, 58vw, 306px);
+  padding: clamp(16px, 4.5vw, 26px) 44% clamp(18px, 5vw, 28px) clamp(16px, 4.5vw, 26px);
+  border-radius: 18px;
+  background: linear-gradient(rgb(63 166 237 / 4%), rgb(63 166 237 / 4%)),
+              radial-gradient(ellipse 75% 82% at 57% 60%, #ccecff, #d7f0ff 22%, #e8f7ff 53%, #f2faff 79%, #fcfeff);
+  box-shadow: inset 0 0 0 1px #dceffa;
+  color: var(--azul-profundo);
+  text-decoration: none;
+  line-height: 1.35;
+  font-size: clamp(.9375rem, 3.6vw, 1.125rem);
+  text-wrap: pretty;
+}
+.programas-nieves a::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  width: 34%;
+  max-height: 82%;
+  aspect-ratio: var(--formato, 502 / 1026);
+  border-radius: 9% / 7%;
+  background: var(--portada) center / contain no-repeat;
+  filter: drop-shadow(0 6px 9px rgb(9 52 99 / 12%));
+}
+.programas-nieves strong {
+  font-size: clamp(1.125rem, 5.3vw, 1.65rem);
+  letter-spacing: -.02em;
+  line-height: 1.13;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.programas-nieves svg:not(.definiciones) { width: .84em; height: .84em; vertical-align: -.02em; }
+.programas-nieves a:active { filter: brightness(.94); }
 #menu-principal {
   position: fixed;
   inset: auto 0 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   justify-content: center;
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
   height: var(--alto-menu);
@@ -154,7 +245,7 @@ body:not(.lectura) #contenido { margin-bottom: var(--alto-menu); }
   justify-content: center;
   gap: 2px;
   color: #4a6088;
-  font-size: .75rem;
+  font-size: clamp(.6875rem, 3.3vw, .75rem);
   font-weight: var(--peso-menu);
   text-decoration: none;
   touch-action: manipulation;
