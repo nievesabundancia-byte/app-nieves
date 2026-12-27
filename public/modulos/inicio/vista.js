@@ -18,7 +18,7 @@ const aviso = porId('aviso-inicio');
 let deseo, progreso, area, guardando = false;
 let audiosPublicados = [], consultando = false;
 
-// Los dos accesos conservan las mismas imágenes y destinos antes de guardar el primer deseo.
+// Los accesos de Inicio son los mismos con y sin deseo guardado.
 for (const enlace of resumen.querySelectorAll('a.carta-inicio')) bienvenida.append(enlace.cloneNode(true));
 
 export async function editarDeseo() {

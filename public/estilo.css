@@ -702,14 +702,18 @@ body:has(#inicio:not([hidden]))::before {
 }
 .carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
 .carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
-.carta-inicio img {
+.carta-inicio :is(img, svg) {
   width: 58px;
   height: auto;
+  background: var(--blanco);
   border: 1px solid var(--blanco);
   border-radius: 8px;
   box-shadow: var(--sombra-carta);
   transform: rotate(8deg);
 }
+.carta-inicio .cuaderno-inicio { background: linear-gradient(110deg, #f8eed5, var(--perla) 55%); }
+.carta-inicio .nieves-inicio { aspect-ratio: 3 / 4; object-fit: cover; background: var(--perla); }
+.carta-inicio .calendario-inicio { overflow: hidden; }
 .carta-inicio:active { background: var(--azul-claro); }
 
 .pagina-retos {
