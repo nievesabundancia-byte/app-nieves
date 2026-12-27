@@ -704,7 +704,7 @@ body:has(#inicio:not([hidden]))::before {
 .carta-inicio > :is(img, svg) { grid-column: 2 / 3; justify-self: center; }
 .carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
 .carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
-.carta-inicio:not(.conoce-inicio) :is(img, .calendario-inicio) {
+.carta-inicio:not(.conoce-inicio) img {
   width: 58px;
   height: auto;
   background: var(--blanco);
@@ -713,11 +713,11 @@ body:has(#inicio:not([hidden]))::before {
   box-shadow: var(--sombra-carta);
   transform: rotate(8deg);
 }
-.diario-inicio {
+.diario-inicio, .retos-inicio {
   min-height: 118px;
   padding-block: 3px;
 }
-.cuaderno-inicio {
+.cuaderno-inicio, .calendario-inicio {
   width: 100%;
   height: auto;
   stroke: none;
@@ -742,7 +742,7 @@ body:has(#inicio:not([hidden]))::before {
   object-fit: cover;
   object-position: center top;
 }
-.carta-inicio .calendario-inicio { overflow: hidden; }
+.sello-reto { filter: drop-shadow(0 1.5px 1.7px #533b1540); }
 .carta-inicio:active { background: var(--azul-claro); }
 
 .pagina-retos {
