@@ -7,6 +7,18 @@ const enlaces = menu.querySelectorAll('a');
 const desplazamientos = new Map();
 let activa;
 
+// Las rutas directas y el modo de prueba de las cartas conservan su destino.
+if (!location.hash && new URLSearchParams(location.search).get('prueba') !== '1') {
+  history.replaceState(null, '', '#perfil');
+}
+
+export function navegar(id, reemplazar = false) {
+  if (id === activa || !secciones.some(seccion => seccion.id === id)) return;
+  if (reemplazar) history.replaceState(null, '', '#' + id);
+  else history.pushState(null, '', '#' + id);
+  mostrarSeccion(true);
+}
+
 export function seccionActiva() {
   return activa;
 }
@@ -31,7 +43,7 @@ function mostrarSeccion(enfocar = false) {
   }
   vistaInmersiva(false);
   contenido.dispatchEvent(new Event('cambioseccion'));
-  window.scrollTo(0, desplazamientos.get(activa) ?? 0);
+  window.scrollTo(0, activa === 'perfil' ? 0 : desplazamientos.get(activa) ?? 0);
   if (enfocar) {
     const titulo = destino.querySelector('h1');
     titulo.tabIndex = -1;
@@ -46,8 +58,7 @@ document.addEventListener('click', evento => {
   evento.preventDefault();
   if (enlace.hash === '#' + activa) return;
   // Conserva la consulta del modo de prueba y permite Atrás y Adelante.
-  history.pushState(null, '', enlace.hash);
-  mostrarSeccion(true);
+  navegar(enlace.hash.slice(1));
 });
 window.addEventListener('hashchange', () => mostrarSeccion(true));
 history.scrollRestoration = 'manual';

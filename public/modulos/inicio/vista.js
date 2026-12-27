@@ -17,6 +17,14 @@ const aviso = porId('aviso-inicio');
 let deseo, progreso, area, guardando = false;
 let audiosPublicados = [], consultando = false;
 
+// Los dos accesos conservan las mismas imágenes y destinos antes de guardar el primer deseo.
+for (const enlace of resumen.querySelectorAll('a.carta-inicio')) bienvenida.append(enlace.cloneNode(true));
+
+export async function editarDeseo() {
+  await listo;
+  if (seccionActiva() === 'inicio' && formulario.hidden) abrirFormulario(!!deseo);
+}
+
 function mostrar(panel, foco) {
   for (const vista of [bienvenida, formulario, resumen, camino]) vista.hidden = vista !== panel;
   aviso.hidden = true;
@@ -229,7 +237,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function consultarAudios(presentarCamino = false) {
-  if (!deseo || seccionActiva() !== 'inicio' || consultando) return;
+  if (seccionActiva() !== 'inicio' || consultando) return;
   consultando = true;
   try {
     const respuesta = await fetch('/api/contenido/catalogo');
@@ -237,6 +245,15 @@ async function consultarAudios(presentarCamino = false) {
     const datos = await respuesta.json();
     if (!Array.isArray(datos)) return;
     audiosPublicados = datos.filter(item => item.tipo === 'audio' && item.acceso === 'gratis' && item.audio);
+    const practica = porId('practica-bienvenida');
+    const audio = audiosPublicados[0];
+    practica.hidden = !audio;
+    practica.querySelector('button')?.remove();
+    if (audio) {
+      practica.querySelector('h3').textContent = audio.titulo;
+      practica.querySelector('p').textContent = duracion(audio.duracion);
+      practica.append(botonEscuchar({ ...audio, fuente: audio.audio }));
+    }
     if (!resumen.hidden && seccionActiva() === 'inicio' && !reproductorAbierto()) actualizarResumen(presentarCamino);
   } catch {
     // Conserva las prácticas incluidas en la app si el catálogo no está disponible.
@@ -257,4 +274,4 @@ async function iniciar() {
     if (seccionActiva() === 'inicio') avisar('No se pudieron leer los datos guardados en este dispositivo.');
   }
 }
-iniciar();
+const listo = iniciar();

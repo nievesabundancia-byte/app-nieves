@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="./modulos/vision/vision.css">
   <link rel="stylesheet" href="./modulos/avisos/avisos.css">
   <link rel="stylesheet" href="./modulos/diario/diario.css">
-  <title>Cartas de Bendiciones · Manifiesta con Nieves</title>
+  <link rel="preload" href="./modulos/perfil/perfil.css" as="style">
+  <title>Manifiesta con Nieves</title>
 </head>
 <body>
   <svg class="definiciones" aria-hidden="true"><symbol id="icono-compartir" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></symbol></svg>
@@ -85,7 +86,9 @@
           <p>Escribe un deseo y encuentra una práctica para dedicarle tiempo hoy.</p>
           <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
         </section>
-        <a class="enlace-inicio" href="#cartas" data-navegar>Recibe tu carta</a>
+        <section id="practica-bienvenida" class="panel-inicio practica-inicio" hidden>
+          <div><h2>Tu práctica de hoy</h2><h3></h3><p class="duracion"></p></div>
+        </section>
       </div>
       <form id="formulario-deseo" class="pasos-deseo" aria-label="Mi deseo" hidden>
         <div class="barra-deseo">
@@ -233,9 +236,56 @@
         </a>
       </section>
     </section>
-    <section class="provisional" id="perfil" data-seccion="perfil" aria-labelledby="titulo-perfil" hidden>
-      <h1 id="titulo-perfil">Perfil</h1>
-      <p>Próximamente</p>
+    <section id="perfil" data-seccion="perfil" aria-labelledby="titulo-perfil" hidden>
+      <h1 class="solo-lectura" id="titulo-perfil">Perfil</h1>
+      <div id="cuenta"></div>
+      <template id="plantilla-perfil">
+        <link rel="stylesheet" href="./modulos/perfil/perfil.css">
+        <main>
+        <section id="bienvenida" aria-labelledby="saludo">
+        <div class="hero"><img class="logo" src="./assets/logo-nieves-app.webp" alt="Nieves"><img class="face" alt="Nieves García Porcel" src="./assets/nieves-garcia-porcel.webp"></div>
+        <div class="intro">
+        <h1 id="saludo"><span>Bienvenida a</span>Manifiesta con Nieves</h1>
+        <p class="sub">Te acompaño paso a paso a crear la vida que deseas.</p>
+        <button class="cta" data-go="registro">Crear mi cuenta</button><button class="cta secondary" data-go="acceso">Iniciar sesión</button><button class="link" data-go="invitada">Continuar sin registrarme</button>
+        <p class="note">Vista previa del registro · Usa datos ficticios</p>
+        </div></section>
+        <section id="registro" hidden aria-labelledby="regTitle">
+        <header><button data-go="bienvenida" data-i="back" aria-label="Volver"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"></header>
+        <div class="registerBody">
+        <img class="geometry" src="./assets/logo-geometria.png" alt="">
+        <h1 id="regTitle">Crea tu cuenta</h1><p class="sub" id="regText">Guarda tus deseos, tu diario y tus avances en un mismo lugar.</p>
+        <p class="note" data-i="lock">Prueba con datos ficticios. No se crea una cuenta ni se envían tu correo o contraseña. Los datos de la app se comparten en este navegador.</p>
+        <form id="prueba" class="form" autocomplete="off" novalidate>
+        <div class="field" id="nombreCampo"><label for="nombre">¿Cómo quieres que te llame?</label><span data-i="person"><input id="nombre" autocomplete="off" placeholder="Tu nombre" maxlength="28" required aria-describedby="nombreError"></span><small id="nombreError" hidden></small></div>
+        <div class="field"><label for="correo">Correo electrónico</label><span data-i="mail"><input type="email" inputmode="email" id="correo" placeholder="nombre@example.com" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="off" required aria-describedby="correoError"></span><small id="correoError" hidden></small></div>
+        <div class="field"><label for="clave">Contraseña</label><span data-i="lock"><input id="clave" type="password" placeholder="Contraseña de prueba" autocomplete="new-password" autocapitalize="none" spellcheck="false" required aria-describedby="claveError"><button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg></button></span><small id="claveError" hidden></small></div>
+        <button type="submit" class="cta" id="crear">Crear mi cuenta</button>
+        </form>
+        <p class="under"><span id="question">¿Ya tienes cuenta?</span> <button class="link" id="alternate" data-go="acceso">Inicia sesión</button></p></div>
+        </section>
+        <section id="perfil" hidden aria-labelledby="hello">
+        <header><button data-go="volver" data-i="close" aria-label="Cerrar perfil"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"><button data-pop="Ajustes" data-i="settings" aria-label="Ajustes"></button></header>
+        <h1 id="hello">Hola, Lucía</h1><p class="sub" id="greet">Qué bien que estés aquí.</p>
+        <div id="datos">
+        <div class="week">
+        <div class="weekTitle"><h2>Tu semana</h2><span>4 días de práctica</span></div>
+        <div class="days" aria-label="Has practicado lunes, martes, jueves y viernes"></div>
+        <div class="stats"><div><b>145</b>Minutos</div><div><b>8</b>Cartas</div><div><b>6</b>Entradas</div></div>
+        </div>
+        <h2 class="space">Mi espacio</h2>
+        <div class="rows">
+        <button data-i="heart" data-pop="Mi deseo"><span>Mi deseo<small>Escribir mi deseo</small></span></button>
+        <button data-i="panel" data-pop="Mi Panel Visionario">Mi Panel Visionario<img class="board" src="./modulos/vision/equilibrio.webp" alt=""></button>
+        <button data-i="audio" data-pop="Mis meditaciones favoritas">Mis meditaciones favoritas</button>
+        <button data-i="sun" data-pop="Mis manifestaciones">Mis manifestaciones</button>
+        </div></div>
+        <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="registro">Crear mi cuenta</button></div></div>
+        <button class="about" data-pop="Conoce a Nieves"><span><b>Conoce a Nieves</b>Descubre mi historia<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><img src="./assets/nieves-garcia-porcel.webp" alt=""></button>
+        <p class="note">Vista previa · Estadísticas y favoritos de ejemplo</p>
+        </section></main>
+        <dialog aria-labelledby="modalHeading"><button id="cerrar" data-i="close" aria-label="Cerrar"></button><h2 id="modalHeading"></h2><div id="detail"></div></dialog>
+      </template>
     </section>
     <section id="notificaciones" data-seccion="notificaciones" aria-labelledby="titulo-notificaciones" hidden>
       <header>
@@ -293,5 +343,6 @@
   <noscript>Activa JavaScript para elegir tu carta.</noscript>
   <script type="module" src="./modulos/cartas/vista.js"></script>
   <script type="module" src="./modulos/inicio/vista.js"></script>
+  <script type="module" src="./modulos/perfil/vista.js"></script>
 </body>
 </html>
