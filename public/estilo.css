@@ -19,6 +19,7 @@
   --azul-cielo: #74c6fa;
   --azul-claro: #bde5fc;
   --azul-hielo: #e6f5ff;
+  --cielo-nieves: linear-gradient(#3fa6ed0a,#3fa6ed0a), radial-gradient(ellipse 75% 82% at 57% 60%,#ccecff,#d7f0ff 22%,#e8f7ff 53%,#f2faff 79%,#fcfeff);
   --blanco: #fff;
   --oro-oscuro: #ad7716;
   --oro-medio: #cba34d;
@@ -702,7 +703,7 @@ body:has(#inicio:not([hidden]))::before {
 }
 .carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
 .carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
-.carta-inicio :is(img, svg) {
+.carta-inicio:not(.conoce-inicio) :is(img, svg) {
   width: 58px;
   height: auto;
   background: var(--blanco);
@@ -712,7 +713,26 @@ body:has(#inicio:not([hidden]))::before {
   transform: rotate(8deg);
 }
 .carta-inicio .cuaderno-inicio { background: linear-gradient(110deg, #f8eed5, var(--perla) 55%); }
-.carta-inicio .nieves-inicio { aspect-ratio: 3 / 4; object-fit: cover; background: var(--perla); }
+.conoce-inicio {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-height: clamp(112px, 30vw, 132px);
+  padding: 17px 40% 17px 19px;
+  border: 0;
+  background: var(--cielo-nieves);
+}
+.conoce-inicio strong { font-size: 1.1875rem; font-weight: 650; letter-spacing: -.02em; }
+.conoce-inicio .carta-inicio-accion { font-size: .875rem; line-height: 1.35; }
+.nieves-inicio {
+  position: absolute;
+  bottom: 0;
+  right: max(-6%, -26px);
+  width: min(50%, 212px);
+  height: 97%;
+  object-fit: cover;
+  object-position: center top;
+}
 .carta-inicio .calendario-inicio { overflow: hidden; }
 .carta-inicio:active { background: var(--azul-claro); }
 
