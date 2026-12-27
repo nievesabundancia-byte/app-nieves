@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="./modulos/vision/vision.css">
   <link rel="stylesheet" href="./modulos/avisos/avisos.css">
   <link rel="stylesheet" href="./modulos/diario/diario.css">
-  <link rel="preload" href="./modulos/perfil/perfil.css" as="style">
   <title>Manifiesta con Nieves</title>
 </head>
 <body>
@@ -240,7 +239,160 @@
       <h1 class="solo-lectura" id="titulo-perfil">Perfil</h1>
       <div id="cuenta"></div>
       <template id="plantilla-perfil">
-        <link rel="stylesheet" href="./modulos/perfil/perfil.css">
+        <!-- Estilos incluidos en la plantilla para que el perfil se pinte completo al montarlo. -->
+        <style>
+          :host{--ink:var(--azul-profundo);--text:#344e73;--gold:#ab7515;--pale:#eddbb6;--champagne:var(--champan-satinado);--sky:linear-gradient(#3fa6ed0a,#3fa6ed0a),radial-gradient(ellipse 75% 82% at 57% 60%,#ccecff,#d7f0ff 22%,#e8f7ff 53%,#f2faff 79%,#fcfeff);font:16px/1.45 var(--fuente-app);color:var(--ink);background:#eff6fc}
+          *{box-sizing:border-box}
+          h1,h2,p{margin:0}
+          button,input{font:inherit;color:inherit}
+          button{border:0;background:none;cursor:pointer;padding:0;min-height:44px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:transform .16s,background-color .2s;-webkit-tap-highlight-color:transparent}
+          button:active{transform:scale(.976)}
+          button:focus-visible,input:focus-visible{outline:3px solid #337dbf;outline-offset:3px}
+          svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+          img{display:block;max-width:100%}
+          [hidden]{display:none!important}
+          main{width:min(100%,460px);min-height:100svh;margin:auto;background:white;box-shadow:0 6px 50px #19395512;overflow:hidden}
+          section{min-height:100svh;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-left),env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;text-align:center;align-items:stretch}
+          h1{font-size:clamp(28px,8.2vw,34px);line-height:1.1;letter-spacing:-.034em;font-weight:700;overflow-wrap:anywhere}
+          h2{font-size:21px;letter-spacing:-.022em;line-height:1.2}
+          p{color:var(--text);text-wrap:pretty}
+          .sub{line-height:1.44;font-size:17px;text-wrap:balance;margin:13px auto 0;max-width:330px}
+          header{height:66px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -10px;flex-shrink:0}
+          header img{grid-column:2;width:111px;height:auto}
+          header button{width:44px;color:var(--gold);border-radius:50%}
+          header button:last-child{justify-self:end}
+          header button:hover,.eye:hover{background:#ffffffa8}
+          .cta{min-height:52px;padding:10px 15px;border-radius:32px;font-size:17px;width:100%;font-weight:600;background:var(--champagne);box-shadow:0 6px 14px #9f742113}
+          .cta:hover{filter:brightness(1.03)}
+          .secondary{background:white;border:1px solid #dcbf80;box-shadow:none}
+          .link{color:var(--ink);font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c5a35b}
+          .link:hover{text-decoration-color:var(--ink)}
+          #bienvenida{padding-inline:0;background:linear-gradient(#fff 0%,#e8f6ff 20%,#fff 54%)}
+          .hero{position:relative;flex:auto;min-height:245px;max-height:62svh;background:radial-gradient(ellipse at 50% 68%,#fff 9%,#d4eeff 61%,#f7fcff 92%,white);mask-image:linear-gradient(black 74%,transparent 100%);overflow:hidden}
+          .hero .logo{width:131px;margin:clamp(21px,4svh,40px) auto 0}
+          .face{left:0;width:100%;height:calc(100% - clamp(61px,9svh,90px));position:absolute;bottom:0;object-fit:cover;object-position:50% 6%}
+          .intro{padding:0 25px;margin:-21px auto 0;position:relative;width:min(100%,420px);display:flex;flex-direction:column}
+          .intro h1 span{display:block;font-size:.81em;font-weight:500;letter-spacing:-.024em;line-height:1.35;margin-bottom:1px}
+          .intro h1{font-size:clamp(26px,7.85vw,33px)}
+          .intro .sub{max-width:310px}
+          .intro .cta:first-of-type{margin-top:clamp(19px,4svh,36px)}
+          .intro .secondary{margin:12px auto 7px}
+          .intro .link{color:#365175;text-decoration:none}
+          #registro{background:radial-gradient(ellipse 86% 28% at 50% 19%,#d8f0ff 0%,#eef9ff 60%,transparent 100%),linear-gradient(white 74%,#f6fbff);padding-inline:26px}
+          .registerBody{margin:auto 0;display:flex;flex-direction:column;padding:14px 0 18px}
+          .geometry{width:clamp(61px,10.8svh,94px);margin:0 auto clamp(16px,3svh,26px)}
+          .form{margin-top:clamp(18px,4svh,36px);text-align:left;display:grid;gap:17px}
+          .field{display:grid;gap:7px;font-size:15px;font-weight:600}
+          .field span{background:white;border:1px solid #d5e0ee;border-radius:15px;display:flex;align-items:center;min-height:52px;padding:0 14px;gap:12px;color:var(--gold)}
+          .field input{width:100%;min-width:0;background:none;padding:0;border:none;color:var(--ink);font-size:16px;font-weight:400}
+          .field input:focus-visible{outline:0}
+          .field span:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px #f3e4bc66}
+          .field input::placeholder{color:#66768b}
+          .form .cta{margin-top:6px}
+          .under{font-size:15px;margin-top:8px}
+          .under button{margin-left:4px}
+          .note{font-size:13px;color:#516587;line-height:1.45}
+          .note svg{vertical-align:-3px;width:16px;height:16px;margin-right:4px}
+          #perfil{background:linear-gradient(#fff,#f8fcff 35%,#fff 72%);text-align:left;padding-inline:18px}
+          #perfil h1{text-align:center;margin:14px 0 7px}
+          #perfil .sub{text-align:center;margin:0 auto;font-size:16px}
+          .week{margin:23px 0 0;background:var(--sky);border-radius:22px;border:1px solid #d8ecfa;padding:18px 17px 19px}
+          .weekTitle{display:flex;align-items:center;justify-content:space-between}
+          .weekTitle h2{font-size:18px}
+          .weekTitle span{font-size:14px;color:var(--text);font-weight:500}
+          .days{display:flex;justify-content:space-between;margin:16px 0 18px}
+          .day{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:500}
+          .day i{border-radius:50%;width:clamp(26px,8vw,34px);aspect-ratio:1;border:1px solid #bfd9ee;background:#ffffffa3;display:grid;place-items:center}
+          .day i.done{background:var(--champagne);border:1px solid #d5b568}
+          .day svg{width:18px;height:18px;stroke-width:2.4}
+          .stats{border-top:1px solid #0929671c;padding-top:16px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+          .stats b{font-size:27px;font-weight:650;line-height:1.2;display:block;letter-spacing:-.025em}
+          .stats div{font-size:14px;font-weight:400;line-height:1.35}
+          .stats div+div{border-left:1px solid #09296720}
+          .space{margin:23px 0 12px 3px}
+          .rows{border:1px solid #ebeff5;border-radius:20px;box-shadow:0 6px 22px #143d6e0c;background:white;padding:0 15px}
+          .rows button{width:100%;gap:13px;text-align:left;min-height:56px;justify-content:flex-start}
+          .rows button+button{border-top:1px solid #edf1f6}
+          .rows button svg{color:var(--gold);width:23px;height:23px}
+          .rows button svg:last-child{color:#5d7390;width:17px;margin-left:auto}
+          .rows button:hover{color:#285a90}
+          .rows small{display:block;color:var(--text);font-weight:400;font-size:14px}
+          .rows button:first-child{min-height:69px}
+          .board{width:22px;transform:rotate(6deg);border-radius:2px;margin:0 -4px 0 auto;box-shadow:0 3px 6px #09296718}
+          .rows .board+svg:last-child{margin-left:0}
+          .about{display:flex;justify-content:space-between;border-radius:19px;overflow:hidden;position:relative;background:var(--sky);text-align:left;width:100%;min-height:112px;padding:17px 0 17px 19px;margin:21px 0 12px}
+          .about img{position:absolute;height:97%;bottom:0;right:-6%;width:50%;object-fit:cover;object-position:center top}
+          .about b{font-weight:650;font-size:19px;letter-spacing:-.02em;display:block;margin-bottom:5px}
+          .about span{font-size:14px;line-height:1.35;position:relative;z-index:1}
+          .about svg{vertical-align:-4px;width:18px;height:18px;margin-left:4px}
+          #perfil>.note{text-align:center;margin-top:auto}
+          dialog{background:white;border:none;width:min(92%,398px);padding:20px 21px 24px;border-radius:24px;color:var(--ink);box-shadow:0 16px 48px #0929672b}
+          dialog::backdrop{background:#0b285355}
+          dialog h2{padding-right:36px;margin:8px 0 18px}
+          dialog #cerrar{position:absolute;top:10px;right:9px;width:44px}
+          dialog p{margin:12px 0;white-space:pre-line}
+          dialog img{max-width:100%;max-height:32svh;border-radius:12px;margin:12px auto}
+          dialog .cta{margin-top:12px}
+          dialog .rows{box-shadow:none;padding-inline:4px;border:none}
+          dialog .rows button{min-height:51px!important}
+          @media(min-height:870px){.week{margin-top:30px}
+          .space{margin-top:30px}
+          .rows button{min-height:62px}
+          .about{min-height:132px}
+          }
+          @media(max-height:745px){header{height:55px}
+          .registerBody{padding-block:5px}
+          .geometry{width:58px}
+          .form{gap:12px}
+          .about{min-height:96px;margin-top:14px}
+          .week{margin-top:15px;padding-block:14px}
+          .days{margin-block:10px}
+          .rows button{min-height:49px}
+          .space{margin:15px 0 9px}
+          .stats{padding-top:10px}
+          .cta{min-height:48px}
+          .intro .cta:first-of-type{margin-top:20px}
+          .intro .secondary{margin-block:9px 3px}
+          .intro .sub{margin-top:9px;font-size:16px}
+          #perfil h1{margin-top:8px}
+          }
+          @media(max-width:359px){#registro,#perfil,.intro{padding-inline:15px}
+          .rows button{font-size:15px;gap:9px}
+          .week{padding-inline:12px}
+          .about b{font-size:17px}
+          .about span{font-size:13px}
+          .stats div{font-size:13px}
+          .sub{font-size:16px}
+          }
+          @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:appear .24s ease-out}
+          @keyframes appear{from{opacity:0;transform:translateY(4px)}
+          }
+          }
+          @media(max-height:869px){#perfil{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+          #perfil .week{margin-top:16px}
+          #perfil .space{margin:18px 0 10px 3px}
+          #perfil .about{margin:15px 0 8px}
+          #perfil h1{margin-top:8px}
+          }
+          @media(max-height:745px){#perfil .week{margin-top:11px}
+          #perfil .space{margin:12px 0 8px 3px}
+          #perfil .about{margin:12px 0 6px}
+          }
+          @media (prefers-reduced-motion:reduce){button{transition:none}
+          }
+          .field input{min-height:46px;flex:1}
+          .field .eye{width:44px;margin-right:-10px;border-radius:50%;flex:none}
+          .eye[aria-pressed=false] path:last-child{display:none}
+          .field small{color:#a73530;font-size:14px;font-weight:500}
+          .field span:has([aria-invalid=true]){border-color:#b14a41}
+          #registro .note{margin:14px auto 0;color:#365175;font-size:14px;text-wrap:balance}
+          .form{margin-top:22px;gap:14px;grid-template-columns:minmax(0,1fr)}
+          #detail p{overflow-wrap:anywhere}
+
+          :host { display:block; min-width:0; text-align:left }
+          .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+          #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
+        </style>
         <main>
         <section id="bienvenida" aria-labelledby="saludo">
         <div class="hero"><img class="logo" src="./assets/logo-nieves-app.webp" alt="Nieves"><img class="face" alt="Nieves García Porcel" src="./assets/nieves-garcia-porcel.webp"></div>
