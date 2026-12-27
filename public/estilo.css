@@ -733,7 +733,7 @@ body:has(#inicio:not([hidden]))::before {
   background: var(--cielo-nieves);
 }
 .conoce-inicio strong { font-size: 1.1875rem; font-weight: 650; letter-spacing: -.02em; }
-.conoce-inicio .carta-inicio-accion { font-size: .875rem; line-height: 1.35; }
+.conoce-inicio .carta-inicio-accion { font-size: clamp(.8125rem, 4vw, .875rem); line-height: 1.35; }
 .nieves-inicio {
   position: absolute;
   bottom: 0;
