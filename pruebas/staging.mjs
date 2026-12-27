@@ -25,7 +25,9 @@ const entrar = (valor, origin = pruebas, handler) => {
     headers: { Origin:origin, 'Content-Type':'application/x-www-form-urlencoded', 'Content-Length':String(body.length) }
   }, pruebas, handler);
 };
-assert.match(await (await consultar('/', {}, pruebas, onRequest)).text(), /Clave de pruebas/);
+const formulario = await consultar('/', {}, pruebas, onRequest);
+assert.match(await formulario.text(), /Clave de pruebas/);
+assert.equal(formulario.headers.get('Referrer-Policy'), 'same-origin');
 assert.equal((await entrar(clave, pruebas, onRequest)).status, 403);
 assert.equal((await entrar(clave, web)).status, 403);
 assert.equal((await entrar('incorrecta')).status, 403);

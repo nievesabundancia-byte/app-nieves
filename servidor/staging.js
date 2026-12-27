@@ -28,7 +28,8 @@ button{border:none;border-radius:2rem;font-weight:600;background:linear-gradient
 ${error ? '<p role="alert">La clave no es correcta. Vuelve a intentarlo.</p>' : ''}
 <button>Entrar</button></form></main></html>`, {
     status: error ? 403 : 200,
-    headers: { ...privado, 'Content-Type': 'text/html; charset=utf-8',
+    // El formulario necesita Origin en su POST del mismo sitio.
+    headers: { ...privado, 'Referrer-Policy': 'same-origin', 'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'" }
   });
 }
