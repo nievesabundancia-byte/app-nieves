@@ -689,10 +689,10 @@ body:has(#inicio:not([hidden]))::before {
 #tarjeta-camino { padding-block: 14px; }
 .carta-inicio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) min(40%, 130px);
   align-items: center;
-  gap: 14px;
-  padding: 14px 20px;
+  gap: 8px;
+  padding: 14px 12px 14px 20px;
   margin-bottom: 12px;
   min-height: 112px;
   color: var(--azul-profundo);
@@ -701,6 +701,7 @@ body:has(#inicio:not([hidden]))::before {
   border-radius: 20px;
   background: linear-gradient(115deg, var(--perla), #d9effc);
 }
+.carta-inicio > :is(img, svg) { grid-column: 2 / 3; justify-self: center; }
 .carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
 .carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
 .carta-inicio:not(.conoce-inicio) :is(img, .calendario-inicio) {
@@ -714,8 +715,7 @@ body:has(#inicio:not([hidden]))::before {
 }
 .diario-inicio {
   min-height: 118px;
-  padding: 3px 7px 3px 20px;
-  grid-template-columns: minmax(0, 1fr) min(42%, 130px);
+  padding-block: 3px;
 }
 .cuaderno-inicio {
   width: 100%;
@@ -727,10 +727,9 @@ body:has(#inicio:not([hidden]))::before {
 .conoce-inicio {
   position: relative;
   overflow: hidden;
-  display: flex;
   min-height: clamp(112px, 30vw, 132px);
-  padding: 17px 40% 17px 19px;
-  border: 0;
+  padding-block: 17px;
+  border-color: transparent;
   background: var(--cielo-nieves);
 }
 .conoce-inicio strong { font-size: 1.1875rem; font-weight: 650; letter-spacing: -.02em; }
@@ -738,8 +737,7 @@ body:has(#inicio:not([hidden]))::before {
 .nieves-inicio {
   position: absolute;
   bottom: 0;
-  right: max(-6%, -26px);
-  width: min(50%, 212px);
+  width: 160%;
   height: 97%;
   object-fit: cover;
   object-position: center top;
