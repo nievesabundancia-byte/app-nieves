@@ -297,7 +297,7 @@ document.addEventListener('visibilitychange', () => {
 });
 if (canal) canal.onmessage = sincronizar;
 sincronizar();
-if (window.isSecureContext && 'serviceWorker' in navigator) {
+if (!document.documentElement.hasAttribute('data-pruebas') && window.isSecureContext && 'serviceWorker' in navigator) {
   if (navigator.serviceWorker.controller) {
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   }

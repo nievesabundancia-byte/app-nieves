@@ -1,0 +1,23 @@
+name: Comprobar la app
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [staging, feature/cartas-de-bendiciones]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: find functions servidor public pruebas -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - run: node pruebas/composiciones.mjs
+      - run: node pruebas/paneles.mjs
+      - run: node pruebas/staging.mjs
