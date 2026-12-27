@@ -1,3 +1,4 @@
+import { usuaria, abrirRegistro, vigilar } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
 const codificar = texto => new TextEncoder().encode(texto);
@@ -24,6 +25,26 @@ async function registro(nombre, cambio) {
 
 // Las cuentas anteriores usan claves de texto. El diario del navegador usa una clave numérica.
 export async function abrirLocal() {
+  if (usuaria) {
+    const diario = await abrirRegistro('diario');
+    const datos = diario.valor || {propietario:usuaria.id, entradas:[], borradores:{}};
+    // Agrupar pulsaciones rápidas en un guardado. Guardar o cerrar espera la misma escritura.
+    let pendiente, temporizador;
+    function escribir(estado) {
+      if (!pendiente) {
+        pendiente = {};
+        pendiente.promise = vigilar(new Promise((resolve,reject)=>Object.assign(pendiente,{resolve,reject})));
+      }
+      clearTimeout(temporizador);
+      temporizador = setTimeout(()=>{
+        const {resolve,reject} = pendiente;
+        pendiente = null;
+        diario.escribir(estado).then(resolve,reject);
+      }, 300);
+      return pendiente.promise;
+    }
+    return {datos,escribir};
+  }
   const db = await abrirDatos();
   const tabla = db.transaction('diarios').objectStore('diarios');
   const cantidad = tabla.count(IDBKeyRange.lowerBound(''));

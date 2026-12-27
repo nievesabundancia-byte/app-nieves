@@ -115,7 +115,7 @@ function galeria() {
   activo = guardarActivo = null;
   const lista = nodo('div','','v-galeria');
   function accionesBorrador(ficha,panel) {
-    ficha.append(nodo('small','Borrador en este dispositivo · '+fecha(panel.actualizado)),
+    ficha.append(nodo('small',(cuenta.local ? 'Borrador en este dispositivo · ' : 'Borrador en tu cuenta · ')+fecha(panel.actualizado)),
       principal('Continuar borrador',()=>editar(panel,panel.paso,true)),
       accion('Descartar borrador',async()=>{
         if (!confirm('¿Descartar estos cambios? El panel guardado se conservará.')) return;
@@ -170,7 +170,7 @@ function galeria() {
   if (cuenta.premium) cabecera.push(nodo('h2','Mis paneles visionarios'));
   const crear = principal('Crear otro panel',()=>cuenta.premium ? elegirModo() : suscribir());
   mostrar(...cabecera,lista,...(cuenta.premium || cuenta.paneles.length ? [crear] : []),nodo('small', cuenta.local ?
-    'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Guardado en tu cuenta. Los borradores se conservan en este dispositivo.'));
+    'Guardado en este navegador. Quien use este perfil podrá ver tu panel.' : 'Panel y borradores guardados en tu cuenta.'));
 }
 
 function editar(original, paso, reanudado = false, modo = original?.modo || 'guiada') {
@@ -882,7 +882,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
       }
       if (seccionActiva() !== 'panel') return;
       await cargar();
-      if (cuenta && !estado.textContent && vista.querySelector('article')) estado.textContent = limpio ? 'Panel guardado' : 'Panel guardado. Puedes descartar el borrador local.';
+      if (cuenta && !estado.textContent && vista.querySelector('article')) estado.textContent = limpio ? 'Panel guardado' : 'Panel guardado. Puedes descartar el borrador.';
     } catch (error) { marcar(); aviso(error.message); }
     finally { guardando = ocupado = vista.inert = false; }
   }

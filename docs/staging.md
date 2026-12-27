@@ -8,9 +8,11 @@
 
 Abre el enlace de pruebas, pega la clave y pulsa «Entrar». El navegador conserva el acceso durante siete días. Para salir antes, borra la cookie de pruebas de ese sitio o usa una ventana privada y ciérrala al terminar. Para revocar el acceso compartido, genera otra clave aleatoria, sustituye la huella en `functions/_middleware.js` y vuelve a desplegar staging.
 
-Usa datos ficticios. El perfil es una demostración. El diario, los deseos y el panel se guardan en el navegador de pruebas. El catálogo remoto está vacío. El middleware bloquea la administración, las escrituras y el servicio sin conexión. Ninguna petición a staging pasa a las funciones de datos reales. Las URL alternativas de la vista previa quedan bloqueadas.
+Usa datos ficticios y contraseñas exclusivas de pruebas. El acceso al entorno y la sesión personal son distintos. Los perfiles autenticados usan la base D1 `nieves-cuentas-staging` vinculada como `CUENTAS_STAGING` y el bucket R2 privado `nieves-personal-staging` vinculado como `PERSONAL_STAGING`. Ambos se configuran solo en Vista previa. El esquema está en `staging/cuentas.sql`. El diario y el panel se guardan en R2 con control de versión. Las preferencias de avisos, el deseo, las cartas y ALMAS usan D1. La sesión dura siete días y se revoca en Perfil → Ajustes → Cerrar sesión. Los datos de invitada siguen en el navegador y no se importan.
 
-El código y los archivos del repositorio son públicos. No poner datos privados en archivos estáticos. Antes de probar usuarios reales, configurar acceso individual, recursos D1 y R2 independientes para las vistas previas y comprobar que el proyecto restringe el tráfico si se agota la cuota de Functions.
+Los recursos de vista previa se comparten entre ramas de Pages. Mantener el despliegue limitado a código de confianza. La aplicación solo habilita la API de cuentas en el dominio de staging tras validar la clave del entorno. El catálogo remoto, la administración y el servicio sin conexión siguen desactivados. El repositorio es público. No almacenar claves, datos personales ni archivos privados en él.
+
+Antes de admitir datos reales, preparar verificación de correo, recuperación de acceso, eliminación de cuenta y revisión de seguridad. Las credenciales derivadas en el navegador también son secretas. No registrar cuerpos ni cabeceras de autenticación. Para ejecutar las pruebas de aislamiento usar Node 24 y `node pruebas/cuentas.mjs`.
 
 ## Publicar una mejora aprobada
 

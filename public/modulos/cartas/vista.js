@@ -1,3 +1,4 @@
+import { usuaria } from '../cuenta.js';
 import { seccionActiva, vistaInmersiva } from '../navegacion.js';
 import { crearCarrusel } from './carrusel.js';
 import { cartaDiaria, fechaLocal, hastaMedianoche } from './diario.js';
@@ -24,6 +25,7 @@ porId('anterior').addEventListener('click', () => carrusel.pasar(-1));
 porId('siguiente').addEventListener('click', () => carrusel.pasar(1));
 let catalogo, cartaActual, dia, temporizador, revision = 0, ocupada = false;
 
+if (usuaria) porId('regla').textContent = 'Tu carta se guarda en tu cuenta. A medianoche podrás elegir otra.';
 if (prueba) {
   porId('titulo-guia').textContent = 'Modo de prueba';
   porId('regla').textContent = 'Puedes elegir tantas veces como quieras. Tu carta del día se guarda por separado.';
@@ -226,7 +228,7 @@ async function elegir(boton, carta) {
   const origen = boton.getBoundingClientRect().toJSON();
   try {
     const [guardada] = await Promise.all([
-      prueba ? carta : cartaDiaria(dia, carta),
+      prueba ? carta : cartaDiaria(dia, carta, catalogo),
       pocoMovimiento.matches ? null : new Promise(resolve => setTimeout(resolve, 270))
     ]);
     if (turno !== revision) return;
@@ -273,7 +275,7 @@ async function sincronizar() {
       if (turno === revision && (cambio || mazo.hidden && elegida.hidden)) repartir();
       return;
     }
-    const guardada = await cartaDiaria(hoy);
+    const guardada = await cartaDiaria(hoy, null, catalogo);
     if (turno !== revision) return;
     if (hoy !== fechaLocal()) return sincronizar();
     if (guardada) {

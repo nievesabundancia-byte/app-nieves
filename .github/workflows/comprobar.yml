@@ -21,3 +21,4 @@ jobs:
       - run: node pruebas/composiciones.mjs
       - run: node pruebas/paneles.mjs
       - run: node pruebas/staging.mjs
+      - run: node pruebas/cuentas.mjs

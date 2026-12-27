@@ -1,3 +1,4 @@
+import { usuaria, abrirRegistro } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
 export function fechaLocal(ahora = new Date()) {
@@ -12,7 +13,12 @@ export function hastaMedianoche(ahora = new Date()) {
 }
 
 // La lectura y la primera escritura comparten una transacción, incluso entre pestañas.
-export async function cartaDiaria(fecha, candidata) {
+export async function cartaDiaria(fecha, candidata, catalogo) {
+  if (usuaria) {
+    const registro = await abrirRegistro('carta/'+fecha);
+    const id = registro.valor || (candidata && (await registro.escribir(candidata.id)).valor);
+    return id ? catalogo.find(carta=>carta.id===id) : undefined;
+  }
   const db = await abrirDatos();
   return new Promise((resolve, reject) => {
     const tx = db.transaction('bendiciones', candidata ? 'readwrite' : 'readonly');

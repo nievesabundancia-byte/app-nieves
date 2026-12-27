@@ -1,3 +1,4 @@
+import { usuaria, abrirRegistro } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
 export const categorias = {
@@ -24,12 +25,17 @@ async function api(id, panel) {
   return datos;
 }
 
-// Los borradores no reemplazan la versión guardada ni salen del dispositivo.
+// Las invitadas conservan sus borradores en el dispositivo.
 function clave(cuenta) {
   return cuenta.local ? 'b:local:' : 'b:cuenta:'+encodeURIComponent(cuenta.propietario)+':';
 }
 
 export async function borradores(cuenta,panel,eliminar=false) {
+  if (cuenta.borrador) {
+    if (!panel) return cuenta.borrador.valor ? [cuenta.borrador.valor] : [];
+    await cuenta.borrador.escribir(eliminar ? null : panel);
+    return;
+  }
   const db = await abrirDatos();
   const prefijo = clave(cuenta);
   return new Promise((resolve,reject)=>{
@@ -72,6 +78,15 @@ async function enDispositivo(panel) {
 
 export async function biblioteca() {
   const cuenta = await api();
+  if (usuaria) {
+    const [guardado,borrador] = await Promise.all([abrirRegistro('panel'),abrirRegistro('borrador')]);
+    return {...cuenta,local:false,propietario:usuaria.id,borrador,
+      paneles:guardado.valor ? [{...guardado.valor,version:guardado.version}] : [],
+      async guardar(panel) {
+        if ((panel.version ?? null)!==guardado.version) throw new Error('El panel ha cambiado. Vuelve a abrirlo.');
+        await guardado.escribir({...panel,modificado:new Date().toISOString()});
+      }};
+  }
   if (cuenta.local) {
     const panel = await enDispositivo();
     return {

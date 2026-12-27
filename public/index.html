@@ -391,6 +391,7 @@
 
           :host { display:block; min-width:0; text-align:left }
           .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+          #errorCuenta { color:#98312f; font-size:15px; }
           #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
         </style>
         <main>
@@ -400,31 +401,27 @@
         <h1 id="saludo"><span>Bienvenida a</span>Manifiesta con Nieves</h1>
         <p class="sub">Te acompaño paso a paso a crear la vida que deseas.</p>
         <button class="cta" data-go="registro">Crear mi cuenta</button><button class="cta secondary" data-go="acceso">Iniciar sesión</button><button class="link" data-go="invitada">Continuar sin registrarme</button>
-        <p class="note">Vista previa del registro · Usa datos ficticios</p>
+        <p class="note">Entorno de pruebas · Usa datos ficticios</p>
         </div></section>
         <section id="registro" hidden aria-labelledby="regTitle">
         <header><button data-go="bienvenida" data-i="back" aria-label="Volver"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"></header>
         <div class="registerBody">
         <img class="geometry" src="./assets/logo-geometria.png" alt="">
         <h1 id="regTitle">Crea tu cuenta</h1><p class="sub" id="regText">Guarda tus deseos, tu diario y tus avances en un mismo lugar.</p>
-        <p class="note" data-i="lock">Prueba con datos ficticios. No se crea una cuenta ni se envían tu correo o contraseña. Los datos de la app se comparten en este navegador.</p>
-        <form id="prueba" class="form" autocomplete="off" novalidate>
-        <div class="field" id="nombreCampo"><label for="nombre">¿Cómo quieres que te llame?</label><span data-i="person"><input id="nombre" autocomplete="off" placeholder="Tu nombre" maxlength="28" required aria-describedby="nombreError"></span><small id="nombreError" hidden></small></div>
-        <div class="field"><label for="correo">Correo electrónico</label><span data-i="mail"><input type="email" inputmode="email" id="correo" placeholder="nombre@example.com" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="off" required aria-describedby="correoError"></span><small id="correoError" hidden></small></div>
-        <div class="field"><label for="clave">Contraseña</label><span data-i="lock"><input id="clave" type="password" placeholder="Contraseña de prueba" autocomplete="new-password" autocapitalize="none" spellcheck="false" required aria-describedby="claveError"><button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg></button></span><small id="claveError" hidden></small></div>
+        <p class="note" data-i="lock">Tu cuenta de pruebas guarda tus datos en la nube. Usa una contraseña exclusiva. El contenido de invitada se queda en el dispositivo.</p>
+        <form id="form-cuenta" class="form" novalidate>
+        <div class="field" id="nombreCampo"><label for="nombre">¿Cómo quieres que te llame?</label><span data-i="person"><input id="nombre" autocomplete="given-name" placeholder="Tu nombre" maxlength="28" required aria-describedby="nombreError"></span><small id="nombreError" hidden></small></div>
+        <div class="field"><label for="correo">Correo electrónico</label><span data-i="mail"><input type="email" inputmode="email" id="correo" placeholder="nombre@example.com" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="username" required aria-describedby="correoError"></span><small id="correoError" hidden></small></div>
+        <div class="field"><label for="clave">Contraseña</label><span data-i="lock"><input id="clave" type="password" placeholder="Mínimo 15 caracteres" maxlength="128" autocomplete="new-password" autocapitalize="none" spellcheck="false" required aria-describedby="claveError"><button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg></button></span><small id="claveError" hidden></small></div>
+        <p role="alert" id="errorCuenta" hidden></p>
         <button type="submit" class="cta" id="crear">Crear mi cuenta</button>
         </form>
         <p class="under"><span id="question">¿Ya tienes cuenta?</span> <button class="link" id="alternate" data-go="acceso">Inicia sesión</button></p></div>
         </section>
         <section id="perfil" hidden aria-labelledby="hello">
         <header><button data-go="volver" data-i="close" aria-label="Cerrar perfil"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"><button data-pop="Ajustes" data-i="settings" aria-label="Ajustes"></button></header>
-        <h1 id="hello">Hola, Lucía</h1><p class="sub" id="greet">Qué bien que estés aquí.</p>
+        <h1 id="hello">Bienvenida</h1><p class="sub" id="greet">Qué bien que estés aquí.</p>
         <div id="datos">
-        <div class="week">
-        <div class="weekTitle"><h2>Tu semana</h2><span>4 días de práctica</span></div>
-        <div class="days" aria-label="Has practicado lunes, martes, jueves y viernes"></div>
-        <div class="stats"><div><b>145</b>Minutos</div><div><b>8</b>Cartas</div><div><b>6</b>Entradas</div></div>
-        </div>
         <h2 class="space">Mi espacio</h2>
         <div class="rows">
         <button data-i="heart" data-pop="Mi deseo"><span>Mi deseo<small>Escribir mi deseo</small></span></button>
@@ -434,7 +431,7 @@
         </div></div>
         <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="registro">Crear mi cuenta</button></div></div>
         <button class="about" data-pop="Conoce a Nieves"><span><b>Conoce a Nieves</b>Descubre mi historia<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><img src="./assets/nieves-garcia-porcel.webp" alt=""></button>
-        <p class="note">Vista previa · Estadísticas y favoritos de ejemplo</p>
+        <p class="note" id="estadoCuenta"></p>
         </section></main>
         <dialog aria-labelledby="modalHeading"><button id="cerrar" data-i="close" aria-label="Cerrar"></button><h2 id="modalHeading"></h2><div id="detail"></div></dialog>
       </template>

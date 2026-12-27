@@ -1,3 +1,4 @@
+import { usuaria, abrirRegistro } from '../cuenta.js';
 import { modalidades } from '../diario/modalidades.js';
 
 const opciones = [
@@ -13,9 +14,12 @@ const formulario = document.querySelector('#avisos');
 const estado = document.querySelector('#estado-avisos');
 const permiso = document.querySelector('#aviso-permiso');
 const clave = 'nieves.avisos.v1';
-let guardado;
+let guardado, registro;
 try {
-  guardado = JSON.parse(localStorage.getItem(clave));
+  if (usuaria) {
+    registro = await abrirRegistro('avisos');
+    guardado = registro.valor;
+  } else guardado = JSON.parse(localStorage.getItem(clave));
 } catch {
   estado.textContent = 'No se pudieron leer tus preferencias.';
 }
@@ -39,11 +43,11 @@ for (const [id, nombre, hora, icono] of opciones) {
 }
 
 function informar() {
-  permiso.textContent = 'Tus horarios se guardan en este dispositivo. El envío de avisos aún está pendiente de activación.';
+  permiso.textContent = 'Tus horarios se guardan en ' + (usuaria ? 'tu cuenta' : 'este dispositivo') + '. El envío de avisos aún está pendiente de activación.';
 }
 informar();
 formulario.oninput = () => { estado.textContent = ''; };
-formulario.onsubmit = evento => {
+formulario.onsubmit = async evento => {
   evento.preventDefault();
   const preferencias = {};
   for (const [id, , hora] of opciones) {
@@ -51,10 +55,16 @@ formulario.onsubmit = evento => {
     if (hora) preferencias[id].hora = formulario.elements['hora-' + id].value || hora;
   }
   try {
+    if (usuaria) {
+      if (!registro) throw new Error('Recarga para recuperar tus preferencias.');
+      await registro.escribir(preferencias);
+      estado.textContent = 'Preferencias guardadas en tu cuenta.';
+      return;
+    }
     localStorage.setItem(clave, JSON.stringify(preferencias));
     estado.textContent = 'Preferencias guardadas en este dispositivo.';
-  } catch {
-    estado.textContent = 'No se pudo guardar. Comprueba el almacenamiento del navegador.';
+  } catch (error) {
+    estado.textContent = usuaria ? error.message : 'No se pudo guardar. Comprueba el almacenamiento del navegador.';
   }
 };
 

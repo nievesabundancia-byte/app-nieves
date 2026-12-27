@@ -1,3 +1,4 @@
+import { usuaria } from '../cuenta.js';
 import { areas, dias, practicaGeneral, meditaciones } from './contenido.js';
 import { leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
 import { seccionActiva } from '../navegacion.js';
@@ -111,8 +112,8 @@ async function guardar(operacion) {
   guardando = true;
   try {
     await operacion();
-  } catch {
-    avisar('No se pudo guardar en este dispositivo. Inténtalo de nuevo.');
+  } catch (error) {
+    avisar(usuaria ? error.message : 'No se pudo guardar en este dispositivo. Inténtalo de nuevo.');
   } finally {
     guardando = false;
   }

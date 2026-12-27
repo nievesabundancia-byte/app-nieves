@@ -1,3 +1,4 @@
+import { usuaria, identificar, salirCuenta } from '../cuenta.js';
 import { navegar, seccionActiva } from '../navegacion.js';
 import { editarDeseo } from '../inicio/vista.js';
 
@@ -13,9 +14,8 @@ next:'M9 5l7 7-7 7',check:'M5 12l4.6 4.5L19 7'};
 function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(name==='settings'?'<circle cx="12" cy="12" r="3.3"/><path d="M9.8 2.5h4.4l.6 2.3 2.1 1.3 2.4-.6 2.2 3.8-1.8 1.8v2l1.8 1.7-2.2 3.8-2.4-.5-2.1 1.2-.6 2.2H9.8l-.6-2.2-2.1-1.2-2.4.5-2.2-3.8 1.8-1.7v-2L2.5 9.3l2.2-3.8 2.4.6 2.1-1.3z"/>':'<path d="'+icons[name]+'"/>')+'</svg>'}
 all('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
 all('.rows button').forEach(el=>el.insertAdjacentHTML('beforeend',icon('next')));
-$('.days').innerHTML=[...'LMXJVSD'].map((day,i)=>'<div class="day">'+day+([0,1,3,4].includes(i)?'<i class="done">'+icon('check')+'</i>':'<i></i>')+'</div>').join('');
 const dlg=$('dialog');
-const form=$('#prueba'), nombre=$('#nombre'), correo=$('#correo'), clave=$('#clave');
+const form=$('#form-cuenta'), nombre=$('#nombre'), correo=$('#correo'), clave=$('#clave');
 function reveal(on){
  clave.type=on?'text':'password';
  $('.eye').setAttribute('aria-pressed',String(on));
@@ -29,30 +29,43 @@ function error(input,message=''){
  input.setAttribute('aria-invalid',String(!!message));
 }
 form.oninput=e=>error(e.target);
-form.onsubmit=e=>{
+form.onsubmit=async e=>{
  e.preventDefault();
  correo.value=correo.value.trim();
  error(nombre,!nombre.disabled&&!nombre.value.trim()?'Escribe tu nombre.':'');
- error(correo,!correo.value?'Escribe un correo de prueba.':correo.validity.typeMismatch?'Revisa el formato del correo.':'');
- error(clave,!clave.value.trim()?'Escribe una contraseña de prueba.':'');
+ error(correo,!correo.value?'Escribe tu correo.':correo.validity.typeMismatch?'Revisa el formato del correo.':'');
+ error(clave,!clave.value.trim()?'Escribe una contraseña.':!nombre.disabled && [...clave.value].length<15?'Usa al menos 15 caracteres.':'');
+ $('#errorCuenta').hidden=true;
  const invalid=form.querySelector('[aria-invalid=true]');
  if(invalid){invalid.focus();return}
- if(nombre.disabled)nombre.value='';
- entrar('perfil');
+ if (form.inert) return;
+ form.inert = true;
+ $('#crear').textContent = 'Un momento…';
+ try {
+   await identificar(!nombre.disabled,nombre.value.trim(),correo.value,clave.value);
+ } catch (causa) {
+   $('#errorCuenta').textContent=causa.message;
+   $('#errorCuenta').hidden=false;
+   $('#crear').textContent=nombre.disabled?'Iniciar sesión':'Crear mi cuenta';
+   form.inert=false;
+   clearSecret();
+ }
 };
 function clearSecret(){clave.value='';reveal(false)}
 window.addEventListener('pagehide',clearSecret);
 
-// La prueba solo recuerda el tipo de vista en esta pestaña. No autentica ni crea usuarios.
-const claveVista = 'nieves.perfil.vista';
-let modo, anterior = 'inicio';
-try { modo = sessionStorage.getItem(claveVista); } catch {}
+const claveVista='nieves.perfil.vista';
+let modo=usuaria ? 'perfil' : null, anterior='inicio';
+if (usuaria) {
+  nombre.value=usuaria.nombre;
+  correo.value=usuaria.correo;
+  document.getElementById('titulo-inicio').textContent='Hola, '+usuaria.nombre;
+} else {
+  try { if (sessionStorage.getItem(claveVista)==='invitada') modo='invitada'; } catch {}
+}
 function recordar(vista) {
-  modo = vista;
-  try {
-    if (modo) sessionStorage.setItem(claveVista, modo);
-    else sessionStorage.removeItem(claveVista);
-  } catch {}
+  modo=vista;
+  try { sessionStorage.setItem(claveVista,vista); } catch {}
 }
 
 function entrar(vista) {
@@ -70,17 +83,17 @@ function mostrar(destino) {
   if (destino === 'volver') return navegar(anterior, true);
   if (destino === 'invitada') return entrar('invitada');
   if (destino === 'salir') {
-    recordar(null);
-    form.reset();
-    $('#detail').replaceChildren();
-    document.getElementById('titulo-inicio').textContent = 'Inicio';
-    destino = 'bienvenida';
+    salirCuenta().catch(error=>{ $('#estadoCuenta').textContent=error.message; });
+    return;
   }
   if (destino === 'bienvenida') form.reset();
   const acceso = destino === 'acceso';
   const vista = acceso ? 'registro' : destino;
   all('section').forEach(el => el.hidden = el.id !== vista);
   if (vista === 'registro') {
+    $('#errorCuenta').hidden=true;
+    clave.autocomplete=acceso ? 'current-password' : 'new-password';
+    clave.placeholder=acceso ? 'Tu contraseña' : 'Mínimo 15 caracteres';
     [nombre, correo, clave].forEach(campo => error(campo));
     $('#regTitle').textContent = acceso ? 'Inicia sesión' : 'Crea tu cuenta';
     $('#regText').textContent = acceso ? 'Retoma tu práctica donde la dejaste.' : 'Guarda tus deseos, tu diario y tus avances en un mismo lugar.';
@@ -95,6 +108,7 @@ function mostrar(destino) {
     const invitada = modo === 'invitada';
     $('#datos').hidden = invitada;
     $('#guest').hidden = !invitada;
+    $('#estadoCuenta').textContent = invitada ? 'Modo invitada · Los datos de este navegador son compartidos.' : 'Cuenta de pruebas · '+usuaria.correo;
     $('#hello').textContent = nombre.value.trim() ? 'Hola, ' + nombre.value.trim() : 'Bienvenida';
     $('[data-pop="Mi deseo"] small').textContent = document.getElementById('mi-deseo').textContent || 'Escribir mi deseo';
   }
@@ -130,8 +144,8 @@ function detalles(opcion) {
     caja.append(salir);
   } else {
     const textos = {
-      'Mis datos': [nombre.value.trim(), correo.value].filter(Boolean).join('\n') || 'Perfil de prueba',
-      'Privacidad y seguridad': 'Esta prueba no crea cuentas. Los deseos, el diario y el panel se comparten entre los perfiles de prueba en este navegador. Cerrar sesión no borra estos datos.',
+      'Mis datos': [nombre.value.trim(), correo.value].filter(Boolean).join('\n') || 'Invitada',
+      'Privacidad y seguridad': usuaria ? 'Tus datos se guardan en tu cuenta de pruebas. Cierra sesión al terminar en un dispositivo compartido.' : 'Los datos de invitada se guardan en este navegador. Quien use este perfil podrá verlos.',
       'Mis meditaciones favoritas': 'Próximamente podrás guardar aquí tus meditaciones favoritas.',
       'Mis manifestaciones': 'Próximamente podrás registrar aquí tus manifestaciones.',
       'Mi suscripción': 'Vista previa gratuita',

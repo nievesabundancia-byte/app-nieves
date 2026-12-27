@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS cuentas (
+  id TEXT PRIMARY KEY, nombre TEXT NOT NULL, correo TEXT UNIQUE NOT NULL,
+  sal TEXT NOT NULL, verificador TEXT NOT NULL, creada INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sesiones (
+  huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  vence INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sesiones_vence ON sesiones(vence);
+CREATE TABLE IF NOT EXISTS intentos (
+  clave TEXT PRIMARY KEY, hasta INTEGER NOT NULL, total INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS intentos_hasta ON intentos(hasta);
+CREATE TABLE IF NOT EXISTS progreso (
+  cuenta TEXT NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  clave TEXT NOT NULL, valor TEXT NOT NULL, version TEXT NOT NULL,
+  PRIMARY KEY(cuenta, clave)
+);

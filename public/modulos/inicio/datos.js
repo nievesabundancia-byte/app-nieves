@@ -1,7 +1,9 @@
+import { usuaria, abrirRegistro } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
 const prueba = new URLSearchParams(location.search).get('prueba') === '1';
 const datosPrueba = new Map();
+const registros = new Map();
 
 async function consultar(clave, actualizar) {
   if (prueba) {
@@ -12,6 +14,14 @@ async function consultar(clave, actualizar) {
     return resultado;
   }
 
+  if (usuaria) {
+    if (!registros.has(clave)) registros.set(clave, abrirRegistro(clave));
+    const registro = await registros.get(clave);
+    if (!actualizar) return registro.valor ?? undefined;
+    const siguiente = actualizar(registro.valor);
+    if (siguiente !== registro.valor) registro.valor = (await registro.escribir(siguiente)).valor;
+    return registro.valor;
+  }
   const db = await abrirDatos();
   return new Promise((resolve, reject) => {
     const transaccion = db.transaction('inicio', actualizar ? 'readwrite' : 'readonly');

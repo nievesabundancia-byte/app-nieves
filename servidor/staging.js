@@ -1,3 +1,4 @@
+import { cuentas } from './cuentas.js';
 import { recursos } from './vision.js';
 
 const web = 'https://manifiesta-con-nieves-prueba.pages.dev';
@@ -22,7 +23,7 @@ label{display:block;text-align:left;font-weight:600}input,button{box-sizing:bord
 input{margin:.4rem 0 1rem;border:1px solid #93aec8;border-radius:12px}
 button{border:none;border-radius:2rem;font-weight:600;background:linear-gradient(110deg,#c9a85f,#e5cf96,#f3e4bc);cursor:pointer}
 </style><main><img src="/assets/logo-nieves-app.webp" alt="Nieves" width="118">
-<h1>Entorno de pruebas</h1><p>Usa datos ficticios. Los cambios se guardan en este navegador.</p>
+<h1>Entorno de pruebas</h1><p>Usa datos ficticios y una contraseña exclusiva para las pruebas.</p>
 <form action="/entrar" method="post"><label for="clave">Clave de pruebas</label>
 <input id="clave" type="password" name="clave" autocomplete="off" required>
 ${error ? '<p role="alert">La clave no es correcta. Vuelve a intentarlo.</p>' : ''}
@@ -62,14 +63,15 @@ export function accesoPruebas(huella) {
         'Set-Cookie': `${cookie}=${clave}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`
       } });
     }
-    if (!['GET', 'HEAD'].includes(request.method)) return denegar();
     const marca = ['/assets/logo-nieves-app.webp', '/assets/outfit/latin.woff2'].includes(pathname);
     if (!marca) {
       const valor = request.headers.get('Cookie')?.split(/;\s*/).find(c => c.startsWith(cookie + '='))?.slice(cookie.length + 1);
       if (!await coincide(valor, huella)) return pathname === '/' ? entrada() : denegar();
     }
 
-    // El sitio de pruebas nunca delega en los controladores de producción ni abre D1 o R2.
+    if (pathname.startsWith('/api/cuenta/')) return cuentas(request, env, privado);
+    if (!['GET', 'HEAD'].includes(request.method)) return denegar();
+    // Las rutas de administración y el catálogo de producción siguen aislados.
     if (pathname === '/api/paneles' && !search) return datos({ local: true, premium: false, recursos: recursos(false, {}) });
     if (['/api/contenido/catalogo', '/api/contenido/preguntas'].includes(pathname)) return datos([]);
     if (/^\/(api|contenido)(\/|$)/.test(pathname) || pathname === '/sw.js') return denegar();
@@ -78,6 +80,7 @@ export function accesoPruebas(huella) {
     const salida = new Response(recurso.body, recurso);
     for (const [nombre, valor] of Object.entries(privado)) salida.headers.set(nombre, valor);
     if (request.method !== 'GET' || !salida.headers.get('Content-Type')?.startsWith('text/html')) return salida;
+    salida.headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     return new HTMLRewriter()
       .on('html', { element(el) { el.setAttribute('data-pruebas', ''); } })
       .on('title', { element(el) { el.prepend('Pruebas · '); } })
