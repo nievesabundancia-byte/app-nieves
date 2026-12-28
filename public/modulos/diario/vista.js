@@ -17,7 +17,8 @@ const icono = trazo => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
 let sesion, mes, seleccion, retoPendiente;
 document.addEventListener('diario-reto',({detail})=>{
   retoPendiente=detail;
-  if(sesion) abrirReto();
+  if(sesion?.protegido) iniciar();
+  else if(sesion) abrirReto();
 });
 function abrirReto(){
   const {clave,pregunta}=retoPendiente;

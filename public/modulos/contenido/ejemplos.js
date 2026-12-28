@@ -10,17 +10,14 @@ const series=[
  ['Imagina tu espacio','Elige un rincón','Disfruta tu refugio']]
 ];
 const preguntas=[
- '¿Cómo te gustaría sentirte al comenzar el día?',
- '¿Qué pequeño detalle te hace sentir en casa?',
- '¿Qué te gustaría hacer hoy por ti?',
- '¿A qué puedes decir que no para hacerle sitio a tu deseo?',
- '¿Qué persona podría acompañarte en este paso?',
- '¿Qué acción puedes realizar en los próximos diez minutos?',
- '¿Qué has descubierto esta semana que quieres conservar?'
+ ['¿Cómo te gustaría sentirte al comenzar el día?', '¿Qué ves desde la ventana de ese lugar?', '¿Qué elegirías aunque nadie lo supiera?', '¿Qué podrías dejar de hacer para dedicar tiempo a tu deseo?', '¿Con quién compartirías tu idea?', '¿Qué puedes hacer en diez minutos?', '¿Qué quieres conservar de esta semana?'],
+ ['¿Cómo cambia tu respiración cuando bajas el ritmo?', '¿Qué pensamiento vuelve una y otra vez?', '¿En qué momento del día te sientes en calma?', '¿Dónde podrías reservar cinco minutos para ti?', '¿Qué puede esperar hasta mañana?', '¿En qué parte del cuerpo notas tensión?', '¿Qué te ayuda a desconectar al final del día?'],
+ ['¿Qué tienes hoy que un día deseaste?', '¿Qué gesto reciente te hizo sentir acompañada?', '¿Qué talento disfrutas compartiendo?', '¿Qué ayuda te gustaría aceptar?', '¿Qué oportunidad vas a explorar esta semana?'],
+ ['¿Qué pequeño detalle te hace sentir en casa?', '¿Qué puedes mover para hacer tu rincón más acogedor?', '¿Qué momento del día quieres pasar en ese lugar?']
 ];
 export const ejemplos=series.map(([id,titulo,subtitulo,escena,src,temas],i)=>{
  const dias=temas.map((tema,j)=>{
-   const pregunta=preguntas[(i+j)%preguntas.length];
+   const pregunta=preguntas[i][j];
    return {titulo:tema,resumen:tema+'. '+pregunta,actividades:[
     {tipo:'lectura',titulo:'Una pausa para ti',texto:subtitulo+' Cierra los ojos un momento y vuelve a la intención de hoy. '+tema+'.'},
     {tipo:'ejercicio',titulo:'Escribe en tu diario',texto:pregunta+' Escribe lo primero que venga a tu mente y elige una acción para hoy.'}

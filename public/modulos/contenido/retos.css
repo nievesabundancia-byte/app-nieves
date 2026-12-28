@@ -78,3 +78,11 @@ dialog.r-fiesta[open] {border:0;display:flex;flex-direction:column;align-items:c
 .r-fiesta > *:not(i) {flex-shrink:0}
 .r-actividad {text-align:left}
 .r-dias button.hecho[aria-pressed=true] {background:var(--champan-satinado)}
+
+.r-actualizar {display:flex;margin:20px auto 0;color:#31517d;font-size:.94rem}
+dialog.r-fiesta.r-final[open] {background:radial-gradient(ellipse at 50% 35%,#fff5cd,white 36%,#d1eeff 76%,#aedfff)}
+.r-final .r-medalla {box-shadow:0 0 42px #ecc55575}
+@media (prefers-reduced-motion:no-preference) {
+  .r-final .r-medalla {animation:r-brillo 1.8s ease-out both}
+  @keyframes r-brillo {0% {box-shadow:0 0 0 #ecc55500} 60% {box-shadow:0 0 72px #f4c643a6}}
+}

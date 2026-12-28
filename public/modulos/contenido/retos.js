@@ -116,6 +116,7 @@ function principal() {
   grupo(activos().length||destacado?'Explora más retos':'Elige tu reto',retos.filter(r=>!estado[r.id]));
   grupo('Mis retos completados',retos.filter(r=>estado[r.id]?.fin));
   if(!retos.length) lista.append(nodo('p','Próximamente'));
+  lista.append(boton('Actualizar retos',cargar,'r-actualizar'));
 }
 function recordar(r) {
   const p=estado[r.id];
@@ -258,6 +259,7 @@ function celebrar(r,i,p) {
   dlg.append(boton(fin?'Registrar mi experiencia':'Escribir en mi diario',salir(()=>diario(r,fin?'final':i,fin?'¿Qué ha cambiado en mí?':'Día '+(i+1)+' · ¿Qué me llevo de hoy?')),fin?'':'accion'),
     boton(fin?'Descubrir otro reto':'Volver a mi reto',salir(()=>fin?principal():enfocar(r)),fin?'accion':''),
     boton('Marcar como pendiente',salir(()=>completar(r,i)),''));
+  if(fin)dlg.classList.add('r-final');
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for(let n=0;n<(fin?64:28);n++) {
       const luz=nodo('i');
@@ -278,7 +280,12 @@ async function cargar() {
     catalogo=items;
     retos=items.filter(x=>x.tipo==='reto').sort((a,b)=>(a.orden||0)-(b.orden||0));
     if(document.documentElement.hasAttribute('data-pruebas')) retos.push(...(await import('./ejemplos.js')).ejemplos);
-    await Promise.all(retos.filter(r=>estado[r.id]&&!r.dias).map(async r=>Object.assign(r,await pedir('/'+r.id))));
+    const visibles=await Promise.all(retos.map(async r=>{
+      if(!estado[r.id] || r.dias)return r;
+      try { return {...r,...await pedir('/'+r.id)}; }
+      catch { aviso.textContent='Hay un reto que no se pudo abrir. Recarga para volver a intentarlo.';return null; }
+    }));
+    retos=visibles.filter(Boolean);
     primero=false;
     accesos();
     actualizarHora();

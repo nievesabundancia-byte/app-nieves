@@ -52,7 +52,7 @@ export function calendario(r,p,i,cambiar,abrir) {
   });
   const d=r.dias[i];
   const tarjeta=nodo('div','','r-portada r-diaria');
-  tarjeta.append(fotos(r,'diaria',d),nodo('strong','Día '+(i+1)+' · '+d.titulo),nodo('span',d.resumen||''),
+  tarjeta.append(fotos(r,'diaria',d),nodo('strong','Día '+(i+1)+' · '+d.titulo),nodo('span',d.resumen?.startsWith(d.titulo+'. ')?d.resumen.slice(d.titulo.length+2):d.resumen||''),
     boton(p.hechos.includes(i)?'Repasar día':'Ver plan del día',abrir));
   caja.append(tarjeta);
   return caja;

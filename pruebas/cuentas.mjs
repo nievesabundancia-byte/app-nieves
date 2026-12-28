@@ -1,3 +1,4 @@
+import './retos.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';

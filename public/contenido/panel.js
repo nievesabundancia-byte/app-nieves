@@ -412,7 +412,10 @@ for (const [id, area] of Object.entries(areas)) {
   label.append(input, ' ' + area.nombre);
   porId('areas-audio').append(label);
 }
-refrescar().catch(causa => { porId('aviso-panel').textContent = causa.message; });
+refrescar().then(()=>{
+  porId('nuevo-reto').disabled=false;
+  porId('nuevo-audio').disabled=false;
+}).catch(causa => { porId('aviso-panel').textContent = causa.message; });
 
 const mtmv = porId('mtmv');
 const preguntas = mtmv.querySelector('textarea');
