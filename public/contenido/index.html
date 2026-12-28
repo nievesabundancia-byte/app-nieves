@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Contenido · Manifiesta con Nieves</title>
   <link rel="stylesheet" href="../estilo.css">
+  <link rel="stylesheet" href="../modulos/contenido/retos.css">
   <link rel="stylesheet" href="./panel.css">
   <script type="module" src="./panel.js"></script>
 </head>
@@ -36,16 +37,25 @@
     <form id="form-reto" hidden>
       <div class="titulo-panel"><h2 id="titulo-editor-reto">Nuevo reto</h2><button type="button" class="enlace-inicio" id="cerrar-reto">Volver a Contenido</button></div>
       <label>Título<input name="titulo" maxlength="140"></label>
+      <label>Subtítulo<input name="subtitulo" maxlength="200"></label>
       <label>Presentación<textarea name="descripcion" rows="4" maxlength="4000"></textarea></label>
       <label>Portada<input type="file" name="portada" accept="image/jpeg,image/png,image/webp,image/avif"></label>
       <p id="portada-estado"></p>
+      <div id="encuadres"></div>
+      <label><input type="checkbox" name="destacado"> Destacado</label>
+      <label><input type="checkbox" name="nuevo"> Nuevo</label>
+      <label><input type="checkbox" name="progresivo"> Desbloquear al completar el día anterior</label>
+      <label>Orden del catálogo (primero los números menores)<input type="number" min="0" name="orden"></label>
+      <label>Apertura de inscripción<input type="date" name="inicio"></label>
+      <label>Cierre de inscripción<input type="date" name="fin"></label>
+      <label>Felicitación final opcional<textarea name="final" maxlength="1200"></textarea></label>
       <label>Acceso<select name="acceso"><option value="gratis">Gratuito</option><option value="premium">Premium</option></select></label>
       <label>Número de días<input name="numeroDias" type="number" min="0" max="90" value="0"></label>
       <p id="dias-reto"></p>
       <div id="editor-dias"></div>
       <div class="acciones-panel">
         <button type="button" id="anadir-dia">Añadir día</button>
-        <button type="button" id="previsualizar">Previsualizar en móvil</button>
+        <button type="button" id="previsualizar">Previsualizar</button>
         <button class="accion" type="submit">Guardar borrador</button>
         <button class="accion" type="submit" value="publicar">Publicar reto</button>
       </div>
@@ -74,7 +84,7 @@
     </form>
   </dialog>
   <dialog id="dialogo-previo" aria-labelledby="titulo-previo">
-    <div class="titulo-panel"><h2 id="titulo-previo">Vista móvil</h2><form method="dialog"><button class="enlace-inicio">Cerrar</button></form></div>
+    <div class="titulo-panel"><h2 id="titulo-previo">Vista previa</h2><button id="ancho-previo" type="button">Ver escritorio</button><form method="dialog"><button class="enlace-inicio">Cerrar</button></form></div>
     <div id="vista-previa"></div>
   </dialog>
 </body>

@@ -76,7 +76,7 @@ export async function cuentas(request, env, privado) {
       request.headers.get('Content-Type')?.split(';')[0] !== 'application/json'))) return denegar();
   if (metodo !== 'GET') {
     const n = Number(request.headers.get('Content-Length'));
-    const max = ['panel','borrador'].includes(ruta) ? 16000000 : ruta==='diario' ? 4000000 : 16384;
+    const max = ['panel','borrador'].includes(ruta) ? 16000000 : ruta==='retos' ? 256000 : ruta==='diario' ? 4000000 : 16384;
     if (!Number.isInteger(n) || n<=0 || n>max) return responder({error:'Tamaño de archivo no admitido.'},413);
   }
   const db = env.CUENTAS_STAGING;

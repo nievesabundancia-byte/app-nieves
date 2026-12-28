@@ -59,6 +59,7 @@ await pedir('deseo',a,{},401,'https://otro.invalid');
 const panel={id:'principal',propietario:a.id,formato:'movil',elementos:[{texto:'Ejemplo'}]};
 for(const [clave,valor] of Object.entries({
   deseo:{area:'amor',texto:'Un deseo'},camino:{completados:4},avisos:{diario:{activo:true,hora:'09:00'}},
+  retos:{'muestra-calma':{titulo:'Calma',hechos:[0,1],historial:[],hora:'09:00'}},
   diario:{propietario:a.id,entradas:[{texto:'Prueba'}],borradores:{}},panel,borrador:panel
 })) {
   const cambio={valor,version:null};

@@ -14,7 +14,16 @@ const local = dia => new Date(dia + 'T12:00:00');
 const formato = (dia, opciones) => local(dia).toLocaleDateString('es-ES', opciones);
 const completa = dia => formato(dia, { dateStyle: 'long' });
 const icono = trazo => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + trazo + '"/></svg>';
-let sesion, mes, seleccion;
+let sesion, mes, seleccion, retoPendiente;
+document.addEventListener('diario-reto',({detail})=>{
+  retoPendiente=detail;
+  if(sesion) abrirReto();
+});
+function abrirReto(){
+  const {clave,pregunta}=retoPendiente;
+  retoPendiente=null;
+  editar(null,{tipo:'libre',fecha:fecha(),clave:'reto-'+clave,pregunta});
+}
 let generacion = 0;
 
 function pantalla(editando = false) {
@@ -35,6 +44,7 @@ async function iniciar() {
     const local = await abrirLocal();
     if (turno !== generacion) return;
     sesion = local;
+    if(retoPendiente)return abrirReto();
     calendario();
   } catch {
     aviso.textContent = 'No se pudo abrir el diario en este navegador.';
@@ -114,7 +124,7 @@ function calendario(mensaje = '') {
   }
   for (const [clave, borrador] of Object.entries(borradores)) {
     vista.append(boton('Retomar borrador · ' + modalidades[borrador.tipo].nombre + ' · ' + completa(borrador.fecha),
-      () => editar(entradas.find(e => e.id === clave), borrador), 'd-retomar'));
+      () => editar(entradas.find(e => e.id === clave), {...borrador,clave}), 'd-retomar'));
   }
   vista.append(nodo('h2', 'Entradas anteriores'));
   if (seleccion) vista.append(boton(completa(seleccion) + ' · Ver todas', () => { seleccion = null; calendario(); }));
@@ -165,10 +175,11 @@ function editar(original, borrador) {
   const { datos, escribir } = sesion;
   const dia = original?.fecha || borrador?.fecha || seleccion || fecha();
   const tipo = original?.tipo || borrador?.tipo || 'libre';
-  const clave = original?.id || dia + ':' + tipo;
+  const clave = original?.id || borrador?.clave || dia + ':' + tipo;
   const modo = modalidades[tipo];
   const base = datos.borradores[clave] || original;
   const respuestas = structuredClone(base?.respuestas || (modo.preguntas || ['']).map(pregunta => ({ pregunta, valor: '' })));
+  if(borrador?.pregunta && !base) respuestas[0].pregunta=borrador.pregunta;
   const entrada = { id: base?.id || crypto.randomUUID(), propietario: datos.propietario,
     creada: base?.creada || new Date().toISOString(), fecha: dia, tipo, respuestas };
   let estado = Promise.resolve();

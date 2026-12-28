@@ -1,12 +1,17 @@
 import { areas } from '../public/modulos/inicio/contenido.js';
 
-const grande = ['diario','panel','borrador'];
+const grande = ['retos','diario','panel','borrador'];
 const esCarta = ruta => /^carta\/\d{4}-\d{2}-\d{2}$/.test(ruta);
 function valido(ruta,valor,id) {
   if (ruta==='borrador' && valor===null) return true;
   if (esCarta(ruta)) return typeof valor==='string' && /^geo-(0[1-9]|[1-5]\d|6[0-4])$/.test(valor);
   if (!valor || typeof valor!=='object' || Array.isArray(valor)) return false;
   switch (ruta) {
+    case 'retos': return Object.entries(valor).every(([k,r])=>/^[a-z0-9-]{1,60}$/.test(k) && r &&
+      typeof r.titulo==='string' && Array.isArray(r.hechos) && r.hechos.length<=90 &&
+      r.hechos.every(i=>Number.isInteger(i)&&i>=0&&i<90) && Array.isArray(r.historial) &&
+      r.historial.every(f=>typeof f==='string' && Number.isFinite(Date.parse(f))) &&
+      (!r.hora || /^([01]\d|2[0-3]):[0-5]\d$/.test(r.hora)));
     case 'deseo': return typeof valor.texto==='string' && valor.texto.trim() && Object.hasOwn(areas,valor.area);
     case 'camino': return Number.isInteger(valor.completados) && valor.completados>=0 && valor.completados<=10;
     case 'avisos': return Object.values(valor).every(v=>typeof v?.activo==='boolean' && (!v.hora || /^\d\d:\d\d$/.test(v.hora)));

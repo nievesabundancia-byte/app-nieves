@@ -13,7 +13,9 @@ const ejecutar = accesoPruebas(createHash('sha256').update(clave).digest('hex'))
 const env = new Proxy({ ASSETS: { fetch(req) {
   assert.equal(req.headers.has('Cookie'), false);
   return new Response('asset');
-} } }, { get(obj, key) { assert.equal(key, 'ASSETS'); return obj[key]; } });
+} } }, { get(obj, key) { if(key==='CUENTAS_STAGING')return {prepare:()=>({first:async()=>null})};
+  if(key==='PERSONAL_STAGING')return {};
+  assert.equal(key, 'ASSETS'); return obj[key]; } });
 const consultar = (ruta, init, origin = pruebas, handler = ejecutar) =>
   handler({ request: new Request(origin + ruta, init), env, next() {
     assert.equal(origin, web, 'Una prueba intentó usar datos reales');

@@ -1,3 +1,7 @@
+import { contenido } from './contenido.js';
+import { archivoValido, servirArchivo } from './archivos.js';
+const huellaEditor = '73baed2ae7213d3edb03b3815b5ddcd73f52d213dfe0060a98db7429af5d670d';
+const editorCookie = '__Host-nieves-editor';
 import { cuentas } from './cuentas.js';
 import { recursos } from './vision.js';
 
@@ -11,7 +15,7 @@ const privado = {
   'X-Content-Type-Options': 'nosniff'
 };
 
-function entrada(error = false) {
+function entrada(error = false, editor = false) {
   return new Response(`<!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pruebas · Manifiesta con Nieves</title>
@@ -23,8 +27,8 @@ label{display:block;text-align:left;font-weight:600}input,button{box-sizing:bord
 input{margin:.4rem 0 1rem;border:1px solid #93aec8;border-radius:12px}
 button{border:none;border-radius:2rem;font-weight:600;background:linear-gradient(110deg,#c9a85f,#e5cf96,#f3e4bc);cursor:pointer}
 </style><main><img src="/assets/logo-nieves-app.webp" alt="Nieves" width="118">
-<h1>Entorno de pruebas</h1><p>Usa datos ficticios y una contraseña exclusiva para las pruebas.</p>
-<form action="/entrar" method="post"><label for="clave">Clave de pruebas</label>
+<h1>${editor?'Contenido · Pruebas':'Entorno de pruebas'}</h1><p>Usa datos ficticios y una contraseña exclusiva para las pruebas.</p>
+<form action="${editor?'/taller':'/entrar'}"  method="post"><label for="clave">${editor?'Clave de administración':'Clave de pruebas'}</label>
 <input id="clave" type="password" name="clave" autocomplete="off" required>
 ${error ? '<p role="alert">La clave no es correcta. Vuelve a intentarlo.</p>' : ''}
 <button>Entrar</button></form></main></html>`, {
@@ -59,22 +63,68 @@ export function accesoPruebas(huella) {
       const clave = new URLSearchParams(await request.text()).get('clave')?.trim();
       if (!await coincide(clave, huella)) return entrada(true);
       return new Response(null, { status: 303, headers: {
-        ...privado, Location: '/',
+        ...privado, Location: request.headers.get('Referer')===pruebas+'/taller' ? '/taller' : '/',
         'Set-Cookie': `${cookie}=${clave}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`
       } });
     }
     const marca = ['/assets/logo-nieves-app.webp', '/assets/outfit/latin.woff2'].includes(pathname);
     if (!marca) {
       const valor = request.headers.get('Cookie')?.split(/;\s*/).find(c => c.startsWith(cookie + '='))?.slice(cookie.length + 1);
-      if (!await coincide(valor, huella)) return pathname === '/' ? entrada() : denegar();
+      if (!await coincide(valor, huella)) return pathname === '/' || pathname === '/taller' ? entrada() : denegar();
     }
 
+    const esEditor = pathname==='/taller';
+    const admin = pathname.startsWith('/contenido/') || /^\/api\/contenido\/admin(\/|$)/.test(pathname);
+    let autorizado=false;
+    if (esEditor || admin) {
+      if (esEditor && request.method==='POST') {
+        if(request.headers.get('Origin')!==pruebas || !(Number(request.headers.get('Content-Length'))<=256)) return denegar();
+        const clave=new URLSearchParams(await request.text()).get('clave');
+        if(!await coincide(clave,huellaEditor)) return entrada(true,true);
+        return new Response(null,{status:303,headers:{...privado,Location:'/contenido/',
+          'Set-Cookie':editorCookie+'='+clave+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800'}});
+      }
+      const llave=request.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(editorCookie+'='))?.slice(editorCookie.length+1);
+      autorizado=await coincide(llave,huellaEditor);
+      if(esEditor) return autorizado ? Response.redirect(pruebas+'/contenido/',302) : entrada(false,true);
+      if(!autorizado) return denegar();
+    }
+    const ver = ['GET','HEAD'].includes(request.method);
+    if(pathname.startsWith('/api/contenido/') && (autorizado || (ver && pathname.startsWith('/api/contenido/catalogo')))) {
+      const db=env.CUENTAS_STAGING;
+      const bucket=env.PERSONAL_STAGING;
+      if(!db || !bucket) return denegar();
+      // No se pasa al catálogo ninguna conexión de producción.
+      if(autorizado && pathname==='/api/contenido/admin' && ver) await db.prepare(`CREATE TABLE IF NOT EXISTS contenido (
+  id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK (tipo IN ('audio', 'reto')),
+  estado TEXT NOT NULL CHECK (estado IN ('borrador', 'publicado')),
+  acceso TEXT NOT NULL CHECK (acceso IN ('gratis', 'premium')),
+  datos TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  actualizado TEXT NOT NULL
+)`).run();
+      if(!autorizado && !await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='contenido'").first()) return datos([]);
+      const publico={
+        put:(k,...args)=>bucket.put('publicados/'+k,...args),
+        delete:ks=>bucket.delete(ks.map(k=>'publicados/'+k))
+      };
+      const respuesta=await contenido({request,env:{CONTENIDO_DB:db,MEDIA_PRIVADA:bucket,MEDIA_PUBLICA:publico,
+        MEDIA_BASE_URL:pruebas+'/muestras/'},params:{ruta:pathname.slice('/api/contenido/'.length).split('/')}},autorizado);
+      for(const [k,v] of Object.entries(privado)) respuesta.headers.set(k,v);
+      return respuesta;
+    }
+    if(ver && pathname.startsWith('/muestras/')) {
+      const clave=pathname.slice('/muestras/'.length);
+      if(!archivoValido(clave,'audio') && !archivoValido(clave,'portada')) return denegar();
+      return servirArchivo(request,env.PERSONAL_STAGING,'publicados/'+clave);
+    }
     if (pathname.startsWith('/api/cuenta/')) return cuentas(request, env, privado);
     if (!['GET', 'HEAD'].includes(request.method)) return denegar();
     // Las rutas de administración y el catálogo de producción siguen aislados.
     if (pathname === '/api/paneles' && !search) return datos({ local: true, premium: false, recursos: recursos(false, {}) });
-    if (['/api/contenido/catalogo', '/api/contenido/preguntas'].includes(pathname)) return datos([]);
-    if (/^\/(api|contenido)(\/|$)/.test(pathname) || pathname === '/sw.js') return denegar();
+    if (pathname==='/api/contenido/preguntas') return datos([]);
+    if ((!autorizado && /^\/(api|contenido)(\/|$)/.test(pathname)) || pathname === '/sw.js') return denegar();
 
     const recurso = await env.ASSETS.fetch(new Request(request.url, { method: request.method }));
     const salida = new Response(recurso.body, recurso);
