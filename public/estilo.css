@@ -236,7 +236,7 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   justify-content: center;
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
   height: var(--alto-menu);
-  background: #176fa3;
+  background: var(--azul-celeste);
 }
 #menu-principal a {
   display: flex;
