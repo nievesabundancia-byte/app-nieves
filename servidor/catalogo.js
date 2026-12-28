@@ -35,7 +35,19 @@ function limpiar(tipo, entrada) {
   }
   return {
     ...base,
+    subtitulo: texto(entrada.subtitulo, 200), final: texto(entrada.final, 1200),
+    nuevo: !!entrada.nuevo, destacado: !!entrada.destacado, progresivo: !!entrada.progresivo,
+    orden: Math.max(0,parseInt(entrada.orden,10)||0),
+    inicio: texto(entrada.inicio,10), fin: texto(entrada.fin,10),
+    vertical: referencia(entrada.vertical,'portada'), horizontal: referencia(entrada.horizontal,'portada'),
+    diaria: referencia(entrada.diaria,'portada'),
     dias: Array.isArray(entrada.dias) ? entrada.dias.slice(0, 90).map(dia => ({
+      resumen: texto(dia?.resumen,400), felicitacion: texto(dia?.felicitacion,1200),
+      imagen: referencia(dia?.imagen,'portada'),
+      actividades: Array.isArray(dia?.actividades) ? dia.actividades.slice(0,20).map(a=>({
+        tipo: ['audio','ejercicio'].includes(a?.tipo) ? a.tipo : 'lectura',
+        titulo: texto(a?.titulo,140), texto: texto(a?.texto,15000), audio: idValido(a?.audio) ? a.audio : ''
+      })) : undefined,
       titulo: texto(dia?.titulo, 140), texto: texto(dia?.texto, 15000),
       ejercicio: texto(dia?.ejercicio, 15000), audio: idValido(dia?.audio) ? dia.audio : ''
     })) : []
@@ -47,6 +59,7 @@ export async function guardar(db, entrada, anterior) {
   if (!['audio', 'reto'].includes(tipo)) return error('Tipo de contenido desconocido.');
   let acceso = entrada.acceso === 'premium' ? 'premium' : 'gratis';
   const datos = limpiar(tipo, entrada);
+  if (new TextEncoder().encode(JSON.stringify(datos)).length>1800000) return error('Reduce la extensión del texto del reto para guardarlo.',413);
   const ahora = new Date().toISOString();
   if (!anterior) {
     const id = idValido(entrada.id) ? entrada.id : crypto.randomUUID();
@@ -55,6 +68,16 @@ export async function guardar(db, entrada, anterior) {
     const guardado = await leer(db, id);
     if (guardado.tipo !== tipo || guardado.estado !== 'borrador') return error('Identificador ya utilizado.', 409);
     return Response.json(guardado, { status: 201 });
+  }
+  if(anterior.tipo==='reto' && anterior.estado==='publicado' && anterior.revision===entrada.revision) {
+    // Solo se permite cambiar la presentación comercial. Se conservan días, acceso y referencias.
+    const {datos:fila}=await db.prepare('SELECT datos FROM contenido WHERE id = ?').bind(anterior.id).first();
+    const actualizado=JSON.parse(fila);
+    for(const k of ['nuevo','destacado','orden'])actualizado[k]=datos[k];
+    const {meta}=await db.prepare('UPDATE contenido SET datos=?,revision=revision+1,actualizado=? WHERE id=? AND revision=?')
+      .bind(JSON.stringify(actualizado),ahora,anterior.id,anterior.revision).run();
+    if(!meta.changes)return error('Recarga antes de guardar.',409);
+    return Response.json(await leer(db,anterior.id));
   }
   const audioPublicado = anterior.tipo === 'audio' && anterior.estado === 'publicado';
   if ((!audioPublicado && anterior.estado !== 'borrador') || anterior.revision !== entrada.revision) {
@@ -88,14 +111,19 @@ export async function publicar(env, registro, revision) {
     if (!registro.tema) faltan.push('Tema');
   } else {
     if (!registro.dias.length) faltan.push('Al menos un día');
+    if ([registro.inicio,registro.fin].some(f=>f && (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !Number.isFinite(Date.parse(f)) || new Date(f).toISOString().slice(0,10)!==f)) ||
+        (registro.inicio && registro.fin && registro.fin<registro.inicio)) faltan.push('Revisa las fechas del reto.');
     for (const [indice, dia] of registro.dias.entries()) {
-      if (!dia.titulo || !dia.texto || !dia.ejercicio) faltan.push(`Día ${indice + 1}: título, texto y ejercicio`);
+      if (dia.actividades) {
+        if (!dia.titulo || !dia.resumen || !dia.actividades.length) faltan.push('Día '+(indice+1)+' · título, descripción breve y actividades');
+        for (const [i,a] of dia.actividades.entries()) if (!(a.tipo==='audio' ? a.audio : a.texto)) faltan.push('Día '+(indice+1)+' · completa la actividad '+(i+1));
+      } else if (!dia.titulo || !dia.texto || !dia.ejercicio) faltan.push(`Día ${indice + 1}: título, texto y ejercicio`);
     }
-    const ids = [...new Set(registro.dias.map(dia => dia.audio).filter(Boolean))];
+    const ids = [...new Set(registro.dias.flatMap(dia => dia.actividades ? dia.actividades.filter(a=>a.tipo==='audio').map(a=>a.audio) : [dia.audio]).filter(Boolean))];
     for (const id of ids) {
       const audio = await leer(env.CONTENIDO_DB, id);
-      if (audio?.tipo !== 'audio' || audio.estado !== 'publicado') {
-        faltan.push('Publica todos los audios vinculados antes de publicar el reto.');
+      if (audio?.tipo !== 'audio' || audio.estado !== 'publicado' || (registro.acceso==='gratis' && audio.acceso==='premium')) {
+        faltan.push('Publica todos los audios vinculados y usa audios gratuitos para los retos gratuitos.');
         break;
       }
     }
@@ -107,6 +135,21 @@ export async function publicar(env, registro, revision) {
   // Las claves públicas se generan al publicar. La portada puede ser pública aunque el audio sea Premium.
   const copias = [[registro.portada, 'portada/' + crypto.randomUUID()]];
   datos.portadaPublica = copias[0][1];
+  if (registro.tipo === 'reto') {
+    // Solo se exponen las copias publicadas. El original y los borradores permanecen privados.
+    const claves = new Map(copias);
+    function copiar(clave) {
+      if (!clave) return;
+      if (!claves.has(clave)) {
+        const destino = 'portada/'+crypto.randomUUID();
+        claves.set(clave,destino);
+        copias.push([clave,destino]);
+      }
+      return claves.get(clave);
+    }
+    for (const k of ['vertical','horizontal','diaria']) datos[k+'Publica']=copiar(datos[k]);
+    for (const dia of datos.dias) dia.imagenPublica=copiar(dia.imagen);
+  }
   if (registro.tipo === 'audio' && registro.acceso === 'gratis') {
     datos.audioPublico = 'audio/' + crypto.randomUUID();
     copias.push([registro.archivo, datos.audioPublico]);
@@ -134,5 +177,11 @@ export function vistaPublica(registro, origen, detalle = false) {
   const url = clave => clave && new URL(clave, origen.endsWith('/') ? origen : origen + '/').href;
   const comun = { id, tipo, acceso, titulo, descripcion, portada: url(registro.portadaPublica) };
   if (tipo === 'audio') return { ...comun, duracion, practica, tema, areas, audio: url(registro.audioPublico) };
-  return detalle ? { ...comun, dias: registro.dias } : { ...comun, duracionDias: registro.dias.length };
+  const {subtitulo,nuevo,destacado,orden,progresivo,inicio,fin}=registro;
+  const ficha={...comun, subtitulo,nuevo,destacado,orden,progresivo,inicio,fin,
+    duracionDias:registro.dias.length, vertical:url(registro.verticalPublica), horizontal:url(registro.horizontalPublica),
+    avance:registro.dias.map(d=>d.resumen || d.titulo)};
+  if (!detalle) return ficha;
+  return {...ficha, final:registro.final, diaria:url(registro.diariaPublica),
+    dias:registro.dias.map(({imagen,imagenPublica,...dia})=>({...dia,imagen:url(imagenPublica)}))};
 }

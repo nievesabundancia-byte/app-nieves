@@ -39,3 +39,14 @@
 .panel-privado .panel-inicio { padding: 14px; }
 .panel-privado .subida { width: 100%; }
 #aviso-panel, #aviso-audio { white-space: pre-wrap; }
+
+#encuadres {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px}
+#encuadres canvas {display:block;width:100%;max-height:230px;object-fit:contain}
+#encuadres details {min-width:0}
+#encuadres summary {cursor:pointer;font-weight:600}
+#editor-dias fieldset {min-width:0}
+#editor-dias section {border-left:3px solid #d5b875;background:#f6fbff;padding:12px;margin:12px 0}
+#dialogo-previo.ancho {max-width:1020px;width:96vw}
+#vista-previa .r-vertical {max-width:200px;margin:auto}
+#vista-previa .r-activo button {text-decoration:none}
+#vista-previa .r-portada .accion {color:var(--azul-profundo)}
