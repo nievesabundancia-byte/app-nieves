@@ -1,3 +1,4 @@
+import { actividades } from './actividades.js';
 import { abrirReproductor } from './reproductor.js';
 
 export function duracion(segundos) {
@@ -27,30 +28,19 @@ export function portada(src) {
   return imagen;
 }
 
-export function vistaReto(destino, reto, { resolverAudio, imagen }) {
+export function vistaReto(destino, reto, { resolverAudio, indice=0 }) {
   destino.replaceChildren();
-  const cabecera = nodo('header', '', 'panel-inicio');
-  if (imagen) cabecera.append(portada(imagen));
-  cabecera.append(nodo('h2', reto.titulo || 'Reto sin título'), nodo('p', `${reto.dias.length} días`),
-    nodo('p', reto.descripcion, 'texto-contenido'));
-  destino.append(cabecera);
-  for (const [indice, dia] of reto.dias.entries()) {
-    const tarjeta = nodo('section', '', 'panel-inicio');
-    tarjeta.append(nodo('h3', `Día ${indice + 1} · ${dia.titulo || 'Sin título'}`), nodo('p', dia.texto, 'texto-contenido'));
-    if (dia.ejercicio) tarjeta.append(nodo('h4', 'Ejercicio'), nodo('p', dia.ejercicio, 'texto-contenido'));
-    if (dia.audio) {
-      const datos = resolverAudio(dia.audio);
-      if (datos) tarjeta.append(nodo('p', [datos.titulo, duracion(datos.duracion)].filter(Boolean).join(' · ')));
-      if (datos?.reproducir) {
-        tarjeta.append(boton('Escuchar', () => abrirReproductor({
-          id: datos.id,
-          titulo: datos.titulo,
-          descripcion: datos.descripcion,
-          practica: datos.practica,
-          fuente: datos.audio || datos.reproducir
-        })));
-      }
+  const dia=reto.dias[0];
+  const tarjeta=nodo('section','','panel-inicio');
+  tarjeta.append(nodo('h3','Día '+(indice+1)+' · '+dia.titulo));
+  for (const a of actividades(dia)) {
+    if(a.titulo)tarjeta.append(nodo('strong',a.titulo));
+    if(a.tipo!=='audio')tarjeta.append(nodo('p',a.texto,'texto-contenido'));
+    else {
+      const datos=resolverAudio(a.audio);
+      if(datos)tarjeta.append(nodo('p',datos.titulo+' · '+duracion(datos.duracion)));
+      if(datos?.reproducir)tarjeta.append(boton('Escuchar',()=>abrirReproductor({...datos,fuente:datos.reproducir})));
     }
-    destino.append(tarjeta);
   }
+  destino.append(tarjeta);
 }

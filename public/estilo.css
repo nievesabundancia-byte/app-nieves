@@ -19,6 +19,7 @@
   --azul-cielo: #74c6fa;
   --azul-claro: #bde5fc;
   --azul-hielo: #e6f5ff;
+  --cielo-nieves: linear-gradient(#3fa6ed0a,#3fa6ed0a), radial-gradient(ellipse 75% 82% at 57% 60%,#ccecff,#d7f0ff 22%,#e8f7ff 53%,#f2faff 79%,#fcfeff);
   --blanco: #fff;
   --oro-oscuro: #ad7716;
   --oro-medio: #cba34d;
@@ -111,7 +112,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #cabecera a:last-child { grid-column: 3; justify-self: end; }
 #cabecera .icono, .encabezado-cartas .icono { display: grid; place-items: center; min-height: 44px; }
 #cabecera a, #menu-principal a { -webkit-tap-highlight-color: transparent; }
-#cabecera .icono svg, #menu-principal svg { stroke-width: 1.55; }
+#cabecera .icono svg { stroke-width: 1.55; }
 .definiciones { position: absolute; width: 0; height: 0; pointer-events: none; }
 .icono { width: 44px; flex: none; color: var(--oro-oscuro); border-radius: 50%; }
 .icono:hover { background: var(--azul-hielo); }
@@ -235,25 +236,34 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   justify-content: center;
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
   height: var(--alto-menu);
-  background: var(--blanco);
-  box-shadow: 0 -1px 0 rgb(9 41 103 / 10%);
+  background: var(--azul-celeste);
 }
 #menu-principal a {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  color: #4a6088;
-  font-size: clamp(.6875rem, 3.3vw, .75rem);
+  gap: 1px;
+  color: var(--blanco);
+  font-size: clamp(.625rem, 3.15vw, .75rem);
+  line-height: 1.3;
   font-weight: var(--peso-menu);
   text-decoration: none;
   touch-action: manipulation;
   transition: color .18s ease, background-color .18s ease;
 }
-#menu-principal a[aria-current] { color: var(--oro-texto); font-weight: var(--peso-accion); }
-#menu-principal a:focus-visible { outline-offset: -4px; }
-#menu-principal a:active { background: var(--azul-hielo); }
+#menu-principal svg {
+  width: 43px;
+  height: 33px;
+  padding: 4px 9px;
+  border-radius: 18px;
+  stroke-width: 1.55;
+  transition: background-color .18s ease;
+}
+#menu-principal a[aria-current] { color: #fff0c1; font-weight: var(--peso-accion); }
+#menu-principal a[aria-current] svg { background: #ffffff22; }
+#menu-principal a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+#menu-principal a:active { background: #ffffff16; }
 .encabezado-cartas {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
@@ -480,7 +490,7 @@ body:not(.lectura) #aviso { bottom: calc(8px + var(--alto-menu)); }
 }
 @media (prefers-reduced-motion: reduce) {
   #mazo:not(.moviendo) .central { animation: none; }
-  #menu-principal a { transition: none; }
+  #menu-principal a, #menu-principal svg { transition: none; }
 }
 
 #inicio {
@@ -688,10 +698,10 @@ body:has(#inicio:not([hidden]))::before {
 #tarjeta-camino { padding-block: 14px; }
 .carta-inicio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) min(40%, 130px);
   align-items: center;
-  gap: 14px;
-  padding: 14px 20px;
+  gap: 8px;
+  padding: 14px 12px 14px 20px;
   margin-bottom: 12px;
   min-height: 112px;
   color: var(--azul-profundo);
@@ -700,16 +710,48 @@ body:has(#inicio:not([hidden]))::before {
   border-radius: 20px;
   background: linear-gradient(115deg, var(--perla), #d9effc);
 }
+.carta-inicio > :is(img, svg) { grid-column: 2 / 3; justify-self: center; }
 .carta-inicio strong { display: block; font-size: 1.25rem; font-weight: var(--peso-titulo); line-height: 1.2; }
 .carta-inicio-accion { display: block; margin-top: 5px; font-size: .94rem; font-weight: var(--peso-accion); }
-.carta-inicio img {
+.carta-inicio:not(.conoce-inicio) img {
   width: 58px;
   height: auto;
+  background: var(--blanco);
   border: 1px solid var(--blanco);
   border-radius: 8px;
   box-shadow: var(--sombra-carta);
   transform: rotate(8deg);
 }
+.diario-inicio, .retos-inicio {
+  min-height: 118px;
+  padding-block: 3px;
+}
+.cuaderno-inicio, .calendario-inicio {
+  width: 100%;
+  height: auto;
+  stroke: none;
+  filter: drop-shadow(0 5px 5px #25436338);
+}
+.pluma-inicio { filter: drop-shadow(1px 2px 1.3px #31211652); }
+.conoce-inicio {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(112px, 30vw, 132px);
+  padding-block: 17px;
+  border-color: transparent;
+  background: var(--cielo-nieves);
+}
+.conoce-inicio strong { font-size: 1.1875rem; font-weight: 650; letter-spacing: -.02em; }
+.conoce-inicio .carta-inicio-accion { font-size: clamp(.8125rem, 4vw, .875rem); line-height: 1.35; }
+.nieves-inicio {
+  position: absolute;
+  bottom: 0;
+  width: 160%;
+  height: 97%;
+  object-fit: cover;
+  object-position: center top;
+}
+.sello-reto { filter: drop-shadow(0 1.5px 1.7px #533b1540); }
 .carta-inicio:active { background: var(--azul-claro); }
 
 .pagina-retos {

@@ -13,11 +13,35 @@
   <link rel="stylesheet" href="./estilo.css">
   <link rel="stylesheet" href="./modulos/vision/vision.css">
   <link rel="stylesheet" href="./modulos/avisos/avisos.css">
+  <link rel="stylesheet" href="./modulos/contenido/retos.css">
   <link rel="stylesheet" href="./modulos/diario/diario.css">
   <title>Manifiesta con Nieves</title>
 </head>
 <body>
   <svg class="definiciones" aria-hidden="true"><symbol id="icono-compartir" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></symbol></svg>
+  <svg class="definiciones" aria-hidden="true">
+    <defs>
+      <linearGradient id="diario-marco" x2=".6" y2="1">
+        <stop stop-color="#b18339"/><stop offset=".33" stop-color="#ecd396"/>
+        <stop offset=".67" stop-color="#bd9142"/><stop offset="1" stop-color="#dfc17c"/>
+      </linearGradient>
+      <linearGradient id="diario-oro">
+        <stop stop-color="#9a6824"/><stop offset=".25" stop-color="#f1cb7d"/>
+        <stop offset=".5" stop-color="#fff1bd"/><stop offset=".75" stop-color="#c49b4e"/><stop offset="1" stop-color="#916022"/>
+      </linearGradient>
+      <linearGradient id="diario-pluma">
+        <stop stop-color="#0e2347"/><stop offset=".33" stop-color="#42679a"/>
+        <stop offset=".67" stop-color="#152f59"/><stop offset="1" stop-color="#081d3e"/>
+      </linearGradient>
+      <linearGradient id="diario-papel">
+        <stop stop-color="#b39052"/><stop offset=".33" stop-color="#fff7df"/>
+        <stop offset=".67" stop-color="#fffef9"/><stop offset="1" stop-color="#dab670"/>
+      </linearGradient>
+      <linearGradient id="diario-tapa" x2=".45" y2="1">
+        <stop stop-color="#f7f5ef"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f1eb"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <header id="cabecera">
     <a class="icono" href="#perfil" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
     <button class="icono" id="volver" type="button" aria-label="Cerrar carta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -148,12 +172,82 @@
           </span>
           <img src="./assets/cartas/reverso.webp" alt="" width="1024" height="1536">
         </a>
+        <a class="carta-inicio retos-inicio" href="#retos" data-navegar>
+          <span>
+            <strong>Retos</strong>
+            <span class="carta-inicio-accion">Ver retos <span aria-hidden="true">→</span></span>
+          </span>
+          <svg class="calendario-inicio" viewBox="0 0 130 110" aria-hidden="true">
+            <g transform="rotate(-9 64 54)">
+              <rect x="25" y="20" width="74" height="78" rx="7" fill="#ddd5c3"/>
+              <rect x="25" y="18" width="74" height="78" rx="7" fill="url(#diario-papel)"/>
+              <rect x="25" y="16" width="74" height="78" rx="7" fill="#fffdf8" stroke="#dac399" stroke-width=".65"/>
+              <rect x="25" y="13" width="74" height="78" rx="7" fill="url(#diario-tapa)" stroke="#fffcf5" stroke-width=".9"/>
+              <rect x="29" y="17" width="66" height="70" rx="4" stroke="url(#diario-marco)" stroke-width=".85"/>
+              <g fill="#c6b89a" stroke="#fdf9f2" stroke-width=".8">
+                <circle cx="38" cy="21" r="3"/><circle cx="54" cy="21" r="3"/>
+                <circle cx="70" cy="21" r="3"/><circle cx="86" cy="21" r="3"/>
+              </g>
+              <g fill="url(#diario-oro)">
+                <rect x="36" y="7" width="4" height="15" rx="2"/>
+                <rect x="52" y="7" width="4" height="15" rx="2"/>
+                <rect x="68" y="7" width="4" height="15" rx="2"/>
+                <rect x="84" y="7" width="4" height="15" rx="2"/>
+              </g>
+              <text x="62" y="35" text-anchor="middle" fill="var(--oro-texto)" font-size="7" font-weight="500" letter-spacing="1.1">RETOS</text>
+              <path d="M34 40H90" stroke="#dcc28a" stroke-width=".75"/>
+              <path d="M40 51H85M40 64H85M40 77H85" stroke="#e1e9ee" stroke-width="7" stroke-dasharray=".1 14.5"/>
+              <path d="M37 50l2.5 2.5 5-6m7 3.5 2.5 2.5 5-6m7 3.5 2.5 2.5 5-6" stroke="#33557a" stroke-width="1.65"/>
+            </g>
+            <g transform="translate(91 78)" class="sello-reto">
+              <circle r="16.5" fill="url(#diario-marco)" stroke="#fffcf5" stroke-width=".8"/>
+              <circle r="14.6" fill="url(#diario-tapa)"/>
+              <circle r="12.6" stroke="url(#diario-marco)" stroke-width=".6"/>
+              <path d="M-6.7 0l4.6 4.5L7 -5" stroke="#bf9342" stroke-width="2.7"/>
+            </g>
+          </svg>
+        </a>
+        <a class="carta-inicio diario-inicio" href="#diario" data-navegar>
+          <span>
+            <strong>Mi Diario</strong>
+            <span class="carta-inicio-accion">Abrir diario <span aria-hidden="true">→</span></span>
+          </span>
+          <svg class="cuaderno-inicio" viewBox="0 0 130 110" aria-hidden="true">
+            <g transform="rotate(-10 59 55)">
+              <rect x="25" y="12" width="65" height="88" rx="5" fill="#e1dccf"/>
+              <rect x="29" y="12" width="59" height="86" rx="4" fill="url(#diario-papel)"/>
+              <path d="M31 96H86" stroke="#d3ba88" stroke-width=".7"/>
+              <path d="M46 91H53V106l-3.5-3-3.5 3Z" fill="url(#diario-oro)"/>
+              <rect x="24" y="8" width="65" height="86" rx="5" fill="url(#diario-tapa)"/>
+              <path d="M31 9V93" stroke="#d4cdba" stroke-width="1.3" opacity=".6"/>
+              <path d="M32.5 10V93" stroke="#ffffff" stroke-width=".6"/>
+              <rect x="36.5" y="13" width="47" height="76" rx="2.5" stroke="url(#diario-marco)" stroke-width=".85"/>
+              <image href="./assets/logo-geometria.png" x="48" y="26" width="24" height="27"/>
+              <text x="60" y="68" text-anchor="middle" fill="var(--oro-texto)" font-size="7" font-weight="500" letter-spacing="1">DIARIO</text>
+            </g>
+            <g transform="translate(94 59) rotate(19)" class="pluma-inicio">
+              <rect x="-3.5" y="-35" width="7" height="52" rx="3.5" fill="url(#diario-oro)"/>
+              <path d="M-3.5 -16h7V14h-7z" fill="url(#diario-pluma)"/>
+              <path d="M-2.8 17h5.6l.8 6L0 32l-3.6-9z" fill="url(#diario-oro)"/>
+              <path d="M0 24v8M-3.5 -17h7" stroke-width=".7" stroke="#674917"/>
+              <circle cy="23" r=".92" fill="#58401b"/>
+              <path d="M1 -32v12" stroke="#97672c" stroke-width="1"/>
+            </g>
+          </svg>
+        </a>
         <a class="carta-inicio" href="#panel" data-navegar>
           <span>
             <strong>Mi Panel Visionario</strong>
             <span class="carta-inicio-accion">Abrir panel <span aria-hidden="true">→</span></span>
           </span>
           <img src="./modulos/vision/equilibrio.webp" alt="" loading="lazy">
+        </a>
+        <a class="carta-inicio conoce-inicio" href="#descubre" data-navegar>
+          <span>
+            <strong>Conoce a Nieves</strong>
+            <span class="carta-inicio-accion">Descubre mi historia <span aria-hidden="true">→</span></span>
+          </span>
+          <img class="nieves-inicio" src="./assets/nieves-garcia-porcel.webp" alt="" loading="lazy">
         </a>
         <section class="panel-inicio" id="decreto-inicio" hidden>
           <h2>Tu decreto de la semana</h2>
@@ -241,7 +335,7 @@
       <template id="plantilla-perfil">
         <!-- Estilos incluidos en la plantilla para que el perfil se pinte completo al montarlo. -->
         <style>
-          :host{--ink:var(--azul-profundo);--text:#344e73;--gold:#ab7515;--pale:#eddbb6;--champagne:var(--champan-satinado);--sky:linear-gradient(#3fa6ed0a,#3fa6ed0a),radial-gradient(ellipse 75% 82% at 57% 60%,#ccecff,#d7f0ff 22%,#e8f7ff 53%,#f2faff 79%,#fcfeff);font:16px/1.45 var(--fuente-app);color:var(--ink);background:#eff6fc}
+          :host{--ink:var(--azul-profundo);--text:#344e73;--gold:#ab7515;--pale:#eddbb6;--champagne:var(--champan-satinado);--sky:var(--cielo-nieves);font:16px/1.45 var(--fuente-app);color:var(--ink);background:#eff6fc}
           *{box-sizing:border-box}
           h1,h2,p{margin:0}
           button,input{font:inherit;color:inherit}
@@ -433,6 +527,7 @@
         <button data-i="sun" data-pop="Mis manifestaciones">Mis manifestaciones</button>
         </div></div>
         <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="registro">Crear mi cuenta</button></div></div>
+        <div id="historial-retos"></div>
         <button class="about" data-pop="Conoce a Nieves"><span><b>Conoce a Nieves</b>Descubre mi historia<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><img src="./assets/nieves-garcia-porcel.webp" alt=""></button>
         <p class="note">Vista previa · Estadísticas y favoritos de ejemplo</p>
         </section></main>
@@ -458,22 +553,52 @@
   </main>
   <nav id="menu-principal" aria-label="Navegación principal">
     <a href="#inicio">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Inicio</span>
-    </a>
-    <a href="#retos">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg><span>Retos</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 10.7 10.6 3a2.1 2.1 0 0 1 2.8 0l8.6 7.7M4.6 9v9.8A2.2 2.2 0 0 0 6.8 21h10.4a2.2 2.2 0 0 0 2.2-2.2V9"/>
+        <path d="M12 16.7l-3.1-3.1c-2.1-2.4 1.2-5 3.1-2.6 1.9-2.4 5.2.2 3.1 2.6Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Inicio</span>
     </a>
     <a href="#cartas" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 18-3-1a2 2 0 0 1-1.3-2.5L5.5 5a2 2 0 0 1 2.5-1.3l3.5 1"/><rect x="9" y="5" width="12" height="16" rx="2"/><path d="M15 9c0 2.4-1.4 4-3 4 1.6 0 3 1.6 3 4 0-2.4 1.4-4 3-4-1.6 0-3-1.6-3-4Z"/></svg><span>Cartas</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8.4 3.5 4 4.8Q2 5.4 2.5 7.3L5.5 18Q5.9 19.5 8.5 20"/>
+        <rect x="8" y="3.8" width="12.7" height="17" rx="2.4" transform="rotate(10 14 12)"/>
+        <path d="M14.4 8.2q.7 3.6 3.6 4.1-3 .5-3.6 4.1-.6-3.5-3.6-4.1 3-.6 3.6-4.1Z"/>
+      </svg>
+      <span>Cartas</span>
+    </a>
+    <a href="#retos">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10.4 20.6H5.5a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3h11.1a3 3 0 0 1 3 3v2.6"/>
+        <path d="M3 9.7h16.3M7 2.5v4m8-4v4"/>
+        <circle cx="17" cy="17" r="5.3"/>
+        <path d="m14.7 17 1.6 1.5 3-3.2"/>
+      </svg>
+      <span>Retos</span>
     </a>
     <a href="#diario">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h3m-3 5h3m-3 5h3m6-9h5m-5 4h5"/></svg><span>Diario</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.2 6.2v-.9a2.4 2.4 0 0 0-2.4-2.4H6.2a2.4 2.4 0 0 0-2.4 2.4v13.5a2.4 2.4 0 0 0 2.4 2.4h9.6a2.4 2.4 0 0 0 2.4-2.4v-2"/>
+        <path d="M7.2 3v18M10 7.3h5"/>
+        <path d="m12 18 .8-3.2 7.3-8.2c1.4-1.5 3.4.3 2 1.9L15 17Z"/>
+      </svg>
+      <span>Diario</span>
     </a>
     <a href="#panel">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M11 3v18M3 14h8m0-5h10"/></svg><span>Panel</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2.5" y="3" width="19" height="18" rx="2.7"/>
+        <path d="M11 3v18M2.5 14H11m0-4h10.3"/>
+        <path d="M13.5 14h5v4.5h-5Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Visión</span>
     </a>
     <a href="#descubre">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Descubre</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/>
+        <path d="M16.5 7.5 13.8 14l-6.3 2.5 2.6-6.4Z"/>
+        <path d="m10.1 10.1 6.4-2.6-2.7 6.5Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Descubre</span>
     </a>
   </nav>
   <dialog id="guia" aria-labelledby="titulo-guia">
