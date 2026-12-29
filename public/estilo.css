@@ -236,7 +236,7 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   justify-content: center;
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
   height: var(--alto-menu);
-  background: var(--azul-celeste);
+  background: var(--champan-satinado);
 }
 #menu-principal a {
   display: flex;
@@ -244,7 +244,7 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   align-items: center;
   justify-content: center;
   gap: 1px;
-  color: var(--blanco);
+  color: var(--azul-profundo);
   font-size: clamp(.625rem, 3.15vw, .75rem);
   line-height: 1.3;
   font-weight: var(--peso-menu);
@@ -260,8 +260,8 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   stroke-width: 1.55;
   transition: background-color .18s ease;
 }
-#menu-principal a[aria-current] { color: #fff0c1; font-weight: var(--peso-accion); }
-#menu-principal a[aria-current] svg { background: #ffffff22; }
+#menu-principal a[aria-current] { font-weight: var(--peso-accion); }
+#menu-principal a[aria-current] svg { background: #fff8; }
 #menu-principal a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 #menu-principal a:active { background: #ffffff16; }
 .encabezado-cartas {
