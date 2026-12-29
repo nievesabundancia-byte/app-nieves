@@ -22,7 +22,7 @@ body:has(#retos:not([hidden]))::before {background:linear-gradient(white,#f3faff
 .r-activo h2 {margin:8px 26px;line-height:1.1}
 .r-activo small,.r-ficha small,.r-plan>small {display:block;font-weight:600}
 .r-activo progress {width:72%;display:block;height:6px;margin:8px auto 16px;accent-color:#ba8831}
-.r-dias {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin-bottom:16px}
+.r-dias {display:grid;grid-template-columns:repeat(var(--columnas,7),minmax(0,1fr));gap:clamp(3px,1vw,8px);margin-bottom:16px}
 .r-dias button {flex-direction:column;min-height:52px;line-height:1.15;background:white;border:1px solid #cfe2f3;border-radius:10px;font-size:1.05rem}
 .r-dias small {font-size:.71rem}
 .r-dias button:disabled {background:#f5f7fa;color:#707b91;cursor:default}
@@ -90,3 +90,12 @@ dialog.r-fiesta.r-final[open] {background:radial-gradient(ellipse at 50% 35%,#ff
 .r-horizontal.r-original::before {background:linear-gradient(180deg,transparent 28%,#061f4933 44%,#051e48e8 88%)}
 .r-original strong {font-size:clamp(1.7rem,6.6vw,2.1rem)}
 .r-ficha .r-horizontal img {object-position:center 36%}
+
+.r-previo {margin:16px 0;padding:16px;background:white;border-radius:18px;box-shadow:0 6px 24px #18447810}
+.r-previo h3 {margin:0 0 12px;font-size:1.04rem}
+.r-previo small {margin:0;color:inherit}
+.r-previo .r-dias {margin-bottom:10px}
+.r-resumen {margin:0;line-height:1.45;overflow-wrap:anywhere}
+.r-acceso {padding:16px;background:#fff9ed;border:1px solid #ebd6a5;border-radius:16px;text-align:center;max-width:38ch}
+.r-acceso p {margin:0 0 8px}
+.r-acceso a {color:var(--azul-profundo);font-weight:600;display:inline-flex;align-items:center;min-height:44px}

@@ -5,6 +5,7 @@ import { actividades, calendario, ficha, portadaReto } from './programa.js';
 
 const lista=document.querySelector('#retos-catalogo');
 const api='/api/contenido/catalogo';
+const apiAdmin='/api/contenido/admin';
 const clave='nieves.retos.v1';
 const aviso=nodo('p','','r-aviso');
 aviso.setAttribute('role','status');
@@ -15,14 +16,25 @@ const proximamente=r=>r.inicio && r.inicio>hoy();
 const fechas=r=>[r.inicio && fecha(r.inicio),r.fin && fecha(r.fin)].filter(Boolean).join(' – ');
 const avance=(r,p)=>Math.round(p.hechos.length/r.duracionDias*100);
 const siguiente=(r,p)=>Math.max(0,r.dias.findIndex((_,j)=>!p.hechos.includes(j)));
-const activos=()=>retos.filter(r=>estado[r.id] && !estado[r.id].fin);
+const progreso=r=>r.dias?.length ? estado[r.id] : undefined;
+const activos=()=>retos.filter(r=>progreso(r) && !progreso(r).fin);
 let retos=[],catalogo=[],estado={},ocupado=false,primero=true,vista='lista',pendiente;
 const elegidos=new Map();
-async function pedir(ruta='') {
-  const res=await fetch(api+ruta);
-  const data=await res.json();
-  if(!res.ok) throw Error(data.error||'No se pudo abrir el reto.');
+async function pedir(ruta='',base=api) {
+  const res=await fetch(base+ruta,{redirect:'manual',cache:'no-store'});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok || !data) throw Object.assign(Error(data?.error||'No se pudo abrir el reto.'),{
+    status:res.type==='opaqueredirect' || res.status===401 ? 403 : res.status
+  });
   return data;
+}
+// Access puede limitar la sesión al área de administración. Nunca seguir el login desde fetch.
+async function obtener(id,audio=false) {
+  try { return await pedir('/'+id+(audio?'/reproducir':'')); }
+  catch(e) {
+    if(e.status!==403) throw e;
+    return pedir('/'+id+(audio?'/reproducir':'/practica'),apiAdmin);
+  }
 }
 function error(e) {
   aviso.textContent=e.message;
@@ -74,7 +86,7 @@ function enfocar(r) {
   lista.querySelector('[data-reto="'+r.id+'"]')?.scrollIntoView({block:'center'});
 }
 function portada(r,hero=false) {
-  const p=estado[r.id];
+  const p=progreso(r);
   const b=portadaReto(r,hero?'horizontal':'vertical',()=>presentar(r));
   const tag=p?.fin?'✓ Completado':p?'En curso · '+avance(r,p)+' %':proximamente(r)?'Próximamente':r.nuevo?'Nuevo':hero?'Reto destacado':'';
   if(hero && !r.horizontal)b.classList.add('r-original');
@@ -91,7 +103,7 @@ function grupo(titulo,items) {
 }
 function principal() {
   mostrar('lista');
-  const destacado=retos.find(r=>(r.destacado || retos.length===1) && !estado[r.id] && (!r.fin||r.fin>=hoy()));
+  const destacado=retos.find(r=>(r.destacado || retos.length===1) && !progreso(r) && (!r.fin||r.fin>=hoy()));
   if(destacado) lista.append(portada(destacado,true));
   for(const r of activos()) {
     const p=estado[r.id];
@@ -112,8 +124,8 @@ function principal() {
     if(p.hora) caja.append(nodo('p','Recordatorio en la app · '+p.hora));
     lista.append(caja);
   }
-  grupo(activos().length||destacado?'Explora más retos':'Elige tu reto',retos.filter(r=>!estado[r.id] && r!==destacado));
-  grupo('Mis retos completados',retos.filter(r=>estado[r.id]?.fin));
+  grupo(activos().length||destacado?'Explora más retos':'Elige tu reto',retos.filter(r=>!progreso(r) && r!==destacado));
+  grupo('Mis retos completados',retos.filter(r=>progreso(r)?.fin));
   if(!retos.length) lista.append(nodo('p','Próximamente'));
   lista.append(boton('Actualizar retos',cargar,'r-actualizar'));
 }
@@ -136,7 +148,7 @@ function actualizarHora(){
 }
 setInterval(()=>{if(!document.hidden && seccionActiva()==='inicio') actualizarHora();},60000);
 function reiniciar(r) {
-  if(confirm('¿Volver al primer día? Se reiniciará tu progreso actual.')) unirse(r);
+  if(confirm('¿Volver al primer día? Se reiniciará tu progreso actual.')) unirse(r,0,true);
 }
 function abandonar(r) {
   if(!confirm('¿Abandonar este reto y descartar el avance actual?'))return;
@@ -147,14 +159,38 @@ function abandonar(r) {
     principal();
   });
 }
-function unirse(r) {
+function acceso(r,i=0) {
+  const acciones=lista.querySelector('.r-acciones');
+  acciones.querySelector('.r-acceso')?.remove();
+  const caja=nodo('div','','r-acceso');
+  caja.setAttribute('role','status');
+  const enlace=nodo('a','Entrar como administradora →');
+  enlace.href=apiAdmin+'/'+r.id+'/abrir?dia='+(i+1);
+  caja.append(nodo('p','Este reto es Premium. Puedes ver el plan de cada día. Para abrir las prácticas necesitas una sesión con acceso Premium.'),enlace);
+  acciones.prepend(caja);
+  caja.scrollIntoView({block:'center'});
+}
+async function iniciar(r,i,reinicio=false) {
+  if(!r.dias?.length) throw Error('Este reto aún no tiene días disponibles.');
+  const p=estado[r.id];
+  if(!p || reinicio) {
+    await guardar(r,{titulo:r.titulo,hechos:[],historial:p?.historial||[]});
+    aviso.textContent=reinicio?'Reto reiniciado.':'Te has unido a «'+r.titulo+'».';
+  } else if(p.fin) return presentar(r);
+  elegidos.delete(r.id);
+  if(!r.progresivo && r.dias[i]) elegidos.set(r.id,i);
+  enfocar(r);
+}
+function unirse(r,i,reinicio=false) {
   operar(async()=>{
-    if(!r.dias) Object.assign(r,await pedir('/'+r.id));
-    if(!r.dias.length) throw Error('Este reto aún no tiene días disponibles.');
-    await guardar(r,{titulo:r.titulo,hechos:[],historial:estado[r.id]?.historial||[]});
-    elegidos.delete(r.id);
-    enfocar(r);
-    aviso.textContent='Te has unido a «'+r.titulo+'».';
+    if(!r.dias) {
+      try { Object.assign(r,await obtener(r.id)); }
+      catch(e) {
+        if(e.status===403) return acceso(r,i);
+        throw e;
+      }
+    }
+    await iniciar(r,i,reinicio);
   });
 }
 async function compartir(r,logro=false) {
@@ -166,15 +202,22 @@ async function compartir(r,logro=false) {
   } catch(e) { if(e.name!=='AbortError') prompt('Copia este enlace',url); }
 }
 function presentar(r) {
-  const c=ficha(r);
+  let elegido;
+  const previo=estado[r.id];
+  const inicial=previo && !previo.fin ? r.avance?.findIndex((_,j)=>!previo.hechos.includes(j)) : 0;
+  const c=ficha(r,{inicial,seleccionar:i=>{
+    elegido=i;
+    const enlace=lista.querySelector('.r-acceso a');
+    if(enlace) enlace.href=apiAdmin+'/'+r.id+'/abrir?dia='+(i+1);
+  }});
   const a=c.querySelector('.r-acciones');
-  const p=estado[r.id];
+  const p=progreso(r);
   if(p?.fin) {
     a.append(boton('Volver a hacerlo',()=>reiniciar(r)),boton('Compartir mi logro',()=>compartir(r,true),''));
     c.querySelectorAll('li').forEach((li,i)=>li.append(boton('Repasar',()=>plan(r,i),'')));
-  } else if(p) a.append(boton('Continuar mi reto',()=>enfocar(r)));
-  else if(proximamente(r)||r.fin && r.fin<hoy()) a.append(nodo('b',proximamente(r)?'Empieza el '+fecha(r.inicio):'Inscripción cerrada'));
-  else a.append(boton('Unirme al reto',()=>unirse(r)));
+  } else if(p) a.append(boton('Continuar mi reto',()=>unirse(r,elegido)));
+  else if(!estado[r.id] && (proximamente(r)||r.fin && r.fin<hoy())) a.append(nodo('b',proximamente(r)?'Empieza el '+fecha(r.inicio):'Inscripción cerrada'));
+  else a.append(boton(estado[r.id]?'Continuar mi reto':'Unirme al reto',()=>unirse(r,elegido)));
   if(fechas(r)) a.prepend(nodo('p',fechas(r)));
   a.append(boton('Invitar a una amiga',()=>compartir(r),''));
   mostrar('ficha',boton('‹ Volver a Retos',principal,''),c);
@@ -209,7 +252,7 @@ function plan(r,i,paso=-1) {
     if(a.tipo==='audio') {
       const audio=catalogo.find(x=>x.id===a.audio);
       if(audio)c.append(boton('Escuchar · '+duracion(audio.duracion),()=>abrirReproductor({...audio,
-        fuente:audio.audio|| (async()=>(await pedir('/'+a.audio+'/reproducir')).url)})));
+        fuente:audio.audio|| (async()=>(await obtener(a.audio,true)).url)})));
     }
     if(a.tipo==='ejercicio') c.append(boton('Escribir en mi diario',()=>diario(r,i+'-'+paso,a.texto),'r-actividad'));
     c.append(paso+1<items.length?boton('Siguiente actividad',()=>ir(paso+1)):hecho?boton('Volver al reto',cerrar):terminar());
@@ -275,20 +318,32 @@ async function cargar() {
     catalogo=await pedir();
     estado=JSON.parse(localStorage.getItem(clave)||'{}');
     retos=catalogo.filter(x=>x.tipo==='reto').sort((a,b)=>(a.orden||0)-(b.orden||0));
-    const visibles=await Promise.all(retos.map(async r=>{
-      if(!estado[r.id] || r.dias)return r;
-      try { return {...r,...await pedir('/'+r.id)}; }
-      catch { aviso.textContent='Hay un reto que no se pudo abrir. Recarga para volver a intentarlo.';return null; }
+    const params=new URLSearchParams(location.search);
+    const abrir=seccionActiva()==='retos' && params.get('abrirReto');
+    let fallo;
+    await Promise.all(retos.map(async r=>{
+      if((!estado[r.id] && abrir!==r.id) || r.dias)return;
+      try { Object.assign(r,await obtener(r.id)); }
+      catch(e) {
+        if(abrir===r.id) fallo=e;
+        else if(e.status!==403) aviso.textContent='Hay un reto que no se pudo abrir. Pulsa Actualizar retos para volver a intentarlo.';
+      }
     }));
-    retos=visibles.filter(Boolean);
     primero=false;
     accesos();
     actualizarHora();
     if(vista==='lista')principal();
-    const invitacion=new URLSearchParams(location.search).get('reto');
+    const invitacion=abrir || params.get('reto');
     const destino=retos.find(r=>r.id===invitacion);
     if(destino && seccionActiva()==='retos'){
       history.replaceState(null,'',location.pathname+'#retos');
+      if(abrir && (estado[abrir] || (!proximamente(destino) && (!destino.fin || destino.fin>=hoy())))) {
+        const i=Number(params.get('dia'))-1;
+        if(!fallo) return iniciar(destino,i);
+        presentar(destino);
+        if(fallo.status===403) return acceso(destino,i>=0?i:0);
+        throw fallo;
+      }
       presentar(destino);
     }
   }).finally(()=>{pendiente=null;});
