@@ -90,6 +90,9 @@ function listar() {
       if (tipo === 'audio' && item.estado === 'publicado') acciones.append(boton('Editar audio', () => abrirAudio(item)));
       if (tipo === 'reto') {
         if(item.estado==='publicado'){
+          const abrir=nodo('a','Abrir reto por días');
+          abrir.href=api+'/'+item.id+'/abrir';
+          acciones.append(abrir);
           const ajustes=nodo('details');
           ajustes.append(nodo('summary','Orden y etiquetas'));
           const valores={};

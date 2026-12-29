@@ -60,6 +60,23 @@ async function atender(request, env, [grupo, id, accion, archivo]) {
     if (!id && metodo === 'POST') return guardar(env.CONTENIDO_DB, await request.json());
     const anterior = idValido(id) && await leer(env.CONTENIDO_DB, id);
     if (!anterior) return error('Contenido no encontrado.', 404);
+    // Esta ruta está detrás de Access y de la comprobación de administradora de arriba.
+    // La URL de vuelta solo identifica el reto. La app debe pedir el contenido con su sesión.
+    if (metodo === 'GET' && ['abrir','practica','reproducir'].includes(accion)) {
+      if (anterior.estado !== 'publicado') return error('Contenido no encontrado.',404);
+      if (accion === 'reproducir' && anterior.tipo === 'audio') {
+        return Response.json({ url: vistaPublica(anterior, env.MEDIA_BASE_URL).audio ||
+          await enlaceTemporal(id, env, anterior.duracion) });
+      }
+      if (anterior.tipo !== 'reto' || accion === 'reproducir') return error('Reto no encontrado.',404);
+      if (accion === 'abrir') {
+        const destino = new URL('/?abrirReto='+id+'#retos',url.origin);
+        const dia = Number(url.searchParams.get('dia'));
+        if (Number.isInteger(dia) && dia>0 && dia<=anterior.dias.length) destino.searchParams.set('dia',dia);
+        return Response.redirect(destino.href,303);
+      }
+      return Response.json(vistaPublica(anterior,env.MEDIA_BASE_URL,true));
+    }
     if (metodo === 'PUT' && !accion) return guardar(env.CONTENIDO_DB, await request.json(), anterior);
     if (metodo === 'POST' && accion === 'publicar') return publicar(env, anterior, (await request.json()).revision);
     if (metodo === 'POST' && accion === 'duplicar' && anterior.tipo === 'reto') {

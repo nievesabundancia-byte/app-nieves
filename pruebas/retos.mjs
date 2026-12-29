@@ -69,6 +69,9 @@ const ficha=(await api('catalogo')).find(x=>x.id===premium.id);
 assert.equal(ficha.avance[0],'Avance 1');
 assert.ok(!JSON.stringify(ficha).includes('Solo al participar'));
 await api('catalogo/'+premium.id,'GET',undefined,403,false);
+for(const ruta of [premium.id+'/abrir',premium.id+'/practica',audio.id+'/reproducir']) {
+  await api('admin/'+ruta,'GET',undefined,403,false);
+}
 const cambio=await api('admin/'+reto.id,'PUT',{revision:publicado.revision,nuevo:true,orden:5});
 assert.equal(cambio.dias.length,3);
 assert.equal(cambio.orden,5);
