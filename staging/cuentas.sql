@@ -16,3 +16,6 @@ CREATE TABLE IF NOT EXISTS progreso (
   clave TEXT NOT NULL, valor TEXT NOT NULL, version TEXT NOT NULL,
   PRIMARY KEY(cuenta, clave)
 );
+CREATE TABLE IF NOT EXISTS codigos_correo (
+  correo TEXT, uso TEXT, huella TEXT, vence INTEGER, PRIMARY KEY(correo,uso)
+);

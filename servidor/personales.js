@@ -2,10 +2,15 @@ import { areas } from '../public/modulos/inicio/contenido.js';
 
 const grande = ['retos','diario','panel','borrador'];
 const esCarta = ruta => /^carta\/\d{4}-\d{2}-\d{2}$/.test(ruta);
+const esAudio = ruta => /^audio\/[a-zA-Z0-9_-]{1,80}$/.test(ruta);
 function valido(ruta,valor,id) {
   if (ruta==='borrador' && valor===null) return true;
   if (esCarta(ruta)) return typeof valor==='string' && /^geo-(0[1-9]|[1-5]\d|6[0-4])$/.test(valor);
   if (!valor || typeof valor!=='object' || Array.isArray(valor)) return false;
+  if(esAudio(ruta))return Number.isFinite(valor.segundo) && valor.segundo>=0 && valor.segundo<=86400 &&
+    typeof valor.favorito==='boolean' && typeof valor.terminado==='boolean' && typeof valor.titulo==='string' && valor.titulo.length<=180 &&
+    [0.75,1,1.25,1.5,2].includes(valor.velocidad) &&
+    Object.keys(valor).every(k=>['segundo','favorito','terminado','titulo','velocidad'].includes(k));
   switch (ruta) {
     case 'retos': return Object.entries(valor).every(([k,r])=>/^[a-z0-9-]{1,60}$/.test(k) && r &&
       typeof r.titulo==='string' && Array.isArray(r.hechos) && r.hechos.length<=90 &&
@@ -27,7 +32,12 @@ export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
   const conflicto = () => responder({error:'Hay cambios más recientes en tu cuenta. Recarga antes de continuar.'},409);
   const lectura = request.method==='GET';
   if (!lectura && request.method!=='PUT') return invalido();
-  if (![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta)) return invalido();
+  if(lectura && ruta==='favoritos'){
+    const {results}=await db.prepare("SELECT clave,valor FROM progreso WHERE cuenta=? AND clave LIKE 'audio/%'").bind(id).all();
+    const favoritos=results.map(r=>({id:r.clave.slice(6),...JSON.parse(r.valor)})).filter(a=>a.favorito);
+    return responder({favoritos});
+  }
+  if (![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta) && !esAudio(ruta)) return invalido();
   const cambio = lectura ? null : await request.json().catch(()=>null);
   if (!lectura && (!cambio || !valido(ruta,cambio.valor,id) ||
       !(cambio.version===null || typeof cambio.version==='string' && /^[a-f0-9-]{32,64}$/.test(cambio.version)))) return invalido();
@@ -41,7 +51,13 @@ export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
     const onlyIf = cambio.version ? {etagMatches:cambio.version} : {etagDoesNotMatch:'*'};
     // Se conserva una marca nula al descartar un borrador, también con control de versión.
     const escrito = await bucket.put(clave,JSON.stringify(cambio.valor),{onlyIf});
-    return escrito ? responder({version:escrito.etag}) : conflicto();
+    if(!escrito)return conflicto();
+    // Una subida que termine después de eliminar la cuenta no debe dejar un archivo huérfano.
+    if(!await db.prepare('SELECT id FROM cuentas WHERE id=?').bind(id).first()){
+      await bucket.delete(clave);
+      return responder({error:'Cuenta no disponible.'},401);
+    }
+    return responder({version:escrito.etag});
   }
 
   const leer = async () => {

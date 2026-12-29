@@ -1,3 +1,4 @@
+import { usuaria, abrirRegistro } from '../cuenta.js';
 import { crearTranscripcion } from './transcripcion.js';
 
 const icono = trazos => `<svg viewBox="0 0 24 24" aria-hidden="true">${trazos}</svg>`;
@@ -22,6 +23,50 @@ let dialogo;
 let audio;
 let solicitud = 0;
 let transcripcion;
+let escucha;
+function guardarEscucha(forzar=false) {
+  const actual=escucha;
+  if(!actual || !Number.isFinite(audio.duration) || !audio.duration || audio.readyState<1) return;
+  const segundo=audio.ended ? 0 : Math.floor(audio.currentTime);
+  if(!forzar && Math.abs(actual.datos.segundo-segundo)<15)return;
+  const datos={...actual.datos,segundo,velocidad:audio.playbackRate,terminado:audio.ended};
+  if(JSON.stringify(datos)===actual.ultimo)return;
+  actual.datos=datos;
+  actual.ultimo=JSON.stringify(datos);
+  actual.registro.escribir(datos).catch(error=>{
+    if(escucha!==actual)return;
+    actual.ultimo=null;
+    avisar('No se guardó el avance. '+error.message);
+  });
+}
+async function prepararEscucha(id,titulo,turno) {
+  const favorito=dialogo.querySelector('.favorito-audio');
+  favorito.hidden=true;
+  if(!usuaria || !/^[a-zA-Z0-9_-]{1,80}$/.test(id||'') || !document.querySelector('#cuenta'))return;
+  const registro=await abrirRegistro('audio/'+id);
+  if(solicitud!==turno)return;
+  const datos={segundo:0,velocidad:1,favorito:false,terminado:false,...registro.valor,titulo:titulo.slice(0,180)};
+  const actual=escucha={datos,registro};
+  const velocidad=dialogo.querySelector('select');
+  velocidad.value=String(datos.velocidad);
+  audio.defaultPlaybackRate=audio.playbackRate=datos.velocidad;
+  function pintar(){
+    favorito.hidden=false;
+    favorito.textContent=actual.datos.favorito?'Quitar de favoritas':'Guardar en favoritas';
+    favorito.setAttribute('aria-pressed',String(actual.datos.favorito));
+  }
+  pintar();
+  favorito.onclick=async()=>{
+    favorito.disabled=true;
+    actual.datos.favorito=!actual.datos.favorito;
+    try{await registro.escribir(actual.datos);}
+    catch(e){actual.datos.favorito=!actual.datos.favorito;if(escucha===actual)avisar(e.message);}
+    finally{favorito.disabled=false;if(escucha===actual)pintar();}
+  };
+  if(datos.segundo>0) audio.addEventListener('loadedmetadata',()=>{
+    if(escucha===actual && datos.segundo<audio.duration)audio.currentTime=datos.segundo;
+  },{once:true});
+}
 
 export function reproductorAbierto() {
   return dialogo?.open ?? false;
@@ -81,6 +126,7 @@ function crearReproductor() {
           <button type="button" class="seguir-audio" hidden>Seguir el audio</button>
         </div>
         <div id="transcripcion" role="region" aria-label="Transcripción" tabindex="0" hidden></div>
+        <button type="button" class="favorito-audio" hidden>Guardar en favoritas</button>
         <p class="reproductor-aviso" role="status" hidden></p>
       </section>
       <audio preload="metadata"></audio>
@@ -127,6 +173,10 @@ function crearReproductor() {
     audio.addEventListener(evento, mostrarTiempo);
   }
   for (const evento of ['play', 'pause', 'ended', 'emptied']) audio.addEventListener(evento, mostrarBoton);
+  audio.addEventListener('timeupdate',()=>guardarEscucha());
+  for(const evento of ['pause','ended','seeked'])audio.addEventListener(evento,()=>guardarEscucha(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarEscucha(true);});
+  window.addEventListener('pagehide',()=>guardarEscucha(true));
   audio.addEventListener('playing', () => avisar());
   audio.addEventListener('error', () => {
     if (dialogo.open) avisar('No se pudo cargar el audio. Cierra el reproductor y vuelve a abrirlo.');
@@ -136,6 +186,7 @@ function crearReproductor() {
     const ritmo = Number(velocidad.value);
     audio.defaultPlaybackRate = ritmo;
     audio.playbackRate = ritmo;
+    guardarEscucha(true);
   });
   for (const salto of saltos) salto.addEventListener('click', () => irA(audio.currentTime + Number(salto.dataset.salto)));
   play.addEventListener('click', () => {
@@ -145,6 +196,8 @@ function crearReproductor() {
 
   function cerrar() {
     solicitud++;
+    guardarEscucha(true);
+    escucha=undefined;
     audio.pause();
     transcripcion.cargar();
     dialogo.close();
@@ -187,6 +240,14 @@ export async function abrirReproductor({ id, titulo, descripcion, practica, fuen
   dialogo.showModal();
 
   try {
+    if(usuaria){
+      play.disabled=true;
+      audio.removeAttribute('src');
+      audio.load();
+      try{await prepararEscucha(id,titulo,turno);}
+      catch{if(turno===solicitud)avisar('No se pudo recuperar el avance de este audio.');}
+      if(turno!==solicitud)return;
+    }
     if (typeof fuente === 'function') {
       audio.removeAttribute('src');
       audio.load();

@@ -1125,3 +1125,9 @@ body:has(#perfil:not([hidden])) #contenido { margin:0; }
 #practica-bienvenida .duracion { margin:0; }
 #practica-bienvenida button { flex:none; padding-inline:16px; min-width:0; width:auto; }
 @media (max-width:350px) { #practica-bienvenida { flex-wrap:wrap; } }
+
+.reproductor .favorito-audio:not([hidden]) {
+  display:block;margin:10px auto 0;background:none;color:var(--azul-profundo);
+  border:none;font:inherit;font-weight:500;min-height:44px;text-decoration:underline;
+  text-decoration-color:#c3a262;text-underline-offset:5px;
+}

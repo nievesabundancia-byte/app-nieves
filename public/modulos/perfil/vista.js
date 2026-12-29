@@ -1,4 +1,6 @@
-import { usuaria, identificar, salirCuenta } from '../cuenta.js';
+import { opcionesSeguridad } from './seguridad.js';
+import { abrirReproductor } from '../contenido/reproductor.js';
+import { favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar } from '../cuenta.js';
 import { navegar, seccionActiva } from '../navegacion.js';
 import { editarDeseo } from '../inicio/vista.js';
 
@@ -28,13 +30,43 @@ function error(input,message=''){
  hint.hidden=!message;
  input.setAttribute('aria-invalid',String(!!message));
 }
-form.oninput=e=>error(e.target);
+const codigo=$('#codigo');
+let restablecer=false;
+function camposCodigo(){
+ const solicitar=correoDisponible && !correo.value.trim().toLowerCase().endsWith('@example.invalid');
+ $('#codigoCampo').hidden=!restablecer && (nombre.disabled || !solicitar);
+ $('#enviarCodigo').hidden=!solicitar;
+ $('#codigoCampo label').textContent=restablecer ? (solicitar?'Código de correo o clave de recuperación':'Clave de recuperación') : 'Código de confirmación';
+ codigo.disabled=$('#codigoCampo').hidden;
+}
+form.oninput=e=>{
+ error(e.target);
+ if(e.target===correo){ codigo.value='';camposCodigo();$('#mensajeCuenta').hidden=true; }
+};
+$('#enviarCodigo').onclick=async()=>{
+ if(!correo.value || !correo.validity.valid)return error(correo,'Escribe un correo válido.');
+ const boton=$('#enviarCodigo');
+ boton.disabled=true;
+ const mensaje=$('#mensajeCuenta');
+ mensaje.hidden=false;
+ mensaje.textContent='Enviando…';
+ try{
+   await solicitarCodigo(correo.value,restablecer?'recuperar':'registro');
+   mensaje.textContent='Revisa tu correo. El código caduca en 10 minutos. Puedes solicitar otro en un minuto.';
+   codigo.focus();
+ } catch(e){mensaje.textContent=e.message;}
+ finally {boton.disabled=false;}
+};
+$('#olvido').onclick=()=>mostrar('recuperar');
 form.onsubmit=async e=>{
  e.preventDefault();
  correo.value=correo.value.trim();
  error(nombre,!nombre.disabled&&!nombre.value.trim()?'Escribe tu nombre.':'');
  error(correo,!correo.value?'Escribe tu correo.':correo.validity.typeMismatch?'Revisa el formato del correo.':'');
- error(clave,!clave.value.trim()?'Escribe una contraseña.':!nombre.disabled && [...clave.value].length<15?'Usa al menos 15 caracteres.':'');
+ error(clave,!clave.value.trim()?'Escribe una contraseña.':(!nombre.disabled || restablecer) && [...clave.value].length<15?'Usa al menos 15 caracteres.':'');
+ if(!nombre.disabled && !correoDisponible && !correo.value.toLowerCase().endsWith('@example.invalid'))
+   error(correo,'Usa una dirección de prueba como nombre@example.invalid.');
+ error(codigo,!codigo.disabled && !codigo.value.trim()?'Escribe el código para continuar.':'');
  $('#errorCuenta').hidden=true;
  const invalid=form.querySelector('[aria-invalid=true]');
  if(invalid){invalid.focus();return}
@@ -42,16 +74,24 @@ form.onsubmit=async e=>{
  form.inert = true;
  $('#crear').textContent = 'Un momento…';
  try {
-   await identificar(!nombre.disabled,nombre.value.trim(),correo.value,clave.value);
+   if(restablecer){
+     await recuperar(correo.value,clave.value,codigo.value.trim());
+     mostrar('acceso');
+     $('#mensajeCuenta').hidden=false;
+     $('#mensajeCuenta').textContent='Contraseña actualizada. Inicia sesión con la nueva contraseña.';
+     form.inert=false;
+     return;
+   }
+   await identificar(!nombre.disabled,nombre.value.trim(),correo.value,clave.value,codigo.value.trim());
  } catch (causa) {
    $('#errorCuenta').textContent=causa.message;
    $('#errorCuenta').hidden=false;
-   $('#crear').textContent=nombre.disabled?'Iniciar sesión':'Crear mi cuenta';
+   $('#crear').textContent=restablecer?'Restablecer contraseña':nombre.disabled?'Iniciar sesión':'Crear mi cuenta';
    form.inert=false;
    clearSecret();
  }
 };
-function clearSecret(){clave.value='';reveal(false)}
+function clearSecret(){clave.value='';codigo.value='';reveal(false)}
 window.addEventListener('pagehide',clearSecret);
 
 const claveVista='nieves.perfil.vista';
@@ -88,13 +128,16 @@ function mostrar(destino) {
   }
   if (destino === 'bienvenida') form.reset();
   const acceso = destino === 'acceso';
-  const vista = acceso ? 'registro' : destino;
+  restablecer=destino==='recuperar';
+  const vista = acceso || restablecer ? 'registro' : destino;
   all('section').forEach(el => el.hidden = el.id !== vista);
   if (vista === 'registro') {
     $('#errorCuenta').hidden=true;
     clave.autocomplete=acceso ? 'current-password' : 'new-password';
     clave.placeholder=acceso ? 'Tu contraseña' : 'Mínimo 15 caracteres';
-    [nombre, correo, clave].forEach(campo => error(campo));
+    $('#mensajeCuenta').hidden=true;
+    $('#olvido').hidden=!acceso;
+    [nombre, correo, clave,codigo].forEach(campo => error(campo));
     $('#regTitle').textContent = acceso ? 'Inicia sesión' : 'Crea tu cuenta';
     $('#regText').textContent = acceso ? 'Retoma tu práctica donde la dejaste.' : 'Guarda tus deseos, tu diario y tus avances en un mismo lugar.';
     nombre.disabled = $('#nombreCampo').hidden = acceso;
@@ -103,6 +146,18 @@ function mostrar(destino) {
     $('#alternate').textContent = acceso ? 'Crea tu cuenta' : 'Inicia sesión';
     $('#alternate').dataset.go = acceso ? 'registro' : 'acceso';
     $('#registro header button').dataset.go = modo ? 'perfil' : 'bienvenida';
+    const nota=$('#registro .note');
+    nota.lastChild.textContent=correoDisponible?'Usa una contraseña exclusiva para las pruebas.':'Usa un correo ficticio como nombre@example.invalid y una contraseña exclusiva para las pruebas.';
+    if(!correoDisponible) correo.placeholder='nombre@example.invalid';
+    if(restablecer){
+      nombre.disabled=$('#nombreCampo').hidden=true;
+      $('#regTitle').textContent='Recupera tu cuenta';
+      $('#regText').textContent='Escribe tu correo y elige una nueva contraseña.';
+      nota.lastChild.textContent='Usa la clave de un solo uso que guardaste en Privacidad y seguridad.'+(correoDisponible?' Si verificaste tu correo, también puedes pedir un código.':'');
+      $('#crear').textContent='Restablecer contraseña';
+      $('#registro header button').dataset.go='acceso';
+    }
+    camposCodigo();
   }
   if (vista === 'perfil') {
     const invitada = modo === 'invitada';
@@ -115,6 +170,34 @@ function mostrar(destino) {
   window.scrollTo(0, 0);
 }
 
+async function verFavoritas(caja) {
+  const lista=document.createElement('div');
+  lista.className='rows';
+  lista.textContent='Cargando…';
+  caja.append(lista);
+  try{
+    const [guardadas,res]=await Promise.all([favoritos(),fetch('/api/contenido/catalogo',{cache:'no-store'})]);
+    if(!res.ok)throw Error('No se pudo cargar el catálogo.');
+    const catalogo=await res.json();
+    lista.replaceChildren();
+    if(!guardadas.length)lista.textContent='Pulsa «Guardar en favoritas» en el reproductor para añadir una meditación.';
+    for(const a of guardadas){
+      const audio=catalogo.find(x=>x.tipo==='audio' && x.id===a.id);
+      const b=document.createElement('button');
+      b.textContent=(audio?.titulo||a.titulo)+(audio?'':' · No disponible');
+      b.disabled=!audio;
+      b.onclick=()=>{
+        dlg.close();
+        abrirReproductor({...audio,fuente:audio.audio|| (async()=>{
+          const res=await fetch('/api/contenido/catalogo/'+a.id+'/reproducir',{cache:'no-store'});
+          if(!res.ok)throw Error();
+          return (await res.json()).url;
+        })});
+      };
+      lista.append(b);
+    }
+  }catch(e){lista.textContent=e.message;}
+}
 function detalles(opcion) {
   if (opcion === 'Mi deseo') {
     navegar('inicio');
@@ -125,7 +208,11 @@ function detalles(opcion) {
   const caja = $('#detail');
   caja.replaceChildren();
   $('#modalHeading').textContent = opcion;
-  if (opcion === 'Ajustes') {
+  if(opcion==='Mis meditaciones favoritas' && usuaria) {
+    verFavoritas(caja);
+  } else if (opcion==='Privacidad y seguridad' && usuaria) {
+    opcionesSeguridad(caja,()=>detalles('Ajustes'));
+  } else if (opcion === 'Ajustes') {
     const lista = document.createElement('div');
     lista.className = 'rows';
     caja.append(lista);
@@ -146,7 +233,6 @@ function detalles(opcion) {
     const textos = {
       'Mis datos': [nombre.value.trim(), correo.value].filter(Boolean).join('\n') || 'Invitada',
       'Privacidad y seguridad': usuaria ? 'Tus datos se guardan en tu cuenta de pruebas. Cierra sesión al terminar en un dispositivo compartido.' : 'Los datos de invitada se guardan en este navegador. Quien use este perfil podrá verlos.',
-      'Mis meditaciones favoritas': 'Próximamente podrás guardar aquí tus meditaciones favoritas.',
       'Mis manifestaciones': 'Próximamente podrás registrar aquí tus manifestaciones.',
       'Mi suscripción': 'Vista previa gratuita',
       'Ayuda y contacto': 'Próximamente podrás consultar las preguntas frecuentes y contactar con el equipo de Nieves.'
@@ -159,6 +245,7 @@ function detalles(opcion) {
   if (!dlg.open) dlg.showModal();
 }
 
+dlg.addEventListener('close',()=>{ if(!dlg.open)$('#detail').replaceChildren(); });
 root.addEventListener('click', evento => {
   const boton = evento.target.closest('button');
   if (!boton) return;

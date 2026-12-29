@@ -1,3 +1,4 @@
+import { consumirCodigo, enviarCodigo, ficticio, hayCorreo } from './correo.js';
 import { datosPersonales } from './personales.js';
 
 const codificar = texto => new TextEncoder().encode(texto);
@@ -36,18 +37,47 @@ async function permitido(db, ip, correo, ahora) {
   return red.results[0].total <= 60 && cuenta.results[0].total <= 12;
 }
 
-async function autenticar(db, request, registro, ahora, responder) {
+const valida = c => typeof c==='string' && /^[a-f0-9]{64}$/.test(c);
+const cuentaValida = c => c.length<=254 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(c);
+
+async function autenticar(env, request, ruta, ahora, responder) {
+  const db=env.CUENTAS_STAGING;
+  const registro=ruta==='registro';
   const fallo = () => responder({error:'No se pudo acceder. Revisa los datos o intenta iniciar sesión.'}, 400);
   const datos = await request.json().catch(()=>null);
   const correo = typeof datos?.correo === 'string' ? datos.correo.trim().toLowerCase() : '';
   const nombre = typeof datos?.nombre === 'string' ? datos.nombre.trim() : '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length>254 ||
-      typeof datos.credencial !== 'string' || !/^[0-9a-f]{64}$/.test(datos.credencial) ||
+  if (!cuentaValida(correo) || (ruta!=='codigo' && !valida(datos.credencial)) ||
       (registro && (!nombre || nombre.length>28))) return fallo();
   if (!await permitido(db, request.headers.get('CF-Connecting-IP') || 'local', correo, ahora)) {
     return responder({error:'Demasiados intentos. Espera 15 minutos e inténtalo otra vez.'},429);
   }
   const actual = await db.prepare('SELECT id,sal,verificador FROM cuentas WHERE correo=?').bind(correo).first();
+  if (ruta==='codigo') {
+    const uso=datos.uso;
+    if(!['registro','recuperar'].includes(uso) || ficticio(correo) || !hayCorreo(env))
+      return responder({error:'El envío de correo no está disponible. Para probar el registro usa un correo terminado en @example.invalid.'},400);
+    // Mismo mensaje y envío, exista o no una cuenta. El código no da acceso por sí solo.
+    await enviarCodigo(env,correo,uso,ahora);
+    return responder({ok:true});
+  }
+  if(registro && !ficticio(correo) && !await consumirCodigo(env,correo,'registro',datos.codigo,ahora))
+    return responder({error:'Confirma el correo con un código válido o usa un correo de prueba terminado en @example.invalid.'},400);
+  if(ruta==='recuperar') {
+    const codigo=typeof datos.codigo==='string'?datos.codigo.toLowerCase().trim():'';
+    const nuevaSal=aleatorio();
+    const nuevo=await verificar(datos.credencial,nuevaSal);
+    if(!actual) return fallo();
+    if(/^[a-f0-9]{32}$/.test(codigo)) {
+      const recuperacion=await db.prepare("DELETE FROM progreso WHERE cuenta=? AND clave='respaldo' AND valor=? RETURNING cuenta")
+        .bind(actual.id,await resumen(codigo)).first();
+      if(!recuperacion) return fallo();
+    } else {
+      const confirmado=await db.prepare("SELECT cuenta FROM progreso WHERE cuenta=? AND clave='confirmado'").bind(actual.id).first();
+      if(!confirmado || !await consumirCodigo(env,correo,'recuperar',codigo,ahora))return fallo();
+    }
+    return cambiar(db,actual,nuevaSal,nuevo,responder,correo,env);
+  }
   const sal = actual?.sal ?? aleatorio();
   const verificador = await verificar(datos.credencial, sal);
   const id = registro ? crypto.randomUUID() : actual?.id;
@@ -57,10 +87,61 @@ async function autenticar(db, request, registro, ahora, responder) {
   if (registro) operaciones.push(db.prepare(
     'INSERT INTO cuentas(id,nombre,correo,sal,verificador,creada) VALUES(?,?,?,?,?,?)'
   ).bind(id,nombre,correo,sal,verificador,ahora));
-  operaciones.push(db.prepare('INSERT INTO sesiones(huella,cuenta,vence) VALUES(?,?,?)')
-    .bind(await resumen(token),id,ahora+duracion));
-  await db.batch(operaciones);
+  if (registro && !ficticio(correo)) operaciones.push(db.prepare(
+    "INSERT INTO progreso VALUES(?,'confirmado','true',?)").bind(id,crypto.randomUUID()));
+  operaciones.push(db.prepare('INSERT INTO sesiones(huella,cuenta,vence) SELECT ?,id,? FROM cuentas WHERE id=? AND verificador=?')
+    .bind(await resumen(token),ahora+duracion,id,verificador));
+  const resultados=await db.batch(operaciones);
+  if(resultados.at(-1).meta?.changes===0) return fallo();
   return responder({ok:true},200,cookie(token));
+}
+
+async function cambiar(db,cuenta,sal,nuevo,responder,correo,env) {
+  const cambios=[
+    db.prepare('UPDATE cuentas SET sal=?,verificador=? WHERE id=? AND verificador=? RETURNING id')
+      .bind(sal,nuevo,cuenta.id,cuenta.verificador),
+    db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(cuenta.id),
+    db.prepare("DELETE FROM progreso WHERE cuenta=? AND clave='respaldo'").bind(cuenta.id)
+  ];
+  if(hayCorreo(env) && await db.prepare("SELECT name FROM sqlite_master WHERE name='codigos_correo'").first())
+    cambios.push(db.prepare('DELETE FROM codigos_correo WHERE correo=?').bind(correo));
+  const [cambio]=await db.batch(cambios);
+  if(!cambio.results.length) return responder({error:'Vuelve a iniciar sesión.'},401);
+  return responder({ok:true},200,cookie());
+}
+
+async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env}) {
+  const {id,correo}=usuaria;
+  const datos=await request.json().catch(()=>null);
+  if(!await permitido(db,request.headers.get('CF-Connecting-IP')||'local',correo,ahora))
+    return responder({error:'Espera 15 minutos antes de volver a intentarlo.'},429);
+  const fila=await db.prepare('SELECT id,sal,verificador FROM cuentas WHERE id=?').bind(id).first();
+  if(!fila || !valida(datos?.actual) || !iguales(await verificar(datos.actual,fila.sal),fila.verificador))
+    return responder({error:'Comprueba tu contraseña actual.'},400);
+  if(ruta==='respaldo') {
+    const codigo=aleatorio().slice(0,32);
+    await db.prepare("INSERT OR REPLACE INTO progreso(cuenta,clave,valor,version) SELECT id,'respaldo',?,? FROM cuentas WHERE id=? AND verificador=?")
+      .bind(await resumen(codigo),crypto.randomUUID(),id,fila.verificador).run();
+    return responder({codigo});
+  }
+  if(ruta==='cambiar') {
+    if(!valida(datos.nueva) || iguales(datos.actual,datos.nueva))
+      return responder({error:'Elige una contraseña distinta.'},400);
+    const sal=aleatorio();
+    return cambiar(db,fila,sal,await verificar(datos.nueva,sal),responder,correo,env);
+  }
+  if(datos.confirmar!=='ELIMINAR')return responder({error:'Escribe ELIMINAR para confirmar.'},400);
+  // Solo las rutas privadas conocidas de esta cuenta. El catálogo no se toca.
+  const archivos=['retos','panel','borrador','diario'].map(r=>'cuentas/'+id+'/'+r);
+  await bucket.delete(archivos);
+  if(hayCorreo(env)) {
+    const tabla=await db.prepare("SELECT name FROM sqlite_master WHERE name='codigos_correo'").first();
+    if(tabla) await db.prepare('DELETE FROM codigos_correo WHERE correo=?').bind(correo).run();
+  }
+  await db.prepare('DELETE FROM cuentas WHERE id=?').bind(id).run();
+  // Una segunda limpieza cubre escrituras que estuvieran en curso al revocar la cuenta.
+  await bucket.delete(archivos);
+  return responder({ok:true},200,cookie());
 }
 
 export async function cuentas(request, env, privado) {
@@ -90,10 +171,10 @@ export async function cuentas(request, env, privado) {
     const usuaria = huella ? await db.prepare(
       'SELECT id,nombre,correo FROM cuentas JOIN sesiones ON cuentas.id=sesiones.cuenta WHERE huella=? AND vence>?'
     ).bind(huella,ahora).first() : null;
-    if (ruta==='sesion' && metodo==='GET') return responder({usuaria});
-    if (['registro','acceso'].includes(ruta) && metodo==='POST') {
+    if (ruta==='sesion' && metodo==='GET') return responder({usuaria,correoDisponible:hayCorreo(env)});
+    if (['registro','acceso','codigo','recuperar'].includes(ruta) && metodo==='POST') {
       if (usuaria) return responder({error:'Ya hay una sesión abierta. Recarga la página.'},409);
-      return await autenticar(db,request,ruta==='registro',ahora,responder);
+      return await autenticar(env,request,ruta,ahora,responder);
     }
     // Impide que una pestaña abierta con otra cuenta escriba con una cookie nueva.
     if (!usuaria || request.headers.get('X-Cuenta') !== usuaria.id) return denegar();
@@ -101,6 +182,12 @@ export async function cuentas(request, env, privado) {
       await db.prepare('DELETE FROM sesiones WHERE huella=?').bind(huella).run();
       return responder({ok:true},200,cookie());
     }
+    if(metodo==='POST' && ruta==='salir-todas') {
+      await db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(usuaria.id).run();
+      return responder({ok:true},200,cookie());
+    }
+    if(metodo==='POST' && ['respaldo','eliminar','cambiar'].includes(ruta))
+      return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,env});
     return await datosPersonales({db,bucket:privadoR2,id:usuaria.id,ruta,request,responder});
   } catch {
     return indisponible();

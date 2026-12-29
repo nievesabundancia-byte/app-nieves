@@ -485,6 +485,13 @@
 
           :host { display:block; min-width:0; text-align:left }
           .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+          #cuentaExtra input {display:block;width:100%;margin:6px 0 12px;border:1px solid #b5cbe0;padding:12px;border-radius:12px;font:inherit;color:inherit}
+          #cuentaExtra label {display:block;font-weight:600;margin-top:12px}
+          #cuentaExtra code {display:block;padding:14px;border-radius:12px;background:#eff8ff;overflow-wrap:anywhere;user-select:all;letter-spacing:1px}
+          #cuentaExtra .peligro {background:#fff3f2;color:#98312f}
+          #cuentaExtra [role=alert] {color:#98312f}
+          #cuentaExtra .link,#olvido {display:block;margin:10px auto}
+          #codigoCampo .link {display:block;margin:4px auto;font-size:15px}
           #errorCuenta { color:#98312f; font-size:15px; }
           #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
         </style>
@@ -507,9 +514,12 @@
         <div class="field" id="nombreCampo"><label for="nombre">¿Cómo quieres que te llame?</label><span data-i="person"><input id="nombre" autocomplete="given-name" placeholder="Tu nombre" maxlength="28" required aria-describedby="nombreError"></span><small id="nombreError" hidden></small></div>
         <div class="field"><label for="correo">Correo electrónico</label><span data-i="mail"><input type="email" inputmode="email" id="correo" placeholder="nombre@example.com" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="username" required aria-describedby="correoError"></span><small id="correoError" hidden></small></div>
         <div class="field"><label for="clave">Contraseña</label><span data-i="lock"><input id="clave" type="password" placeholder="Mínimo 15 caracteres" maxlength="128" autocomplete="new-password" autocapitalize="none" spellcheck="false" required aria-describedby="claveError"><button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg></button></span><small id="claveError" hidden></small></div>
+        <div class="field" id="codigoCampo" hidden><label for="codigo">Código de confirmación</label><span data-i="mail"><input id="codigo" autocomplete="one-time-code" maxlength="32" autocapitalize="none" spellcheck="false"></span><small id="codigoError" hidden></small><button type="button" class="link" id="enviarCodigo">Enviar código a mi correo</button></div>
+        <p role="status" id="mensajeCuenta" hidden></p>
         <p role="alert" id="errorCuenta" hidden></p>
         <button type="submit" class="cta" id="crear">Crear mi cuenta</button>
         </form>
+        <button type="button" class="link" id="olvido" hidden>He olvidado mi contraseña</button>
         <p class="under"><span id="question">¿Ya tienes cuenta?</span> <button class="link" id="alternate" data-go="acceso">Inicia sesión</button></p></div>
         </section>
         <section id="perfil" hidden aria-labelledby="hello">
