@@ -47,7 +47,9 @@ async function secretoApple(env){
     .setAudience(config.apple.issuer).setIssuedAt().setExpirationTime('5m').sign(clave);
 }
 async function json(url,opciones) {
-  const res=await fetch(url,{...opciones,redirect:'error',signal:AbortSignal.timeout(9000)});
+  // En Pages, "error" depende de la fecha de compatibilidad. No seguir
+  // redirecciones y rechazar cualquier respuesta que no sea satisfactoria.
+  const res=await fetch(url,{...opciones,redirect:'manual',signal:AbortSignal.timeout(9000)});
   if(!res.ok)throw Error('Proveedor no disponible');
   return res.json();
 }
@@ -57,6 +59,7 @@ export async function verificarProveedor(env,proveedor,code,nonce,vinculo) {
   const secreto=proveedor==='apple'?{client_secret:await secretoApple(env)}:
     {client_secret:env.GOOGLE_CLIENT_SECRET,code_verifier:vinculo};
   const {id_token}=await json(token,{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({...datos,...secreto,grant_type:'authorization_code',code})});
   const llaves=createLocalJWKSet(await json(claves,{cf:{cacheTtl:300}}));
   const {payload:p}=await jwtVerify(id_token,llaves,{

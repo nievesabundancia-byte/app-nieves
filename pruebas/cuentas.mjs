@@ -253,8 +253,10 @@ try {
         assert.equal(new URL(inicio.url).origin,'https://accounts.google.com');
       }
       else assert.equal(config.get('response_mode'),'form_post');
-      globalThis.fetch=async(url,{body}={})=>{
+      globalThis.fetch=async(url,{body,redirect,headers}={})=>{
+        assert.equal(redirect,'manual');
         if(!body)return Response.json({keys:[jwk]});
+        assert.equal(headers['Content-Type'],'application/x-www-form-urlencoded');
         assert.equal(body.get('client_id'),aud);
         assert.equal(body.get('code'),'ejemplo');
         if(google)assert.equal(body.get('code_verifier'),inicio.cookie.split('=')[1]);
