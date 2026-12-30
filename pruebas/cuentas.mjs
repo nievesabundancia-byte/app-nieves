@@ -243,7 +243,13 @@ try {
       const inicio=await iniciar(proveedor);
       const config=new URL(inicio.url).searchParams;
       assert.equal(config.get('redirect_uri'),origen+'/auth/'+proveedor);
-      if(google)assert.equal(config.get('code_challenge_method'),'S256');
+      if(google){
+        assert.equal(config.get('code_challenge_method'),'S256');
+        assert.equal(config.get('scope'),'openid email profile');
+        assert.equal(config.get('access_type'),null);
+        assert.equal(config.has('client_secret'),false);
+        assert.equal(new URL(inicio.url).origin,'https://accounts.google.com');
+      }
       else assert.equal(config.get('response_mode'),'form_post');
       globalThis.fetch=async(url,{body}={})=>{
         if(!body)return Response.json({keys:[jwk]});
@@ -266,7 +272,11 @@ try {
     await entrar(409,{email:correo});
     const alta=await entrar(200);
     assert.equal(alta.metodo,proveedor);
-    assert.equal((await entrar(200,{email:undefined})).id,alta.id);
+    await pedir('deseo',alta,{valor:{area:'amor',texto:'Mi ejemplo'},version:null});
+    const regreso=await entrar(200,{email:undefined});
+    assert.equal(regreso.id,alta.id);
+    assert.equal((await pedir('deseo',regreso)).valor.texto,'Mi ejemplo');
+    await pedir('deseo',{...regreso,id:nuevaCuenta.id},undefined,401);
     await entrar(409,{sub:'otra'});
     await pedir('eliminar',alta,{confirmar:'ELIMINAR'});
     assert.equal(sql.prepare('SELECT cuenta FROM identidades WHERE proveedor=?').get(proveedor),undefined);

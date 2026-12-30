@@ -18,6 +18,8 @@ all('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i
 all('.rows button').forEach(el=>el.insertAdjacentHTML('beforeend',icon('next')));
 const dlg=$('dialog');
 const opciones=$('.metodos');
+const datosGoogle=$('#datosGoogle');
+if(datosGoogle)datosGoogle.hidden=!metodos.google;
 for (const b of all('[data-proveedor]')) {
   const marca=b.dataset.proveedor;
   if(!metodos[marca]) {

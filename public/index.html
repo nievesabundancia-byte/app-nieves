@@ -504,6 +504,9 @@
           .metodos .cta[disabled]{color:#49607e;background:#f7fbff;border-color:#ccdeef;cursor:default}
           .metodos small{font-size:12px;font-weight:500}
           #avisoProveedor{font-size:14px}
+          #datosGoogle{font-size:14px;line-height:1.45;color:var(--text);margin-bottom:4px}
+          #datosGoogle summary{cursor:pointer;padding:9px 0;font-weight:600}
+          #datosGoogle p{text-align:left;margin:6px 0 12px}
           #ejemploEnlace{padding:14px}
           #enlace{background:linear-gradient(#fff,#eaf7ff 45%,#fff)}
           #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
@@ -520,6 +523,11 @@
           <button class="cta" data-go="enlace" data-i="mail">Continuar con correo</button>
         </div>
         <p id="avisoProveedor" role="status" hidden></p>
+        <details id="datosGoogle" hidden>
+          <summary>¿Qué datos usamos al entrar con Google?</summary>
+          <p>Pedimos tu correo y tu perfil básico. Guardamos tu identificador de Google, tu correo verificado y tu nombre, si está disponible, para reconocerte y recuperar tus avances. No accedemos a tus mensajes ni a tus contactos.</p>
+          <p>Guardamos estos datos en Cloudflare para las pruebas de Manifiesta con Nieves. Puedes borrar tu cuenta y sus datos en Perfil → Ajustes → Privacidad y seguridad → Eliminar mi cuenta.</p>
+        </details>
         <button class="link" data-go="acceso">Ya tengo una cuenta con contraseña</button>
         <button class="link" data-go="invitada">Continuar sin registrarme</button>
         <p class="note">Entorno de pruebas · Usa datos ficticios</p>
