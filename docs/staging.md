@@ -42,7 +42,7 @@ Para direcciones reales, configura RESEND_STAGING_KEY como secreto y REMITENTE_S
 
 Las favoritas y el punto de reproducción de los audios publicados se guardan por identificador en D1 sin almacenar enlaces de escucha. El reproductor guarda al pausar, saltar, cerrar, ocultar la página o avanzar unos quince segundos. Reabrir una sección o recargar permite leer los datos del otro dispositivo. Se rechazan escrituras con una versión antigua.
 
-Ejecuta npm ci --ignore-scripts y node pruebas/cuentas.mjs con Node 24. Los correos de esta prueba se interceptan en memoria.
+Ejecuta npm ci --prefix pruebas --ignore-scripts y node pruebas/cuentas.mjs con Node 24. Los correos de esta prueba se interceptan en memoria.
 
 ## Comprobación por usuaria
 

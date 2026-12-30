@@ -1,4 +1,4 @@
-import { SignJWT, importPKCS8, createLocalJWKSet, jwtVerify, base64url } from 'jose';
+import { SignJWT, importPKCS8, createLocalJWKSet, jwtVerify, base64url } from './lib/jose.mjs';
 import { hayCorreo } from './correo.js';
 
 export const sitio='https://staging.manifiesta-con-nieves-prueba.pages.dev';
