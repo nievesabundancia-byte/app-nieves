@@ -110,7 +110,7 @@ async function cambiar(db,cuenta,sal,nuevo,responder,correo,env) {
   return responder({ok:true},200,cookie());
 }
 
-async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env}) {
+async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env,huella}) {
   const {id,correo}=usuaria;
   const datos=await request.json().catch(()=>null);
   if(!await permitido(db,request.headers.get('CF-Connecting-IP')||'local',correo,ahora))
@@ -118,6 +118,10 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env}) {
   const fila=await db.prepare('SELECT id,sal,verificador FROM cuentas WHERE id=?').bind(id).first();
   if(!fila || !valida(datos?.actual) || !iguales(await verificar(datos.actual,fila.sal),fila.verificador))
     return responder({error:'Comprueba tu contraseña actual.'},400);
+  if(ruta==='salir-otras') {
+    await db.prepare('DELETE FROM sesiones WHERE cuenta=? AND huella<>?').bind(id,huella).run();
+    return responder({ok:true});
+  }
   if(ruta==='respaldo') {
     const codigo=aleatorio().slice(0,32);
     await db.prepare("INSERT OR REPLACE INTO progreso(cuenta,clave,valor,version) SELECT id,'respaldo',?,? FROM cuentas WHERE id=? AND verificador=?")
@@ -146,12 +150,13 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env}) {
 
 export async function cuentas(request, env, privado) {
   const responder = (datos,status=200,valor) => Response.json(datos, {status, headers:{
-    ...privado, ...(valor ? {'Set-Cookie':valor} : {})
+    ...privado, 'Cache-Control':'private, no-store', 'Cross-Origin-Resource-Policy':'same-origin', ...(valor ? {'Set-Cookie':valor} : {})
   }});
   const denegar = () => responder({error:'Vuelve a iniciar sesión.'},401);
   const url = new URL(request.url);
   const ruta = url.pathname.slice('/api/cuenta/'.length);
   const metodo = request.method;
+  if (request.headers.has('Sec-Fetch-Site') && !['same-origin','none'].includes(request.headers.get('Sec-Fetch-Site'))) return denegar();
   if (url.search || !['GET','POST','PUT'].includes(metodo) ||
       (metodo !== 'GET' && (request.headers.get('Origin') !== url.origin ||
       request.headers.get('Content-Type')?.split(';')[0] !== 'application/json'))) return denegar();
@@ -178,6 +183,30 @@ export async function cuentas(request, env, privado) {
     }
     // Impide que una pestaña abierta con otra cuenta escriba con una cookie nueva.
     if (!usuaria || request.headers.get('X-Cuenta') !== usuaria.id) return denegar();
+    if (ruta==='resumen' && metodo==='GET') {
+      // Solo contadores y presencia. No incluir textos, imágenes, códigos ni identificadores de sesión.
+      const id=usuaria.id;
+      const [datos,panel,borrador,diario,retos]=await Promise.all([
+        db.prepare(`SELECT
+          (SELECT count(*) FROM sesiones WHERE cuenta=? AND vence>?) AS sesiones,
+          count(CASE WHEN clave='respaldo' THEN 1 END) AS respaldo,
+          count(CASE WHEN clave='deseo' THEN 1 END) AS deseo,
+          count(CASE WHEN clave='avisos' THEN 1 END) AS avisos,
+          count(CASE WHEN clave LIKE 'carta/%' THEN 1 END) AS cartas,
+          count(CASE WHEN clave LIKE 'audio/%' THEN 1 END) AS audios,
+          max(CASE WHEN clave='camino' THEN json_extract(valor,'$.completados') END) AS camino
+          FROM progreso WHERE cuenta=?`).bind(id,ahora,id).first(),
+        privadoR2.head('cuentas/'+id+'/panel'),
+        privadoR2.head('cuentas/'+id+'/borrador'),
+        privadoR2.get('cuentas/'+id+'/diario'),
+        privadoR2.get('cuentas/'+id+'/retos')
+      ]);
+      const notas=await diario?.json();
+      const lista=await retos?.json();
+      return responder({...datos,panel:!!panel,borrador:!!borrador && borrador.size>4,
+        entradas:notas?.entradas.length ?? 0,borradores:Object.keys(notas?.borradores ?? {}).length,
+        retos:Object.keys(lista ?? {}).length});
+    }
     if (ruta==='salir' && metodo==='POST') {
       await db.prepare('DELETE FROM sesiones WHERE huella=?').bind(huella).run();
       return responder({ok:true},200,cookie());
@@ -186,8 +215,8 @@ export async function cuentas(request, env, privado) {
       await db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(usuaria.id).run();
       return responder({ok:true},200,cookie());
     }
-    if(metodo==='POST' && ['respaldo','eliminar','cambiar'].includes(ruta))
-      return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,env});
+    if(metodo==='POST' && ['respaldo','eliminar','cambiar','salir-otras'].includes(ruta))
+      return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,env,huella});
     return await datosPersonales({db,bucket:privadoR2,id:usuaria.id,ruta,request,responder});
   } catch {
     return indisponible();

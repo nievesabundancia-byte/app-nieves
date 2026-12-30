@@ -1,6 +1,6 @@
-import { opcionesSeguridad } from './seguridad.js';
+import { opcionesSeguridad, mostrarDatos } from './seguridad.js';
 import { abrirReproductor } from '../contenido/reproductor.js';
-import { favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar } from '../cuenta.js';
+import { favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar, usuarioVisible } from '../cuenta.js';
 import { navegar, seccionActiva } from '../navegacion.js';
 import { editarDeseo } from '../inicio/vista.js';
 
@@ -32,6 +32,17 @@ function error(input,message=''){
 }
 const codigo=$('#codigo');
 let restablecer=false;
+// Un alias de pruebas equivale a su dirección ficticia. Nunca reservar un correo real sin verificarlo.
+function direccion() {
+  const valor=correo.value.trim().toLowerCase();
+  return !correoDisponible && /^[a-z0-9][a-z0-9._-]{2,62}$/.test(valor) ? valor+'@example.invalid' : valor;
+}
+if(!correoDisponible) {
+  correo.type='text';
+  correo.inputMode='text';
+  $('label[for=correo]').textContent='Usuario o correo de prueba';
+  correo.placeholder='Por ejemplo, luna27';
+}
 function camposCodigo(){
  const solicitar=correoDisponible && !correo.value.trim().toLowerCase().endsWith('@example.invalid');
  $('#codigoCampo').hidden=!restablecer && (nombre.disabled || !solicitar);
@@ -62,9 +73,10 @@ form.onsubmit=async e=>{
  e.preventDefault();
  correo.value=correo.value.trim();
  error(nombre,!nombre.disabled&&!nombre.value.trim()?'Escribe tu nombre.':'');
- error(correo,!correo.value?'Escribe tu correo.':correo.validity.typeMismatch?'Revisa el formato del correo.':'');
+ error(correo,!correo.value?'Escribe tu usuario o correo.':!/^.+@.+\..+$/.test(direccion())?
+   (correoDisponible?'Revisa el formato del correo.':'Usa al menos tres letras o números, sin espacios.'):'');
  error(clave,!clave.value.trim()?'Escribe una contraseña.':(!nombre.disabled || restablecer) && [...clave.value].length<15?'Usa al menos 15 caracteres.':'');
- if(!nombre.disabled && !correoDisponible && !correo.value.toLowerCase().endsWith('@example.invalid'))
+ if(!nombre.disabled && !correoDisponible && correo.value.includes('@') && !direccion().endsWith('@example.invalid'))
    error(correo,'Usa una dirección de prueba como nombre@example.invalid.');
  error(codigo,!codigo.disabled && !codigo.value.trim()?'Escribe el código para continuar.':'');
  $('#errorCuenta').hidden=true;
@@ -75,14 +87,14 @@ form.onsubmit=async e=>{
  $('#crear').textContent = 'Un momento…';
  try {
    if(restablecer){
-     await recuperar(correo.value,clave.value,codigo.value.trim());
+     await recuperar(direccion(),clave.value,codigo.value.trim());
      mostrar('acceso');
      $('#mensajeCuenta').hidden=false;
      $('#mensajeCuenta').textContent='Contraseña actualizada. Inicia sesión con la nueva contraseña.';
      form.inert=false;
      return;
    }
-   await identificar(!nombre.disabled,nombre.value.trim(),correo.value,clave.value,codigo.value.trim());
+   await identificar(!nombre.disabled,nombre.value.trim(),direccion(),clave.value,codigo.value.trim());
  } catch (causa) {
    $('#errorCuenta').textContent=causa.message;
    $('#errorCuenta').hidden=false;
@@ -147,12 +159,12 @@ function mostrar(destino) {
     $('#alternate').dataset.go = acceso ? 'registro' : 'acceso';
     $('#registro header button').dataset.go = modo ? 'perfil' : 'bienvenida';
     const nota=$('#registro .note');
-    nota.lastChild.textContent=correoDisponible?'Usa una contraseña exclusiva para las pruebas.':'Usa un correo ficticio como nombre@example.invalid y una contraseña exclusiva para las pruebas.';
-    if(!correoDisponible) correo.placeholder='nombre@example.invalid';
+    nota.lastChild.textContent=correoDisponible?'Usa una contraseña exclusiva para las pruebas.':'Elige un usuario de prueba y una contraseña exclusiva. Los datos de invitada se quedan en este navegador.';
+    if(acceso && !correoDisponible) nota.lastChild.textContent='Usa tu usuario o la dirección de prueba que elegiste al registrarte.';
     if(restablecer){
       nombre.disabled=$('#nombreCampo').hidden=true;
       $('#regTitle').textContent='Recupera tu cuenta';
-      $('#regText').textContent='Escribe tu correo y elige una nueva contraseña.';
+      $('#regText').textContent=correoDisponible?'Escribe tu correo y elige una nueva contraseña.':'Escribe tu usuario y elige una nueva contraseña.';
       nota.lastChild.textContent='Usa la clave de un solo uso que guardaste en Privacidad y seguridad.'+(correoDisponible?' Si verificaste tu correo, también puedes pedir un código.':'');
       $('#crear').textContent='Restablecer contraseña';
       $('#registro header button').dataset.go='acceso';
@@ -162,8 +174,10 @@ function mostrar(destino) {
   if (vista === 'perfil') {
     const invitada = modo === 'invitada';
     $('#datos').hidden = invitada;
+    $('#greet').textContent=invitada?'Qué bien que estés aquí.':'Tu espacio personal';
+    $('#verGuardado').hidden=invitada;
     $('#guest').hidden = !invitada;
-    $('#estadoCuenta').textContent = invitada ? 'Modo invitada · Los datos de este navegador son compartidos.' : 'Cuenta de pruebas · '+usuaria.correo;
+    $('#estadoCuenta').textContent = invitada ? 'Modo invitada · Los datos de este navegador son compartidos.' : 'Cuenta de pruebas · '+usuarioVisible();
     $('#hello').textContent = nombre.value.trim() ? 'Hola, ' + nombre.value.trim() : 'Bienvenida';
     $('[data-pop="Mi deseo"] small').textContent = document.getElementById('mi-deseo').textContent || 'Escribir mi deseo';
   }
@@ -210,6 +224,8 @@ function detalles(opcion) {
   $('#modalHeading').textContent = opcion;
   if(opcion==='Mis meditaciones favoritas' && usuaria) {
     verFavoritas(caja);
+  } else if (opcion==='Mis datos' && usuaria) {
+    mostrarDatos(caja,detalles);
   } else if (opcion==='Privacidad y seguridad' && usuaria) {
     opcionesSeguridad(caja,()=>detalles('Ajustes'));
   } else if (opcion === 'Ajustes') {
@@ -231,7 +247,6 @@ function detalles(opcion) {
     caja.append(salir);
   } else {
     const textos = {
-      'Mis datos': [nombre.value.trim(), correo.value].filter(Boolean).join('\n') || 'Invitada',
       'Privacidad y seguridad': usuaria ? 'Tus datos se guardan en tu cuenta de pruebas. Cierra sesión al terminar en un dispositivo compartido.' : 'Los datos de invitada se guardan en este navegador. Quien use este perfil podrá verlos.',
       'Mis manifestaciones': 'Próximamente podrás registrar aquí tus manifestaciones.',
       'Mi suscripción': 'Vista previa gratuita',

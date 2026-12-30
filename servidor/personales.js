@@ -1,26 +1,44 @@
 import { areas } from '../public/modulos/inicio/contenido.js';
 
+import { modalidades } from '../public/modulos/diario/modalidades.js';
+
+const objeto = v=>v && typeof v==='object' && !Array.isArray(v);
+const hora = v=>typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const fecha = v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) &&
+  new Date(v).toISOString().slice(0,10)===v;
+function nota(n,id) {
+  return objeto(n) && n.propietario===id && typeof n.id==='string' && !!n.id &&
+    Object.hasOwn(modalidades,n.tipo) && fecha(n.fecha) && typeof n.creada==='string' &&
+    typeof n.contenido==='string' && Array.isArray(n.respuestas) &&
+    n.respuestas.every(r=>objeto(r) && typeof r.pregunta==='string' && typeof r.valor==='string');
+}
+
 const grande = ['retos','diario','panel','borrador'];
-const esCarta = ruta => /^carta\/\d{4}-\d{2}-\d{2}$/.test(ruta);
+const esCarta = ruta => ruta.startsWith('carta/') && fecha(ruta.slice(6));
 const esAudio = ruta => /^audio\/[a-zA-Z0-9_-]{1,80}$/.test(ruta);
 function valido(ruta,valor,id) {
   if (ruta==='borrador' && valor===null) return true;
   if (esCarta(ruta)) return typeof valor==='string' && /^geo-(0[1-9]|[1-5]\d|6[0-4])$/.test(valor);
-  if (!valor || typeof valor!=='object' || Array.isArray(valor)) return false;
+  if (!objeto(valor)) return false;
   if(esAudio(ruta))return Number.isFinite(valor.segundo) && valor.segundo>=0 && valor.segundo<=86400 &&
     typeof valor.favorito==='boolean' && typeof valor.terminado==='boolean' && typeof valor.titulo==='string' && valor.titulo.length<=180 &&
     [0.75,1,1.25,1.5,2].includes(valor.velocidad) &&
     Object.keys(valor).every(k=>['segundo','favorito','terminado','titulo','velocidad'].includes(k));
   switch (ruta) {
-    case 'retos': return Object.entries(valor).every(([k,r])=>/^[a-z0-9-]{1,60}$/.test(k) && r &&
-      typeof r.titulo==='string' && Array.isArray(r.hechos) && r.hechos.length<=90 &&
+    case 'retos': return Object.entries(valor).every(([k,r])=>/^[a-z0-9-]{1,60}$/.test(k) && !Object.hasOwn(Object.prototype,k) && objeto(r) &&
+      typeof r.titulo==='string' && Array.isArray(r.hechos) && r.hechos.length<=90 && new Set(r.hechos).size===r.hechos.length &&
+      (r.dia===undefined || Number.isInteger(r.dia) && r.dia>=0 && r.dia<90) &&
       r.hechos.every(i=>Number.isInteger(i)&&i>=0&&i<90) && Array.isArray(r.historial) &&
       r.historial.every(f=>typeof f==='string' && Number.isFinite(Date.parse(f))) &&
-      (!r.hora || /^([01]\d|2[0-3]):[0-5]\d$/.test(r.hora)));
+      (!r.hora || hora(r.hora)));
     case 'deseo': return typeof valor.texto==='string' && valor.texto.trim() && Object.hasOwn(areas,valor.area);
     case 'camino': return Number.isInteger(valor.completados) && valor.completados>=0 && valor.completados<=10;
-    case 'avisos': return Object.values(valor).every(v=>typeof v?.activo==='boolean' && (!v.hora || /^\d\d:\d\d$/.test(v.hora)));
-    case 'diario': return valor.propietario===id && Array.isArray(valor.entradas) && valor.borradores && typeof valor.borradores==='object';
+    case 'avisos': return Object.entries(valor).every(([k,v])=>
+      ['diseno','carta','practica','diario','reflexion','audio','reto'].includes(k) &&
+      typeof v?.activo==='boolean' && (v.hora===undefined || hora(v.hora)));
+    case 'diario': return valor.propietario===id && Array.isArray(valor.entradas) &&
+      valor.entradas.every(n=>nota(n,id)) && new Set(valor.entradas.map(n=>n.id)).size===valor.entradas.length &&
+      objeto(valor.borradores) && Object.values(valor.borradores).every(n=>nota(n,id));
     case 'panel':
     case 'borrador': return valor.propietario===id && valor.id==='principal' && valor.formato==='movil' &&
       Array.isArray(valor.elementos) && valor.elementos.every(e=>e && (!e.foto || /^data:image\/(webp|png|jpeg);base64,/.test(e.foto)));
@@ -39,7 +57,7 @@ export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
   }
   if (![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta) && !esAudio(ruta)) return invalido();
   const cambio = lectura ? null : await request.json().catch(()=>null);
-  if (!lectura && (!cambio || !valido(ruta,cambio.valor,id) ||
+  if (!lectura && (!objeto(cambio) || !Object.hasOwn(cambio,'valor') || !valido(ruta,cambio.valor,id) ||
       !(cambio.version===null || typeof cambio.version==='string' && /^[a-f0-9-]{32,64}$/.test(cambio.version)))) return invalido();
 
   if (grande.includes(ruta)) {

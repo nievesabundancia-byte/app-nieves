@@ -46,9 +46,32 @@ function informar() {
   permiso.textContent = 'Tus horarios se guardan en ' + (usuaria ? 'tu cuenta' : 'este dispositivo') + '. El envío de avisos aún está pendiente de activación.';
 }
 informar();
-formulario.oninput = () => { estado.textContent = ''; };
+let revision=0, editando=false;
+formulario.oninput = () => { revision++; editando=true; estado.textContent = ''; };
+document.getElementById('contenido').addEventListener('cambioseccion',async ()=>{
+  const turno=++revision;
+  if(!usuaria || editando || document.getElementById('notificaciones').hidden)return;
+  try {
+    const actual=await abrirRegistro('avisos');
+    if(turno!==revision)return;
+    registro=actual;
+    for(const [id,,hora] of opciones) {
+      const campo=formulario.elements[id];
+      campo.checked=!!actual.valor?.[id]?.activo;
+      if(hora) {
+        const tiempo=formulario.elements['hora-'+id];
+        tiempo.value=actual.valor?.[id]?.hora || hora;
+        tiempo.disabled=!campo.checked;
+      }
+    }
+    estado.textContent='';
+  } catch {
+    if(turno===revision)estado.textContent='No se pudieron actualizar tus preferencias.';
+  }
+});
 formulario.onsubmit = async evento => {
   evento.preventDefault();
+  const turno=++revision;
   const preferencias = {};
   for (const [id, , hora] of opciones) {
     preferencias[id] = { activo: formulario.elements[id].checked };
@@ -58,6 +81,8 @@ formulario.onsubmit = async evento => {
     if (usuaria) {
       if (!registro) throw new Error('Recarga para recuperar tus preferencias.');
       await registro.escribir(preferencias);
+      if(turno!==revision)return;
+      editando=false;
       estado.textContent = 'Preferencias guardadas en tu cuenta.';
       return;
     }

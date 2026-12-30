@@ -1,8 +1,22 @@
+import { combinarCambios } from './sincronizar.js';
 const activa = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-pruebas');
 const canal = activa && 'BroadcastChannel' in window ? new BroadcastChannel('nieves-sesion') : null;
 let actual;
 export let correoDisponible=false;
 const pendientes = new Set();
+const fallos = new Map();
+function actualizarEstado() {
+  if (!actual) return;
+  const aviso = document.getElementById('estado-guardado');
+  if (!aviso) return;
+  aviso.hidden = !fallos.size;
+  if (fallos.size) aviso.textContent = 'Cambios sin guardar en ' + [...new Set(fallos.values())].join(', ') + '. Vuelve a esa sección antes de salir.';
+}
+if (activa) window.addEventListener('beforeunload',evento=>{
+  if (!actual || document.body.hidden || (!pendientes.size && !fallos.size)) return;
+  evento.preventDefault();
+  evento.returnValue = true;
+});
 export function vigilar(promesa) {
   pendientes.add(promesa);
   const retirar = () => pendientes.delete(promesa);
@@ -13,6 +27,8 @@ const mensajeRed = 'No se pudo conectar con tu cuenta. Comprueba la conexión e 
 
 function reiniciar(ruta) {
   document.body.hidden = true;
+  pendientes.clear();
+  fallos.clear();
   history.replaceState(null,'','/'+ruta);
   location.reload();
 }
@@ -22,16 +38,18 @@ async function pedir(ruta, metodo='GET', cuerpo) {
   if (actual) headers['X-Cuenta'] = actual.id;
   if (cuerpo) headers['Content-Type'] = 'application/json';
   let respuesta, datos;
+  const body = JSON.stringify(cuerpo);
   try {
     respuesta = await fetch('/api/cuenta/'+ruta,{
-      method:metodo, headers, body:JSON.stringify(cuerpo), cache:'no-store', credentials:'same-origin',keepalive:metodo==='PUT' && ruta.startsWith('audio/'),
+      method:metodo, headers, body, cache:'no-store', credentials:'same-origin',redirect:'error',
+      keepalive:metodo==='PUT' && body.length<12000,
       signal:AbortSignal.timeout(cuerpo?.valor ? 60000 : 15000)
     });
     datos = await respuesta.json();
   } catch { throw new Error(mensajeRed); }
   if (!respuesta.ok) {
     if (actual && [401,403].includes(respuesta.status)) reiniciar('#perfil');
-    throw new Error(datos.error || mensajeRed);
+    throw Object.assign(new Error(datos.error || mensajeRed),{status:respuesta.status});
   }
   return datos;
 }
@@ -63,10 +81,20 @@ if (activa) {
     } catch { /* No descartar borradores por una interrupción de red. */ }
   }
   document.addEventListener('visibilitychange',comprobarSesion);
+  window.addEventListener('online',comprobarSesion);
+  window.addEventListener('focus',comprobarSesion);
   if(actual)setInterval(comprobarSesion,60000);
 }
 
 export const usuaria = actual;
+export function usuarioVisible(){
+  const correo=actual.correo;
+  return !correoDisponible && /^[a-z0-9][a-z0-9._-]{2,62}@example\.invalid$/.test(correo) ? correo.split('@')[0] : correo;
+}
+export async function resumenCuenta() {
+  await Promise.allSettled([...pendientes]);
+  return pedir('resumen');
+}
 export const favoritos = async()=> (await pedir('favoritos')).favoritos;
 async function derivar(correo,clave) {
   correo = correo.trim().toLowerCase();
@@ -95,13 +123,15 @@ export async function seguridad(accion,clave,nueva,confirmar) {
   const datos={actual:await derivar(actual.correo,clave),confirmar};
   if(nueva) datos.nueva=await derivar(actual.correo,nueva);
   const respuesta=await pedir(accion,'POST',datos);
+  if(accion==='salir-otras') return;
   if(accion==='respaldo')return respuesta.codigo;
   canal?.postMessage('cambio');
   reiniciar('#perfil');
 }
 
 export async function salirCuenta(todas=false) {
-  await Promise.all([...pendientes]);
+  await Promise.allSettled([...pendientes]);
+  if(fallos.size && !confirm('Hay cambios sin guardar. ¿Cerrar sesión y perder esos cambios?')) throw new Error('Sigues con la sesión iniciada.');
   await pedir(todas?'salir-todas':'salir','POST',{});
   canal?.postMessage('cambio');
   reiniciar('#perfil');
@@ -110,17 +140,40 @@ export async function salirCuenta(todas=false) {
 // Cada vista conserva la versión que realmente abrió. Un dispositivo desactualizado recibe un conflicto.
 export async function abrirRegistro(ruta) {
   const lectura = await pedir(ruta);
+  const fusionable=['diario','retos','camino'].includes(ruta);
+  const seccion=({
+    diario:'Diario',retos:'Retos',camino:'ALMAS',panel:'Visión',borrador:'Visión',
+    deseo:'Mi deseo',avisos:'Notificaciones',audio:'Audios',carta:'Cartas'
+  })[ruta.split('/')[0]];
   let version = lectura.version;
+  let base = fusionable ? structuredClone(lectura.valor) : null;
+  let remoto = base;
   let cola = Promise.resolve();
   const registro={
     valor:lectura.valor, version,
     escribir(valor) {
       const copia = structuredClone(valor);
       cola = cola.catch(()=>{}).then(async()=>{
-        const resultado = await pedir(ruta,'PUT',{valor:copia,version});
-        version = registro.version = resultado.version;
-        registro.valor=resultado.valor ?? copia;
-        return {valor:resultado.valor ?? copia,version};
+        let valor=copia, resultado;
+        try {
+          if (fusionable && remoto!==base) valor=combinarCambios(ruta,base,copia,remoto);
+          try {
+            resultado=await pedir(ruta,'PUT',{valor,version});
+          } catch(error) {
+            if(error.status!==409 || !fusionable) throw error;
+            const reciente=await pedir(ruta);
+            valor=combinarCambios(ruta,base,copia,reciente.valor);
+            resultado=await pedir(ruta,'PUT',{valor,version:reciente.version});
+          }
+          if (fusionable) { base=copia; remoto=valor; }
+          version = registro.version = resultado.version;
+          registro.valor=resultado.valor ?? valor;
+          fallos.delete(ruta);
+          return {valor:registro.valor,version};
+        } catch(error) {
+          fallos.set(ruta,seccion);
+          throw error;
+        } finally { actualizarEstado(); }
       });
       return vigilar(cola);
     }

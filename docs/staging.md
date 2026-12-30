@@ -33,3 +33,11 @@ Para direcciones reales, configura RESEND_STAGING_KEY como secreto y REMITENTE_S
 Las favoritas y el punto de reproducción de los audios publicados se guardan por identificador en D1 sin almacenar enlaces de escucha. El reproductor guarda al pausar, saltar, cerrar, ocultar la página o avanzar unos quince segundos. Reabrir una sección o recargar permite leer los datos del otro dispositivo. Se rechazan escrituras con una versión antigua.
 
 Ejecuta node pruebas/cuentas.mjs con Node 24. Los correos de esta prueba se interceptan en memoria.
+
+## Comprobación por usuaria
+
+Mientras el envío de códigos esté desactivado se puede entrar con un alias de prueba de 3 a 63 caracteres (letras latinas sin acentos, números, punto, guion y guion bajo, empezando por letra o número). Es un atajo para el mismo identificador terminado en @example.invalid. Las direcciones ficticias completas anteriores siguen siendo válidas. Este acceso no confirma la propiedad de una dirección de correo. Usar solo datos ficticios. La clave general de staging sigue siendo independiente de cada cuenta.
+
+En Perfil → Ver qué tengo guardado se consulta el servidor. El resumen muestra los datos existentes y el número de sesiones activas. No incluye el texto de las entradas ni las fotos. En Privacidad y seguridad se pueden cerrar las demás sesiones con la contraseña actual y conservar la de este dispositivo.
+
+Al volver a Inicio, al calendario del Diario, a las preferencias o a la lista de Retos se consulta la cuenta, sin reemplazar un formulario en edición. Los retos de orden libre recuerdan el día seleccionado. Si hay escrituras simultáneas, se combinan entradas o retos independientes y se conserva el mayor avance de ALMAS. Un conflicto en la misma nota permite guardar una copia con otro identificador. Los avisos de error indican que hay cambios sin confirmar. Se necesita conexión para guardar. Un borrador en memoria se puede perder si se cierra la pestaña antes de recibir confirmación. Los datos de invitada no se incorporan a una cuenta.

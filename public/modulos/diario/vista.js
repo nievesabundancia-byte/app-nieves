@@ -1,3 +1,4 @@
+import { usuaria } from '../cuenta.js';
 import { nodo, boton as crearBoton } from '../contenido/vista-reto.js';
 import { abrirLocal, abrirAnterior } from './datos.js';
 import { modalidades } from './modalidades.js';
@@ -25,10 +26,12 @@ function abrirReto(){
   retoPendiente=null;
   editar(null,{tipo:'libre',fecha:fecha(),clave:'reto-'+clave,pregunta});
 }
-let generacion = 0;
+let generacion = 0, reintentar;
+window.addEventListener('online',()=>reintentar?.());
 
 function pantalla(editando = false) {
   generacion++;
+  reintentar=null;
   aviso.textContent = '';
   titulo.hidden = editando;
   vista.replaceChildren();
@@ -36,6 +39,7 @@ function pantalla(editando = false) {
 }
 
 async function iniciar() {
+  sesion?.cerrar?.();
   sesion = null;
   seleccion = null;
   mes = fecha().slice(0,7);
@@ -43,12 +47,12 @@ async function iniciar() {
   const turno = generacion;
   try {
     const local = await abrirLocal();
-    if (turno !== generacion) return;
+    if (turno !== generacion) return local.cerrar?.();
     sesion = local;
     if(retoPendiente)return abrirReto();
     calendario();
   } catch {
-    aviso.textContent = 'No se pudo abrir el diario en este navegador.';
+    aviso.textContent = 'No se pudo abrir tu diario. Comprueba la conexión e inténtalo de nuevo.';
     vista.append(boton('Reintentar', iniciar));
   }
 }
@@ -188,8 +192,11 @@ function editar(original, borrador) {
   const guardar = barra(original ? 'Editar entrada' : 'Nueva entrada', async () => {
     if (guardando) return;
     try {
-      await estado;
-      if (turno === generacion) calendario();
+      const resultado=await estado;
+      if (turno === generacion) {
+        if (usuaria && resultado) sesion.datos=structuredClone(resultado.valor);
+        calendario();
+      }
     } catch { aviso.textContent = 'No se pudo guardar el borrador. Reintenta antes de salir.'; }
   }, 'Guardar', confirmar);
   const selector = nodo('div', '', 'd-modos');
@@ -217,6 +224,35 @@ function editar(original, borrador) {
   vista.append(campos);
   const indicador = nodo('small');
   vista.append(indicador);
+  const copia=boton('Guardar como entrada nueva',async()=>{
+    if(guardando || !entrada.contenido)return;
+    guardando=vista.inert=true;
+    let nueva;
+    try {
+      await estado.catch(()=>{});
+      nueva=await abrirLocal();
+      const nota={...entrada,id:crypto.randomUUID(),creada:new Date().toISOString()};
+      nueva.datos.entradas.push(nota);
+      const resultado=await nueva.escribir(nueva.datos);
+      if(turno!==generacion)return;
+      nueva.datos=structuredClone(resultado.valor);
+      sesion.cerrar();
+      sesion=nueva;
+      calendario('Hemos guardado las dos versiones por separado.');
+    }catch(error){aviso.textContent=error.message;}
+    finally {
+      if(nueva!==sesion)nueva?.cerrar();
+      guardando=vista.inert=false;
+    }
+  },'d-oro');
+  copia.hidden=true;
+  vista.append(copia);
+  function informarError(error) {
+    if(usuaria && error.status===409 && entrada.contenido) {
+      copia.hidden=false;
+      aviso.textContent='La entrada cambió en otro dispositivo. Puedes conservar tu texto como una entrada nueva.';
+    }else aviso.textContent=error.message;
+  }
 
   function actualizar() {
     entrada.modificada = new Date().toISOString();
@@ -227,12 +263,21 @@ function editar(original, borrador) {
     actualizar();
     if (!entrada.contenido && !original) delete datos.borradores[clave];
     else datos.borradores[clave] = entrada;
+    reintentar=null;
     indicador.textContent = 'Guardando…';
     const pendiente = estado = escribir(datos);
     pendiente.then(() => {
       if (pendiente === estado && turno === generacion) indicador.textContent = datos.borradores[clave] ? 'Borrador guardado' : '';
     }, error => {
-      if (turno === generacion) indicador.textContent = 'No se pudo guardar. ' + error.message;
+      if (turno === generacion && estado===pendiente) {
+        if(usuaria && !error.status)reintentar=()=>{
+          if(guardando || turno!==generacion)return;
+          aviso.textContent='';
+          autoguardar();
+        };
+        indicador.textContent='No se pudo guardar el borrador.';
+        informarError(error);
+      }
     });
   }
   function campo(r, indice) {
@@ -289,24 +334,27 @@ function editar(original, borrador) {
     const siguiente = { ...datos, borradores, entradas: [...datos.entradas.filter(e => e.id !== entrada.id), entrada] };
     try {
       estado = escribir(siguiente);
-      await estado;
+      sesion.enviar?.();
+      const resultado=await estado;
       if (turno !== generacion) return;
-      sesion.datos = siguiente;
+      sesion.datos = usuaria ? structuredClone(resultado.valor) : siguiente;
       seleccion = dia;
       mes = dia.slice(0,7);
       calendario('Entrada guardada');
     } catch (error) {
-      aviso.textContent = error.message;
+      informarError(error);
       guardar.disabled = false;
       guardando = false;
     } finally { vista.inert = false; }
   }
 }
 function activar() {
-  if (seccionActiva() === 'diario' && !sesion) iniciar();
+  if (seccionActiva() !== 'diario') return sesion?.enviar?.();
+  if (!sesion || (usuaria && vista.querySelector('.d-grid'))) iniciar();
 }
 document.getElementById('contenido').addEventListener('cambioseccion', activar);
 window.addEventListener('pagehide', () => {
+  sesion?.cerrar?.();
   sesion = null;
   pantalla();
 });

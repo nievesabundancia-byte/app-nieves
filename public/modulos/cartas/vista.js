@@ -18,7 +18,7 @@ if (!hayVoz) escuchar.setAttribute('aria-label', 'Lectura en voz alta no disponi
 const pregunta = porId('pregunta');
 const preguntaOriginal = pregunta.textContent;
 const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
-const prueba = new URLSearchParams(location.search).get('prueba') === '1';
+const prueba = !usuaria && new URLSearchParams(location.search).get('prueba') === '1';
 const canal = !prueba && 'BroadcastChannel' in window ? new BroadcastChannel('bendiciones') : null;
 const carrusel = crearCarrusel(mazo, elegir, pocoMovimiento);
 porId('anterior').addEventListener('click', () => carrusel.pasar(-1));

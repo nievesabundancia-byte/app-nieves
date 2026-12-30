@@ -1,6 +1,6 @@
 import { usuaria } from '../cuenta.js';
 import { areas, dias, practicaGeneral, meditaciones } from './contenido.js';
-import { leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
+import { actualizarInicio, leerDeseo, guardarDeseo, leerCamino, iniciarCamino, completarDia } from './datos.js';
 import { seccionActiva } from '../navegacion.js';
 import { duracion } from '../contenido/vista-reto.js';
 import { abrirReproductor, reproductorAbierto } from '../contenido/reproductor.js';
@@ -45,7 +45,9 @@ function panelPrincipal() {
   return deseo ? resumen : bienvenida;
 }
 
+let revision=0;
 function abrirFormulario(editar = false) {
+  revision++;
   area = deseo?.area;
   campo.value = deseo?.texto ?? '';
   campo.setCustomValidity('');
@@ -109,6 +111,7 @@ formulario.addEventListener('submit', evento => {
 
 async function guardar(operacion) {
   if (guardando) return;
+  revision++;
   guardando = true;
   try {
     await operacion();
@@ -231,7 +234,10 @@ porId('completar-dia').addEventListener('click', () => guardar(async () => {
 }));
 porId('cerrar-camino').addEventListener('click', () => mostrar(resumen, porId('abrir-camino')));
 porId('contenido').addEventListener('cambioseccion', () => {
-  if (seccionActiva() === 'inicio') consultarAudios();
+  if (seccionActiva() === 'inicio') {
+    consultarAudios();
+    if(usuaria) refrescar();
+  }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') consultarAudios();
@@ -263,6 +269,21 @@ async function consultarAudios(presentarCamino = false) {
   }
 }
 
+async function refrescar() {
+  await listo;
+  const turno=++revision;
+  const vigente=()=>turno===revision && seccionActiva()==='inicio' && formulario.hidden && camino.hidden && !guardando;
+  if(!vigente())return;
+  try {
+    const datos=await actualizarInicio(vigente);
+    if(!datos || !vigente())return;
+    [deseo,progreso]=datos;
+    if(deseo) actualizarResumen();
+    mostrar(panelPrincipal());
+  } catch {
+    if(vigente())avisar('No se pudo actualizar Inicio. Comprueba tu conexión.');
+  }
+}
 async function iniciar() {
   try {
     [deseo, progreso] = await Promise.all([leerDeseo(), leerCamino()]);
@@ -272,7 +293,7 @@ async function iniciar() {
     consultarAudios();
   } catch {
     mostrar(bienvenida);
-    if (seccionActiva() === 'inicio') avisar('No se pudieron leer los datos guardados en este dispositivo.');
+    if (seccionActiva() === 'inicio') avisar('No se pudieron leer tus datos. Vuelve a abrir Inicio para reintentar.');
   }
 }
 const listo = iniciar();

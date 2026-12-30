@@ -1131,3 +1131,15 @@ body:has(#perfil:not([hidden])) #contenido { margin:0; }
   border:none;font:inherit;font-weight:500;min-height:44px;text-decoration:underline;
   text-decoration-color:#c3a262;text-underline-offset:5px;
 }
+
+#estado-guardado:not([hidden]) {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 10px 18px;
+  color: #752c22;
+  background: #fff3e5;
+  text-align: center;
+  font-size: .95rem;
+}

@@ -210,7 +210,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
   subir.hidden = true;
   let volverAlPaso, enPlantillas = false;
   let elegido = libre ? elementos.at(-1) : null, reemplazo, cambios = reanudado, ocupado = false;
-  let temporizador, guardando = false;
+  let temporizador, enCurso, guardando = false, sinGuardar=false;
   const memoria = historial(panel,()=>elegido,e=>{
     baseFormato = null;
     preparar(canvas,panel.formato);
@@ -298,15 +298,24 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
   }
   function marcar() {
     cambios = true;
+    sinGuardar = true;
     clearTimeout(temporizador);
-    temporizador = setTimeout(()=>guardarBorrador().catch(()=> {
-      estado.textContent = 'No se pudo conservar el borrador. Comprueba el espacio disponible.';
+    temporizador = setTimeout(()=>guardarBorrador().catch(error=> {
+      estado.textContent = 'Borrador sin guardar. '+error.message;
     }),500);
   }
   async function guardarBorrador() {
     clearTimeout(temporizador);
-    if (!cambios || guardando || activo !== panel) return;
-    await borradores(cuenta,{...panel,paso,versionRitual:2,enPlantillas,actualizado:new Date().toISOString(),estado:'borrador'});
+    if (!sinGuardar || guardando || activo !== panel) return enCurso;
+    sinGuardar=false;
+    const envio=enCurso=borradores(cuenta,{...panel,paso,versionRitual:2,enPlantillas,actualizado:new Date().toISOString(),estado:'borrador'});
+    try {
+      await envio;
+      if (envio===enCurso && estado.textContent.startsWith('Borrador sin guardar')) estado.textContent='Borrador guardado.';
+    } catch(error) {
+      if(envio===enCurso) sinGuardar=true;
+      throw error;
+    } finally { if(envio===enCurso) enCurso=null; }
   }
   guardarActivo = guardarBorrador;
   async function salir() {
@@ -316,7 +325,7 @@ function editar(original, paso, reanudado = false, modo = original?.modo || 'gui
       await guardarBorrador();
       activo = guardarActivo = null;
       await cargar();
-    } catch { aviso('No se pudo guardar el borrador. Comprueba el espacio disponible antes de cerrar.'); }
+    } catch(error) { aviso('Borrador sin guardar. '+error.message); }
     finally { ocupado = vista.inert = false; }
   }
   function aplicarEstilo(id) {
@@ -902,6 +911,9 @@ function activar() {
     }
   } else if (!activo) cargar();
 }
+window.addEventListener('online',()=>{
+  guardarActivo?.().catch(error=>{estado.textContent='Borrador sin guardar. '+error.message;});
+});
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) guardarActivo?.().catch(()=>{estado.textContent='Borrador pendiente de guardar.';});
 });

@@ -1,7 +1,7 @@
 import { usuaria, abrirRegistro } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
-const prueba = new URLSearchParams(location.search).get('prueba') === '1';
+const prueba = !usuaria && new URLSearchParams(location.search).get('prueba') === '1';
 const datosPrueba = new Map();
 const registros = new Map();
 
@@ -15,7 +15,10 @@ async function consultar(clave, actualizar) {
   }
 
   if (usuaria) {
-    if (!registros.has(clave)) registros.set(clave, abrirRegistro(clave));
+    if (!registros.has(clave)) registros.set(clave, abrirRegistro(clave).catch(e=>{
+      registros.delete(clave);
+      throw e;
+    }));
     const registro = await registros.get(clave);
     if (!actualizar) return registro.valor ?? undefined;
     const siguiente = actualizar(registro.valor);
@@ -57,4 +60,13 @@ export function completarDia(diasPrevios) {
   return consultar('camino', actual => ({
     completados: Math.max(actual?.completados ?? 0, diasPrevios + 1)
   }));
+}
+
+// Refrescar ambas versiones juntas solo si la vista sigue sin cambios.
+export async function actualizarInicio(vigente) {
+  const [deseo,camino]=await Promise.all([abrirRegistro('deseo'),abrirRegistro('camino')]);
+  if(!vigente())return;
+  registros.set('deseo',Promise.resolve(deseo));
+  registros.set('camino',Promise.resolve(camino));
+  return [deseo.valor,camino.valor];
 }

@@ -27,23 +27,36 @@ async function registro(nombre, cambio) {
 export async function abrirLocal() {
   if (usuaria) {
     const diario = await abrirRegistro('diario');
-    const datos = diario.valor || {propietario:usuaria.id, entradas:[], borradores:{}};
+    const datos = structuredClone(diario.valor) || {propietario:usuaria.id, entradas:[], borradores:{}};
     // Agrupar pulsaciones rápidas en un guardado. Guardar o cerrar espera la misma escritura.
     let pendiente, temporizador;
+    function enviar() {
+      if (!pendiente) return;
+      clearTimeout(temporizador);
+      const {resolve,reject,estado}=pendiente;
+      pendiente=null;
+      diario.escribir(estado).then(resolve,reject);
+    }
+    const ocultar=()=>{ if (document.hidden) enviar(); };
     function escribir(estado) {
       if (!pendiente) {
         pendiente = {};
         pendiente.promise = vigilar(new Promise((resolve,reject)=>Object.assign(pendiente,{resolve,reject})));
       }
       clearTimeout(temporizador);
-      temporizador = setTimeout(()=>{
-        const {resolve,reject} = pendiente;
-        pendiente = null;
-        diario.escribir(estado).then(resolve,reject);
-      }, 300);
-      return pendiente.promise;
+      pendiente.estado=estado;
+      temporizador=setTimeout(enviar,300);
+      const resultado=pendiente.promise;
+      if (document.hidden) enviar();
+      return resultado;
     }
-    return {datos,escribir};
+    document.addEventListener('visibilitychange',ocultar);
+    window.addEventListener('pagehide',enviar);
+    return {datos,escribir,enviar,cerrar(){
+      enviar();
+      document.removeEventListener('visibilitychange',ocultar);
+      window.removeEventListener('pagehide',enviar);
+    }};
   }
   const db = await abrirDatos();
   const tabla = db.transaction('diarios').objectStore('diarios');

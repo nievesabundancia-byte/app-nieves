@@ -48,6 +48,7 @@
     <img class="marca" src="./assets/logo-nieves-app.webp" width="1995" height="461" alt="Nieves" fetchpriority="high">
     <a class="icono" href="#notificaciones" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></a>
   </header>
+  <p id="estado-guardado" role="alert" hidden></p>
   <main id="contenido">
     <section id="cartas" data-seccion="cartas" aria-labelledby="pregunta">
       <div class="intro">
@@ -482,6 +483,11 @@
           #registro .note{margin:14px auto 0;color:#365175;font-size:14px;text-wrap:balance}
           .form{margin-top:22px;gap:14px;grid-template-columns:minmax(0,1fr)}
           #detail p{overflow-wrap:anywhere}
+          #resumen-cuenta dl{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:15px;text-align:left;background:#f2f9ff;padding:14px;border-radius:16px}
+          #resumen-cuenta dd{margin:0;text-align:right;font-weight:600}
+          #resumen-cuenta .link{margin:6px 9px}
+          #verGuardado{font-size:15px;align-self:center}
+          #estadoCuenta{overflow-wrap:anywhere}
 
           :host { display:block; min-width:0; text-align:left }
           .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
@@ -525,6 +531,7 @@
         <section id="perfil" hidden aria-labelledby="hello">
         <header><button data-go="volver" data-i="close" aria-label="Cerrar perfil"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"><button data-pop="Ajustes" data-i="settings" aria-label="Ajustes"></button></header>
         <h1 id="hello">Bienvenida</h1><p class="sub" id="greet">Qué bien que estés aquí.</p>
+        <button id="verGuardado" class="link" data-pop="Mis datos" hidden>Ver qué tengo guardado →</button>
         <div id="datos">
         <h2 class="space">Mi espacio</h2>
         <div class="rows">
