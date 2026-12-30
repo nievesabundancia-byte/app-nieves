@@ -1,4 +1,4 @@
-import { seguridad, salirCuenta, resumenCuenta, usuaria, usuarioVisible } from '../cuenta.js';
+import { actualizarNombre, copiasCuenta, seguridad, salirCuenta, resumenCuenta, usuaria, usuarioVisible } from '../cuenta.js';
 
 function ayuda(){
   if(usuaria?.metodo==='muestra')return 'Esta cuenta de ejemplo solo está disponible durante esta sesión. Elimínala al terminar la prueba.';
@@ -25,6 +25,7 @@ export function opcionesSeguridad(caja,volver) {
   caja.replaceChildren(zona);
   const menu=()=>{
     const lista=elemento('div',null,'rows');
+    lista.append(boton('Copias de seguridad',()=>mostrarCopias(zona,menu),''));
     for(const [accion,titulo] of [
       ['respaldo','Generar clave de recuperación'],
       ['cambiar','Cambiar contraseña'],
@@ -35,7 +36,11 @@ export function opcionesSeguridad(caja,volver) {
       if(usuaria.metodo && ['respaldo','cambiar'].includes(accion))continue;
       lista.append(boton(titulo,()=>formulario(accion,titulo),''));
     }
-    zona.replaceChildren(elemento('p',ayuda()),lista,boton('Volver a ajustes',volver));
+    const privacidad=elemento('details');
+    privacidad.append(elemento('summary','Cómo se guardan mis datos'),
+      elemento('p','Guardamos tu perfil, tus avances, tus preferencias, el diario y las imágenes de tu panel en Cloudflare para que puedas consultarlos al entrar con tu cuenta. Los datos de invitada se quedan en el navegador.'),
+      elemento('p','Una copia puede contener textos y fotos que hayas quitado después. Al eliminar tu cuenta se borran tus datos y las copias de la app. El proveedor puede conservar temporalmente copias técnicas de la base de datos.'));
+    zona.replaceChildren(elemento('p',ayuda()),privacidad,lista,boton('Volver a ajustes',volver));
   };
   function formulario(accion,titulo) {
     const form=elemento('form');
@@ -46,7 +51,7 @@ export function opcionesSeguridad(caja,volver) {
       cambiar:'Usa al menos 15 caracteres. Se cerrarán todas tus sesiones y se anulará la clave de recuperación anterior.',
       'salir-otras':'Seguirás conectada aquí. Los demás dispositivos tendrán que iniciar sesión de nuevo.',
       todas:'También tendrás que volver a iniciar sesión en este dispositivo.',
-      eliminar:'Se borrarán tu cuenta y sus datos, incluidos el diario, el panel, las fotos y los avances. Esta acción es permanente.'
+      eliminar:'Se borrarán tu cuenta y sus datos, incluidos el diario, el panel, las fotos, los avances y las copias de la app. Se cerrarán todas tus sesiones. No podrás recuperar la cuenta.'
     };
     form.append(elemento('h3',titulo),elemento('p',mensajes[accion]));
     function campo(texto,tipo,completar) {
@@ -98,7 +103,38 @@ export async function mostrarDatos(caja,abrir) {
   const cuenta=elemento('p',usuaria.nombre+' · '+usuarioVisible());
   const estado=elemento('p','Consultando tu cuenta…');
   estado.setAttribute('role','status');
-  zona.append(cuenta,estado);
+  const editor=elemento('div');
+  const editar=boton('Editar mi nombre',()=>{
+    const anterior=usuaria.nombre;
+    const form=elemento('form');
+    const label=elemento('label','Nombre que verás en la app');
+    const campo=elemento('input');
+    campo.autocomplete='given-name';
+    campo.maxLength=28;
+    campo.required=true;
+    campo.value=anterior;
+    label.append(campo);
+    const aviso=elemento('p');
+    aviso.setAttribute('role','alert');
+    form.append(label,elemento('p','Tu forma de iniciar sesión se mantendrá igual.'),aviso,
+      elemento('button','Guardar nombre','cta'),boton('Cancelar',()=>editor.replaceChildren(editar)));
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(form.inert)return;
+      form.inert=true;
+      aviso.textContent='Guardando…';
+      try{
+        await actualizarNombre(campo.value,anterior);
+        cuenta.textContent=usuaria.nombre+' · '+usuarioVisible();
+        editor.replaceChildren(editar,elemento('p','Nombre guardado.'));
+      }catch(error){aviso.textContent=error.message;}
+      finally{form.inert=false;}
+    };
+    editor.replaceChildren(form);
+    campo.select();
+  });
+  editor.append(editar);
+  zona.append(cuenta,editor,estado);
   caja.replaceChildren(zona);
   try {
     const d=await resumenCuenta();
@@ -118,4 +154,71 @@ export async function mostrarDatos(caja,abrir) {
       boton('Privacidad y seguridad',()=>abrir('Privacidad y seguridad'),'cta'));
   }catch(error){estado.textContent=error.message;}
   zona.append(boton('Actualizar',()=>mostrarDatos(caja,abrir)),boton('Volver a ajustes',()=>abrir('Ajustes')));
+}
+
+function mostrarCopias(zona,volver){
+  const apartados={diario:'Mi Diario',panel:'Panel Visionario',borrador:'Borrador del panel',
+    retos:'Retos',deseo:'Mi deseo',camino:'Camino ALMAS',avisos:'Preferencias de avisos'};
+  const tipos={manual:'Manual',automatica:'Automática',anterior:'Antes de restaurar'};
+  const campo=elemento('label','Apartado');
+  const selector=elemento('select');
+  for(const [id,texto] of Object.entries(apartados))selector.add(new Option(texto,id));
+  campo.append(selector);
+  const estado=elemento('p');
+  estado.setAttribute('role','status');
+  const acciones=elemento('div');
+  const atras=boton('Volver a seguridad',volver);
+  zona.replaceChildren(elemento('h3','Copias de seguridad'),campo,estado,acciones,
+    elemento('p','Antes del primer cambio del día guardamos la versión anterior, si existe. Conservamos una copia de cada tipo por apartado.'),atras);
+
+  async function consultar(mensaje=''){
+    const seccion=selector.value;
+    selector.disabled=true;
+    estado.textContent='Buscando copias…';
+    acciones.replaceChildren();
+    try{
+      const {version,hayDatos,copias}=await copiasCuenta(seccion);
+      const manual=copias.find(c=>c.tipo==='manual');
+      function confirmar(c){
+        const texto=c?'Se sustituirá solo «'+apartados[seccion]+'» por la copia del '+fecha(c)+'. La app volverá a abrirse en tu perfil.':
+          'La nueva copia sustituirá la copia manual anterior de este apartado.';
+        const aceptar=boton(c?'Restaurar copia':'Sustituir copia',()=>ejecutar(c),'cta');
+        acciones.replaceChildren(elemento('p',texto),aceptar,boton('Cancelar',()=>consultar()));
+        aceptar.focus();
+      }
+      async function ejecutar(c){
+        if(zona.inert)return;
+        zona.inert=true;
+        estado.textContent=c?'Restaurando…':'Guardando copia…';
+        try{
+          await copiasCuenta(seccion,c?{accion:'restaurar',version,tipo:c.tipo,copia:c.version}:
+            {accion:'crear',version,copia:manual?.version??null});
+          if(!c)await consultar('Copia guardada.');
+        }catch(error){
+          estado.textContent=error.message;
+          acciones.replaceChildren(boton('Actualizar',()=>consultar()));
+        }finally{zona.inert=false;}
+      }
+      const fecha=c=>new Date(c.fecha).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});
+      estado.textContent=mensaje || (copias.length?'Elige la copia que quieres recuperar.':
+        hayDatos?'Aún no tienes copias.':'Cuando guardes algo aquí podrás crear una copia.');
+      if(copias.length){
+        const lista=elemento('div',null,'copias');
+        for(const c of copias){
+          const b=boton('',()=>confirmar(c),'');
+          const texto=elemento('span',tipos[c.tipo]);
+          texto.append(elemento('small',fecha(c)));
+          b.append(texto,elemento('strong','Restaurar'));
+          lista.append(b);
+        }
+        acciones.append(lista);
+      }
+      if(hayDatos)acciones.append(boton('Crear copia manual',()=>manual?confirmar():ejecutar(),'cta'));
+    }catch(error){
+      estado.textContent=error.message;
+      acciones.append(boton('Reintentar',()=>consultar()));
+    }finally{selector.disabled=false;}
+  }
+  selector.onchange=()=>consultar();
+  consultar();
 }

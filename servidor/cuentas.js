@@ -1,3 +1,4 @@
+import { archivosCuenta } from './copias.js';
 import { sinClave } from './sin-clave.js';
 import { metodos } from './proveedores.js';
 import { consumirCodigo, enviarCodigo, ficticio, hayCorreo } from './correo.js';
@@ -78,7 +79,7 @@ async function autenticar(env, request, ruta, ahora, responder) {
       const confirmado=await db.prepare("SELECT cuenta FROM progreso WHERE cuenta=? AND clave='confirmado'").bind(actual.id).first();
       if(!confirmado || !await consumirCodigo(env,correo,'recuperar',codigo,ahora))return fallo();
     }
-    return cambiar(db,actual,nuevaSal,nuevo,responder,correo,env);
+    return cambiar(db,actual,nuevaSal,nuevo,responder,correo);
   }
   const sal = actual?.sal ?? aleatorio();
   const verificador = await verificar(datos.credencial, sal);
@@ -98,21 +99,27 @@ async function autenticar(env, request, ruta, ahora, responder) {
   return responder({ok:true},200,cookie(token));
 }
 
-async function cambiar(db,cuenta,sal,nuevo,responder,correo,env) {
+async function revocarEnlaces(db,correo){
+  const {results}=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('codigos_correo','accesos_temporales')").all();
+  return results.map(({name})=>db.prepare(name==='codigos_correo'
+    ? 'DELETE FROM codigos_correo WHERE correo=?'
+    : 'DELETE FROM accesos_temporales WHERE correo=?').bind(correo));
+}
+
+async function cambiar(db,cuenta,sal,nuevo,responder,correo) {
   const cambios=[
     db.prepare('UPDATE cuentas SET sal=?,verificador=? WHERE id=? AND verificador=? RETURNING id')
       .bind(sal,nuevo,cuenta.id,cuenta.verificador),
     db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(cuenta.id),
     db.prepare("DELETE FROM progreso WHERE cuenta=? AND clave='respaldo'").bind(cuenta.id)
   ];
-  if(hayCorreo(env) && await db.prepare("SELECT name FROM sqlite_master WHERE name='codigos_correo'").first())
-    cambios.push(db.prepare('DELETE FROM codigos_correo WHERE correo=?').bind(correo));
+  cambios.push(...await revocarEnlaces(db,correo));
   const [cambio]=await db.batch(cambios);
   if(!cambio.results.length) return responder({error:'Vuelve a iniciar sesión.'},401);
   return responder({ok:true},200,cookie());
 }
 
-async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env,huella}) {
+async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,huella}) {
   const {id,correo}=usuaria;
   const datos=await request.json().catch(()=>null);
   if(!await permitido(db,request.headers.get('CF-Connecting-IP')||'local',correo,ahora))
@@ -125,7 +132,7 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env,hue
   } else if(!fila || !valida(datos?.actual) || !iguales(await verificar(datos.actual,fila.sal),fila.verificador))
     return responder({error:'Comprueba tu contraseña actual.'},400);
   if(ruta==='salir-otras') {
-    await db.prepare('DELETE FROM sesiones WHERE cuenta=? AND huella<>?').bind(id,huella).run();
+    await db.batch([db.prepare('DELETE FROM sesiones WHERE cuenta=? AND huella<>?').bind(id,huella),...await revocarEnlaces(db,correo)]);
     return responder({ok:true});
   }
   if(ruta==='respaldo') {
@@ -138,17 +145,13 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env,hue
     if(!valida(datos.nueva) || iguales(datos.actual,datos.nueva))
       return responder({error:'Elige una contraseña distinta.'},400);
     const sal=aleatorio();
-    return cambiar(db,fila,sal,await verificar(datos.nueva,sal),responder,correo,env);
+    return cambiar(db,fila,sal,await verificar(datos.nueva,sal),responder,correo);
   }
   if(datos.confirmar!=='ELIMINAR')return responder({error:'Escribe ELIMINAR para confirmar.'},400);
   // Solo las rutas privadas conocidas de esta cuenta. El catálogo no se toca.
-  const archivos=['retos','panel','borrador','diario'].map(r=>'cuentas/'+id+'/'+r);
+  const archivos=archivosCuenta(id);
   await bucket.delete(archivos);
-  if(hayCorreo(env)) {
-    const tabla=await db.prepare("SELECT name FROM sqlite_master WHERE name='codigos_correo'").first();
-    if(tabla) await db.prepare('DELETE FROM codigos_correo WHERE correo=?').bind(correo).run();
-  }
-  await db.prepare('DELETE FROM cuentas WHERE id=?').bind(id).run();
+  await db.batch([...await revocarEnlaces(db,correo),db.prepare('DELETE FROM cuentas WHERE id=?').bind(id)]);
   // Una segunda limpieza cubre escrituras que estuvieran en curso al revocar la cuenta.
   await bucket.delete(archivos);
   return responder({ok:true},200,cookie());
@@ -194,6 +197,16 @@ export async function cuentas(request, env, privado) {
     }
     // Impide que una pestaña abierta con otra cuenta escriba con una cookie nueva.
     if (!usuaria || request.headers.get('X-Cuenta') !== usuaria.id) return denegar();
+    if(ruta==='perfil' && metodo==='PUT'){
+      const datos=await request.json().catch(()=>null);
+      const nombre=typeof datos?.nombre==='string'?datos.nombre.normalize('NFC').trim().replace(/ +/g,' '):'';
+      if(!nombre || nombre.length>28 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(nombre) ||
+          typeof datos.anterior!=='string' || Object.keys(datos).some(k=>!['nombre','anterior'].includes(k)))
+        return responder({error:'Escribe un nombre de hasta 28 caracteres.'},400);
+      const r=await db.prepare('UPDATE cuentas SET nombre=? WHERE id=? AND nombre=?')
+        .bind(nombre,usuaria.id,datos.anterior).run();
+      return r.meta.changes===1?responder({nombre}):responder({error:'Tu nombre ha cambiado. Recarga antes de continuar.'},409);
+    }
     if (ruta==='resumen' && metodo==='GET') {
       // Solo contadores y presencia. No incluir textos, imágenes, códigos ni identificadores de sesión.
       const id=usuaria.id;
@@ -223,11 +236,11 @@ export async function cuentas(request, env, privado) {
       return responder({ok:true},200,cookie());
     }
     if(metodo==='POST' && ruta==='salir-todas') {
-      await db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(usuaria.id).run();
+      await db.batch([db.prepare('DELETE FROM sesiones WHERE cuenta=?').bind(usuaria.id),...await revocarEnlaces(db,usuaria.correo)]);
       return responder({ok:true},200,cookie());
     }
     if(metodo==='POST' && ['respaldo','eliminar','cambiar','salir-otras'].includes(ruta))
-      return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,env,huella});
+      return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,huella});
     return await datosPersonales({db,bucket:privadoR2,id:usuaria.id,ruta,request,responder});
   } catch {
     return indisponible();

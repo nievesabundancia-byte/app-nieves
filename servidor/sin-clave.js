@@ -40,11 +40,19 @@ export async function sinClave({request,env,ruta,ahora,responder,permitido,aleat
     const state=aleatorio(),vinculo=aleatorio(),nonce=aleatorio();
     const huella=await resumen(state);
     const cabecera=llave+'='+vinculo+'; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Strict';
-    await db.batch([
-      db.prepare('DELETE FROM accesos_temporales WHERE vence<=?').bind(ahora),
-      db.prepare('INSERT INTO accesos_temporales VALUES (?,?,?,?,?,?,?)')
-        .bind(huella,proveedor,await resumen(vinculo),nonce,destinataria||null,limpio(datos.nombre).slice(0,28),ahora+600)
-    ]);
+    const operaciones=[db.prepare('DELETE FROM accesos_temporales WHERE vence<=?').bind(ahora)];
+    if(correo){
+      // Mientras haya un enlace pendiente, esperar un minuto para reemplazarlo.
+      operaciones.push(db.prepare("DELETE FROM accesos_temporales WHERE proveedor='correo' AND correo=? AND vence<=?")
+        .bind(destinataria,ahora+540));
+    }
+    operaciones.push(db.prepare(`INSERT INTO accesos_temporales
+      SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM accesos_temporales WHERE proveedor='correo' AND correo=?)
+      RETURNING vence`).bind(huella,proveedor,await resumen(vinculo),nonce,destinataria||null,
+        limpio(datos.nombre).slice(0,28),ahora+600,destinataria||null));
+    const resultados=await db.batch(operaciones);
+    if(!resultados.at(-1).results.length)
+      return responder({error:'Ya hay un enlace reciente. Espera un minuto antes de solicitar otro.'},429);
     if(!correo && !prueba)
       return responder({url:await redireccion(env,proveedor,state,nonce,vinculo)},200,cabecera);
     const enlace=sitio+'/volver#'+new URLSearchParams({proveedor,state});

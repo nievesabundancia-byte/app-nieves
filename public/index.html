@@ -491,7 +491,15 @@
 
           :host { display:block; min-width:0; text-align:left }
           .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
-          #cuentaExtra input {display:block;width:100%;margin:6px 0 12px;border:1px solid #b5cbe0;padding:12px;border-radius:12px;font:inherit;color:inherit}
+          #cuentaExtra input,#cuentaExtra select,#resumen-cuenta input {display:block;width:100%;margin:6px 0 12px;border:1px solid #b5cbe0;padding:12px;border-radius:12px;font:inherit;color:inherit}
+          #cuentaExtra select,#resumen-cuenta input{min-height:46px;background:#fff;font-size:16px}
+          #cuentaExtra .copias{background:#f2f9ff;border-radius:16px;padding:4px 14px;margin-top:12px}
+          #cuentaExtra .copias button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px 0;text-align:left;font-size:15px}
+          #cuentaExtra .copias button+button{border-top:1px solid #d5e6f4}
+          #cuentaExtra .copias small{display:block;color:#365175;font-weight:400}
+          #cuentaExtra .copias strong{color:#805714;font-size:14px}
+          #cuentaExtra details{font-size:15px;line-height:1.45;margin:12px 0}
+          #cuentaExtra summary{cursor:pointer;font-weight:600}
           #cuentaExtra label {display:block;font-weight:600;margin-top:12px}
           #cuentaExtra code {display:block;padding:14px;border-radius:12px;background:#eff8ff;overflow-wrap:anywhere;user-select:all;letter-spacing:1px}
           #cuentaExtra .peligro {background:#fff3f2;color:#98312f}
@@ -526,7 +534,7 @@
         <details id="datosGoogle" hidden>
           <summary>¿Qué datos usamos al entrar con Google?</summary>
           <p>Pedimos tu correo y tu perfil básico. Guardamos tu identificador de Google, tu correo verificado y tu nombre, si está disponible, para reconocerte y recuperar tus avances. No accedemos a tus mensajes ni a tus contactos.</p>
-          <p>Guardamos estos datos en Cloudflare para las pruebas de Manifiesta con Nieves. Puedes borrar tu cuenta y sus datos en Perfil → Ajustes → Privacidad y seguridad → Eliminar mi cuenta.</p>
+          <p>En Cloudflare guardamos estos datos, tus avances, el diario, las fotos del panel y copias por apartado. Las pruebas como invitada se quedan en este navegador. Puedes borrar tu cuenta y sus datos en Perfil → Ajustes → Privacidad y seguridad → Eliminar mi cuenta.</p>
         </details>
         <button class="link" data-go="acceso">Ya tengo una cuenta con contraseña</button>
         <button class="link" data-go="invitada">Continuar sin registrarme</button>

@@ -24,7 +24,7 @@ export async function enviarCodigo(env,correo,uso,ahora) {
   if(!r.results.length) return;
   const proposito=uso==='registro'?'confirmar tu correo':'recuperar tu cuenta';
   const respuesta=await fetch('https://api.resend.com/emails',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
     headers:{Authorization:'Bearer '+env.RESEND_STAGING_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({from:env.REMITENTE_STAGING,to:[correo],subject:'Manifiesta con Nieves · Tu código',
       text:'Tu código para '+proposito+' es '+codigo+'. Caduca en 10 minutos. No lo compartas. Si no lo has pedido, ignora este correo.'})
@@ -41,7 +41,7 @@ export async function consumirCodigo(env,correo,uso,codigo,ahora) {
 
 export async function enviarEnlace(env,correo,enlace) {
   const res=await fetch('https://api.resend.com/emails',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
     headers:{Authorization:'Bearer '+env.RESEND_STAGING_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({from:env.REMITENTE_STAGING,to:[correo],
       subject:'Tu acceso a Manifiesta con Nieves · Pruebas',

@@ -1,3 +1,4 @@
+import { grandes as grande, proteger, gestionarCopias } from './copias.js';
 import { areas } from '../public/modulos/inicio/contenido.js';
 
 import { modalidades } from '../public/modulos/diario/modalidades.js';
@@ -13,7 +14,6 @@ function nota(n,id) {
     n.respuestas.every(r=>objeto(r) && typeof r.pregunta==='string' && typeof r.valor==='string');
 }
 
-const grande = ['retos','diario','panel','borrador'];
 const esCarta = ruta => ruta.startsWith('carta/') && fecha(ruta.slice(6));
 const esAudio = ruta => /^audio\/[a-zA-Z0-9_-]{1,80}$/.test(ruta);
 function valido(ruta,valor,id) {
@@ -55,11 +55,20 @@ export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
     const favoritos=results.map(r=>({id:r.clave.slice(6),...JSON.parse(r.valor)})).filter(a=>a.favorito);
     return responder({favoritos});
   }
+  const copias=ruta.startsWith('copias/');
+  if(copias)ruta=ruta.slice(7);
+  const ctx={db,bucket,id,ruta,responder,conflicto,invalido,valido};
+  let cambio=lectura ? undefined : await request.json().catch(()=>null);
+  if(copias){
+    cambio=await gestionarCopias(ctx,cambio);
+    if(cambio instanceof Response)return cambio;
+  }
   if (![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta) && !esAudio(ruta)) return invalido();
-  const cambio = lectura ? null : await request.json().catch(()=>null);
+
   if (!lectura && (!objeto(cambio) || !Object.hasOwn(cambio,'valor') || !valido(ruta,cambio.valor,id) ||
       !(cambio.version===null || typeof cambio.version==='string' && /^[a-f0-9-]{32,64}$/.test(cambio.version)))) return invalido();
 
+  if(!lectura && !copias && !await proteger(ctx,cambio.version))return conflicto();
   if (grande.includes(ruta)) {
     const clave = 'cuentas/'+id+'/'+ruta;
     if (lectura) {

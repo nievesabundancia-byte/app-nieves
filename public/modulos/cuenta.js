@@ -44,7 +44,7 @@ async function pedir(ruta, metodo='GET', cuerpo) {
     respuesta = await fetch('/api/cuenta/'+ruta,{
       method:metodo, headers, body, cache:'no-store', credentials:'same-origin',redirect:'error',
       keepalive:metodo==='PUT' && body.length<12000,
-      signal:AbortSignal.timeout(cuerpo?.valor ? 60000 : 15000)
+      signal:AbortSignal.timeout(cuerpo?.valor || ruta.startsWith('copias/') ? 60000 : 15000)
     });
     datos = await respuesta.json();
   } catch { throw new Error(mensajeRed); }
@@ -78,8 +78,10 @@ if (activa) {
   async function comprobarSesion(){
     if (document.hidden) return;
     try {
+      const anterior=actual?.nombre;
       const datos = await pedir('sesion');
       if (datos.usuaria?.id !== actual?.id) reiniciar('#perfil');
+      else if(actual && anterior===actual.nombre) mostrarNombre(datos.usuaria.nombre);
     } catch { /* No descartar borradores por una interrupción de red. */ }
   }
   document.addEventListener('visibilitychange',comprobarSesion);
@@ -89,6 +91,28 @@ if (activa) {
 }
 
 export const usuaria = actual;
+function mostrarNombre(nombre){
+  if(actual.nombre===nombre)return;
+  actual.nombre=nombre;
+  document.dispatchEvent(new Event('cambio-nombre'));
+}
+export async function actualizarNombre(nombre,anterior){
+  const guardado=await vigilar(pedir('perfil','PUT',{nombre,anterior}));
+  mostrarNombre(guardado.nombre);
+}
+export async function copiasCuenta(seccion,datos){
+  await Promise.allSettled([...pendientes]);
+  if(fallos.size || pendientes.size)throw new Error('Hay cambios sin guardar. Revisa el aviso de guardado y vuelve a intentarlo.');
+  const ruta='copias/'+seccion;
+  if(!datos)return pedir(ruta);
+  const respuesta=await vigilar(pedir(ruta,'PUT',datos));
+  if(datos.accion==='restaurar'){
+    await Promise.allSettled([...pendientes]);
+    if(fallos.size || pendientes.size)throw new Error('Copia restaurada. Revisa los cambios pendientes antes de recargar.');
+    reiniciar('#perfil');
+  }
+  return respuesta;
+}
 export function usuarioVisible(){
   if(actual.metodo==='muestra')return 'Ejemplo sin correo';
   const correo=actual.correo;

@@ -48,6 +48,8 @@ const solicitud=$('#solicitarEnlace');
 const pedirEnlace=solicitud.querySelector('button');
 const ejemplo=$('#ejemploEnlace');
 if(!metodos.correo) {
+  const opcion=$('[data-go="enlace"]');
+  opcion.lastChild.textContent='Probar con una cuenta de ejemplo';
   $('#tituloEnlace').textContent='Prueba el acceso sin contraseña';
   $('#explicarEnlace').textContent='El envío de correo está pendiente. Puedes probar el recorrido con una cuenta ficticia nueva que solo usarás en esta sesión.';
   $('#destinoEnlace').hidden=$('#emailEnlace').disabled=true;
@@ -165,9 +167,15 @@ window.addEventListener('pagehide',clearSecret);
 const claveVista='nieves.perfil.vista';
 let modo=usuaria ? 'perfil' : null, anterior='inicio';
 if (usuaria) {
-  nombre.value=usuaria.nombre;
   correo.value=usuaria.correo;
-  document.getElementById('titulo-inicio').textContent=usuaria.nombre==='Bienvenida'?'Bienvenida':'Hola, '+usuaria.nombre;
+  const saludar=()=>{
+    nombre.value=usuaria.nombre;
+    const saludo=usuaria.nombre==='Bienvenida'?'Bienvenida':'Hola, '+usuaria.nombre;
+    document.getElementById('titulo-inicio').textContent=saludo;
+    $('#hello').textContent=saludo;
+  };
+  saludar();
+  document.addEventListener('cambio-nombre',saludar);
 } else {
   try { if (sessionStorage.getItem(claveVista)==='invitada') modo='invitada'; } catch {}
 }

@@ -51,3 +51,13 @@ Para cuentas antiguas, mientras el envío de códigos esté desactivado se puede
 En Perfil → Ver qué tengo guardado se consulta el servidor. El resumen muestra los datos existentes y el número de sesiones activas. No incluye el texto de las entradas ni las fotos. En Privacidad y seguridad se pueden cerrar las demás sesiones con la contraseña actual y conservar la de este dispositivo.
 
 Al volver a Inicio, al calendario del Diario, a las preferencias o a la lista de Retos se consulta la cuenta, sin reemplazar un formulario en edición. Los retos de orden libre recuerdan el día seleccionado. Si hay escrituras simultáneas, se combinan entradas o retos independientes y se conserva el mayor avance de ALMAS. Un conflicto en la misma nota permite guardar una copia con otro identificador. Los avisos de error indican que hay cambios sin confirmar. Se necesita conexión para guardar. Un borrador en memoria se puede perder si se cierra la pestaña antes de recibir confirmación. Los datos de invitada no se incorporan a una cuenta.
+
+## Perfil y recuperación por apartado
+
+En Perfil → Ajustes → Mis datos, «Editar mi nombre» cambia únicamente el saludo. La escritura comprueba el nombre anterior y la sesión. El correo y el método de acceso siguen asociados a la cuenta original.
+
+En Perfil → Ajustes → Privacidad y seguridad → Copias de seguridad, elige Diario, Panel Visionario, borrador del panel, Retos, deseo, ALMAS o preferencias de avisos. Una copia manual requiere datos guardados. Se conserva además la versión previa al primer cambio con datos existentes del día UTC y la versión anterior a la última restauración. Al restaurar se recarga la app. Recarga también los demás dispositivos antes de seguir editando.
+
+Las copias de recuperación están en el mismo R2 privado de pruebas, bajo la cuenta correspondiente. No cubren la pérdida completa del almacén. Las cartas, el progreso de audio y los datos de acceso quedan fuera del selector. El borrado de cuenta retira todos los objetos y copias de la app, las sesiones, los enlaces y códigos pendientes de ese correo, las identidades y el progreso activo. Las copias técnicas del proveedor tienen su propio ciclo de retención. No revertir una base compartida para recuperar datos de una sola persona.
+
+Para comprobarlo, usa dos ejemplos ficticios. Guarda un dato, crea una copia manual, modifícalo y restaura la copia. Comprueba el resto de apartados, deshaz con «Antes de restaurar» y verifica que la segunda cuenta no ve esos datos. Elimina las dos cuentas de ejemplo. Las pruebas automáticas de cuentas incluyen versiones desactualizadas, anulación de enlaces, cierre de otras sesiones y limpieza al borrar.

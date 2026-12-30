@@ -28,7 +28,7 @@ const bucket = {
   delete:ks=>[ks].flat().forEach(k=>objetos.delete(k)),
   put(k,s,{onlyIf}) {
     if (objetos.get(k)?.etag !== onlyIf.etagMatches) return null;
-    const dato = {size:Buffer.byteLength(s),etag:randomBytes(16).toString('hex'),json:()=>JSON.parse(s)};
+    const dato = {uploaded:new Date(),text:()=>s,size:Buffer.byteLength(s),etag:randomBytes(16).toString('hex'),json:()=>JSON.parse(s)};
     objetos.set(k,dato);
     return dato;
   }
@@ -117,9 +117,52 @@ await pedir('salir-otras',b,{actual:'0'.repeat(64)},400);
 await pedir('salir-otras',b,{actual:ana.credencial});
 await pedir('resumen',extra,undefined,401);
 assert.equal((await pedir('resumen',b)).sesiones,1);
+const cambioPerfil={nombre:'  Ana   María  ',anterior:'Ana'};
+await pedir('perfil',{},cambioPerfil,401);
+await pedir('perfil',{...a,id:b.id},cambioPerfil,401);
+await pedir('perfil',a,{...cambioPerfil,correo:'nuevo@example.test'},400);
+for(const nombre of ['  ','x'.repeat(29),'x\ny'])await pedir('perfil',a,{...cambioPerfil,nombre},400);
+assert.equal((await pedir('perfil',a,cambioPerfil)).nombre,'Ana María');
+await pedir('perfil',a,cambioPerfil,409);
+assert.equal((await pedir('sesion',b)).usuaria.nombre,'Ana');
+await pedir('copias/diario',{},undefined,401);
+await pedir('copias/diario',{...a,id:b.id},undefined,401);
+for(const ruta of ['respaldo','metodo','confirmado','copias/diario','audio/uno'])
+  await pedir('copias/'+ruta,a,undefined,400);
+for(const [clave,valor] of Object.entries({
+  diario:remoto,panel:{...panel,elementos:[]},borrador:null,retos:{},
+  deseo:{area:'amor',texto:'Otra prueba'},camino:{completados:6},avisos:{}
+})){
+  const ruta='copias/'+clave;
+  const inicial=await pedir(clave,a);
+  const listado=await pedir(ruta,a);
+  assert.equal(listado.copias[0].tipo,'automatica');
+  assert(!JSON.stringify(listado).includes(nota.contenido));
+  assert.deepEqual((await pedir(ruta,b)).copias,[]);
+  const crear={accion:'crear',version:inicial.version,copia:null};
+  await pedir(ruta,a,crear);
+  await pedir(ruta,a,crear,409);
+  const copia=(await pedir(ruta,a)).copias.find(c=>c.tipo==='manual').version;
+  const restaurar={accion:'restaurar',tipo:'manual',copia,version:null};
+  await pedir(ruta,b,restaurar,409);
+  const cambio=await pedir(clave,a,{version:inicial.version,valor});
+  await pedir(ruta,a,{...restaurar,version:inicial.version},409);
+  await pedir(ruta,a,{...restaurar,version:cambio.version,copia:'antigua'},409);
+  assert.deepEqual((await pedir(clave,a)).valor,valor);
+  const recuperada=await pedir(ruta,a,{...restaurar,version:cambio.version});
+  assert.deepEqual((await pedir(clave,a)).valor,inicial.valor);
+  const deshacer=(await pedir(ruta,a)).copias.find(c=>c.tipo==='anterior');
+  const deshecha=await pedir(ruta,a,{accion:'restaurar',tipo:'anterior',copia:deshacer.version,version:recuperada.version});
+  assert.deepEqual((await pedir(clave,a)).valor,valor);
+  await pedir(ruta,a,{accion:'restaurar',tipo:'automatica',copia:listado.copias[0].version,version:deshecha.version});
+  assert.deepEqual((await pedir(clave,a)).valor,inicial.valor);
+}
+assert.equal((await pedir(dia,a)).valor,'geo-01');
+console.log('Perfil y siete apartados con copias automáticas, manuales, deshacer, conflictos y aislamiento correctos.');
 await pedir('salir',a,{});
 await pedir('diario',a,undefined,401);
 const otra=await identificar({...ana,correo:ana.correo.toUpperCase()},'acceso');
+assert.equal((await pedir('sesion',otra)).usuaria.nombre,'Ana María');
 assert.deepEqual((await pedir('panel',otra)).valor,panel);
 const audio={titulo:'Pausa',favorito:true,segundo:17,velocidad:1.25,terminado:false};
 await pedir('audio/pausa',otra,{valor:audio,version:null});
@@ -218,7 +261,12 @@ try {
   await pedir('confirmar',primero,enlace,400);
   await pedir('acceso',{},{...ana,correo},400);
   await pedir('deseo',nuevaCuenta,{valor:{area:'amor',texto:'Un deseo'},version:null});
+  const antiguo=await iniciar('correo',correo);
+  const caducado=enlace;
+  await pedir('iniciar',{},{proveedor:'correo',correo},429);
+  sql.exec('UPDATE accesos_temporales SET vence=vence-61');
   const segundo=await iniciar('correo',correo);
+  await pedir('confirmar',antiguo,caducado,400);
   const repetida=await completar(segundo,enlace);
   assert.equal(repetida.id,nuevaCuenta.id);
   assert.equal((await pedir('deseo',repetida)).valor.texto,'Un deseo');
@@ -229,6 +277,12 @@ try {
   assert.equal((await completar(anterior,enlace)).id,sql.prepare('SELECT id FROM cuentas WHERE correo=?').get(simulada.correo).id);
   console.log('Correo simulado, caducidad, uso único, navegador, cuenta anterior y guardado correctos.');
 
+  const pendiente=await iniciar('correo',correo);
+  await pedir('salir-otras',repetida,{});
+  await pedir('confirmar',pendiente,enlace,400);
+  await pedir('resumen',nuevaCuenta,undefined,401);
+  const ultimo=await iniciar('correo',correo);
+  const ultimoEnlace=enlace;
   const firma=await generateKeyPair('RS256');
   const jwk={...await exportJWK(firma.publicKey),kid:'prueba'};
   const apple=await generateKeyPair('ES256',{extractable:true});
@@ -286,4 +340,11 @@ try {
     assert.equal(sql.prepare('SELECT cuenta FROM identidades WHERE proveedor=?').get(proveedor),undefined);
     console.log(proveedor,'simulado con firma, identidad estable y rechazo de vinculación incorrecta.');
   }
+  sql.prepare('UPDATE sesiones SET vence=vence-601 WHERE cuenta=?').run(repetida.id);
+  await pedir('eliminar',repetida,{confirmar:'ELIMINAR'},400);
+  sql.prepare('UPDATE sesiones SET vence=vence+601 WHERE cuenta=?').run(repetida.id);
+  await pedir('eliminar',repetida,{confirmar:'ELIMINAR'});
+  await pedir('confirmar',ultimo,ultimoEnlace,400);
+  await pedir('resumen',repetida,undefined,401);
+  console.log('Reautenticación para borrar y revocación de enlaces pendientes correctas.');
 }finally{globalThis.fetch=original;}
