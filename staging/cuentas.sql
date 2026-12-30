@@ -19,3 +19,13 @@ CREATE TABLE IF NOT EXISTS progreso (
 CREATE TABLE IF NOT EXISTS codigos_correo (
   correo TEXT, uso TEXT, huella TEXT, vence INTEGER, PRIMARY KEY(correo,uso)
 );
+CREATE TABLE IF NOT EXISTS accesos_temporales (
+  huella TEXT PRIMARY KEY, proveedor TEXT NOT NULL, navegador TEXT NOT NULL,
+  nonce TEXT NOT NULL, correo TEXT, nombre TEXT, vence INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS accesos_vence ON accesos_temporales(vence);
+CREATE TABLE IF NOT EXISTS identidades (
+  proveedor TEXT NOT NULL, sujeto TEXT NOT NULL,
+  cuenta TEXT NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  PRIMARY KEY(proveedor,sujeto)
+);

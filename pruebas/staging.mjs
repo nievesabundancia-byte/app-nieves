@@ -57,3 +57,17 @@ for (const ruta of ['/contenido/', '/api/contenido/admin', '/api/paneles?id=real
 assert.equal((await (await consultar('/api/paneles', sesion)).json()).local, true);
 assert.deepEqual(await (await consultar('/api/contenido/catalogo', sesion)).json(), []);
 console.log('Acceso, sesión, separación de datos y rutas de pruebas verificados.');
+
+assert.equal((await consultar('/api/cuenta/registro',{...sesion,method:'POST'})).status,403);
+assert.equal((await consultar('/volver')).status,403);
+const state=randomBytes(32).toString('hex');
+const campos=new URLSearchParams({state,code:'codigo',user:'privado'}).toString();
+for(const proveedor of ['apple','google']){
+  const apple=proveedor==='apple';
+  const respuesta=await consultar('/auth/'+proveedor+(apple?'':'?'+campos),apple?{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(campos.length)},body:campos
+  }:{});
+  assert.equal(respuesta.status,303);
+  assert.equal(respuesta.headers.get('Location'),pruebas+'/volver#proveedor='+proveedor+'&state='+state+'&code=codigo');
+  assert.equal(respuesta.headers.has('Set-Cookie'),false);
+}

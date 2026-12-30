@@ -38,3 +38,15 @@ export async function consumirCodigo(env,correo,uso,codigo,ahora) {
     'DELETE FROM codigos_correo WHERE correo=? AND uso=? AND huella=? AND vence>? RETURNING vence'
   ).bind(correo,uso,clave,ahora).first();
 }
+
+export async function enviarEnlace(env,correo,enlace) {
+  const res=await fetch('https://api.resend.com/emails',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    headers:{Authorization:'Bearer '+env.RESEND_STAGING_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({from:env.REMITENTE_STAGING,to:[correo],
+      subject:'Tu acceso a Manifiesta con Nieves · Pruebas',
+      text:'Abre este enlace en el mismo navegador donde lo solicitaste. Solo sirve una vez y caduca en 10 minutos.\n\n'+enlace+
+        '\n\nSi no lo has pedido, ignora el mensaje. No compartas este enlace.'})
+  });
+  if(!res.ok)throw Error('Correo no disponible');
+}

@@ -11,7 +11,7 @@ sql.exec(readFileSync(new URL('../staging/cuentas.sql',import.meta.url),'utf8'))
 const db = {
   prepare(query) {
     const stmt = sql.prepare(query);
-    return {run:()=>stmt.run(),first:()=>stmt.get(),bind(...args) {
+    return {all:()=>({results:stmt.all()}),run:()=>stmt.run(),first:()=>stmt.get(),bind(...args) {
       return {
         first:()=>stmt.get(...args),
         run:()=>({meta:stmt.run(...args)}),
@@ -39,7 +39,7 @@ async function pedir(ruta, cuenta={}, datos, status=200, origin=origen) {
   const body=JSON.stringify(datos);
   const headers={'Content-Type':'application/json',Origin:origin,Cookie:cuenta.cookie||'','X-Cuenta':cuenta.id||''};
   if(body) headers['Content-Length']=String(Buffer.byteLength(body));
-  const method=body ? ['acceso','registro','salir','respaldo','cambiar','recuperar','salir-todas','salir-otras','eliminar','codigo'].includes(ruta)?'POST':'PUT' : 'GET';
+  const method=body ? ['iniciar','confirmar','acceso','registro','salir','respaldo','cambiar','recuperar','salir-todas','salir-otras','eliminar','codigo'].includes(ruta)?'POST':'PUT' : 'GET';
   const request=new Request(origen+'/api/cuenta/'+ruta,{body,headers,method});
   const r=await cuentas(request,env,{});
   assert.equal(r.status,status,ruta);
@@ -182,3 +182,94 @@ await pedir('deseo',b,undefined,401);
 for(let i=0;i<12;i++) await pedir('acceso',{}, {...ana,correo:'nadie@example.invalid'},400);
 await pedir('acceso',{}, {...ana,correo:'nadie@example.invalid'},429);
 console.log('Registro, sesiones, aislamiento, versiones y límites correctos.');
+
+import { generateKeyPair, exportPKCS8, exportJWK, SignJWT } from 'jose';
+sql.exec('DELETE FROM intentos');
+delete env.RESEND_STAGING_KEY;
+assert.deepEqual((await pedir('sesion')).metodos,{google:false,apple:false,correo:false});
+for(const proveedor of ['google','apple','correo'])await pedir('iniciar',{},{proveedor},503);
+const parametros=url=>Object.fromEntries(new URLSearchParams(new URL(url).hash.slice(1)));
+const iniciar=(proveedor,correo)=>pedir('iniciar',{},{proveedor,correo});
+async function completar(inicio,datos){
+  const sesion=await pedir('confirmar',inicio,datos);
+  const {usuaria}=await pedir('sesion',sesion);
+  return {...sesion,...usuaria};
+}
+const ejemplo=await iniciar('muestra',ana.correo);
+const muestra=await completar(ejemplo,parametros(ejemplo.ejemplo));
+assert.equal(muestra.metodo,'muestra');
+assert.notEqual(muestra.correo,ana.correo);
+await pedir('eliminar',muestra,{confirmar:'ELIMINAR'});
+env.RESEND_STAGING_KEY=crypto.randomUUID();
+await pedir('iniciar',{},{proveedor:'muestra'},503);
+try {
+  let enlace;
+  globalThis.fetch=async(url,{body})=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    enlace=parametros(JSON.parse(body).text.split('\n')[2]);
+    return Response.json({ok:true});
+  };
+  const correo='enlace@example.test';
+  const primero=await iniciar('correo',correo);
+  assert(!JSON.stringify(primero).includes(enlace.state));
+  await pedir('confirmar',{},enlace,400);
+  const nuevaCuenta=await completar(primero,enlace);
+  assert.equal(nuevaCuenta.metodo,'correo');
+  await pedir('confirmar',primero,enlace,400);
+  await pedir('acceso',{},{...ana,correo},400);
+  await pedir('deseo',nuevaCuenta,{valor:{area:'amor',texto:'Un deseo'},version:null});
+  const segundo=await iniciar('correo',correo);
+  const repetida=await completar(segundo,enlace);
+  assert.equal(repetida.id,nuevaCuenta.id);
+  assert.equal((await pedir('deseo',repetida)).valor.texto,'Un deseo');
+  const caduca=await iniciar('correo',correo);
+  sql.exec('UPDATE accesos_temporales SET vence=0');
+  await pedir('confirmar',caduca,enlace,400);
+  const anterior=await iniciar('correo',simulada.correo);
+  assert.equal((await completar(anterior,enlace)).id,sql.prepare('SELECT id FROM cuentas WHERE correo=?').get(simulada.correo).id);
+  console.log('Correo simulado, caducidad, uso único, navegador, cuenta anterior y guardado correctos.');
+
+  const firma=await generateKeyPair('RS256');
+  const jwk={...await exportJWK(firma.publicKey),kid:'prueba'};
+  const apple=await generateKeyPair('ES256',{extractable:true});
+  Object.assign(env,{GOOGLE_CLIENT_ID:'cliente-google',GOOGLE_CLIENT_SECRET:'prueba',
+    APPLE_SERVICES_ID:'cliente-apple',APPLE_TEAM_ID:'equipo',APPLE_KEY_ID:'clave',
+    APPLE_PRIVATE_KEY:await exportPKCS8(apple.privateKey)});
+  for(const proveedor of ['google','apple']){
+    const google=proveedor==='google';
+    const issuer=google?'https://accounts.google.com':'https://appleid.apple.com';
+    const aud='cliente-'+proveedor;
+    async function entrar(status,extra={}){
+      const inicio=await iniciar(proveedor);
+      const config=new URL(inicio.url).searchParams;
+      assert.equal(config.get('redirect_uri'),origen+'/auth/'+proveedor);
+      if(google)assert.equal(config.get('code_challenge_method'),'S256');
+      else assert.equal(config.get('response_mode'),'form_post');
+      globalThis.fetch=async(url,{body}={})=>{
+        if(!body)return Response.json({keys:[jwk]});
+        assert.equal(body.get('client_id'),aud);
+        assert.equal(body.get('code'),'ejemplo');
+        if(google)assert.equal(body.get('code_verifier'),inicio.cookie.split('=')[1]);
+        else assert.equal(body.get('client_secret').split('.').length,3);
+        const id_token=await new SignJWT({nonce:config.get('nonce'),sub:'identidad',aud,iss:issuer,
+          email:proveedor+'@example.test',email_verified:true,...extra}).setProtectedHeader({alg:'RS256',kid:'prueba'})
+          .setIssuedAt().setExpirationTime('5m').sign(firma.privateKey);
+        return Response.json({id_token});
+      };
+      const datos={state:config.get('state'),proveedor,code:'ejemplo'};
+      if(status!==200)return pedir('confirmar',inicio,datos,status);
+      return completar(inicio,datos);
+    }
+    await entrar(400,{nonce:'otro'});
+    await entrar(400,{aud:'otro'});
+    await entrar(400,{email_verified:false});
+    await entrar(409,{email:correo});
+    const alta=await entrar(200);
+    assert.equal(alta.metodo,proveedor);
+    assert.equal((await entrar(200,{email:undefined})).id,alta.id);
+    await entrar(409,{sub:'otra'});
+    await pedir('eliminar',alta,{confirmar:'ELIMINAR'});
+    assert.equal(sql.prepare('SELECT cuenta FROM identidades WHERE proveedor=?').get(proveedor),undefined);
+    console.log(proveedor,'simulado con firma, identidad estable y rechazo de vinculación incorrecta.');
+  }
+}finally{globalThis.fetch=original;}

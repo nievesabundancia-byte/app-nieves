@@ -2,7 +2,8 @@ import { combinarCambios } from './sincronizar.js';
 const activa = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-pruebas');
 const canal = activa && 'BroadcastChannel' in window ? new BroadcastChannel('nieves-sesion') : null;
 let actual;
-export let correoDisponible=false;
+export let correoDisponible=false, metodos={};
+export const empezarAcceso=(proveedor,correo,nombre)=>pedir('iniciar','POST',{proveedor,correo,nombre});
 const pendientes = new Set();
 const fallos = new Map();
 function actualizarEstado() {
@@ -59,6 +60,7 @@ if (activa) {
     const sesion=await pedir('sesion');
     actual=sesion.usuaria;
     correoDisponible=sesion.correoDisponible;
+    metodos=sesion.metodos||{};
   }
   catch {
     // No mezclar una sesión sin verificar con los datos del navegador.
@@ -88,6 +90,7 @@ if (activa) {
 
 export const usuaria = actual;
 export function usuarioVisible(){
+  if(actual.metodo==='muestra')return 'Ejemplo sin correo';
   const correo=actual.correo;
   return !correoDisponible && /^[a-z0-9][a-z0-9._-]{2,62}@example\.invalid$/.test(correo) ? correo.split('@')[0] : correo;
 }
@@ -120,7 +123,7 @@ export async function recuperar(correo,clave,codigo) {
 }
 export async function seguridad(accion,clave,nueva,confirmar) {
   await Promise.all([...pendientes]);
-  const datos={actual:await derivar(actual.correo,clave),confirmar};
+  const datos=actual.metodo?{confirmar}:{actual:await derivar(actual.correo,clave),confirmar};
   if(nueva) datos.nueva=await derivar(actual.correo,nueva);
   const respuesta=await pedir(accion,'POST',datos);
   if(accion==='salir-otras') return;

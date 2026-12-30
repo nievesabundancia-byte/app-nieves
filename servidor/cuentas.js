@@ -1,3 +1,5 @@
+import { sinClave } from './sin-clave.js';
+import { metodos } from './proveedores.js';
 import { consumirCodigo, enviarCodigo, ficticio, hayCorreo } from './correo.js';
 import { datosPersonales } from './personales.js';
 
@@ -67,7 +69,7 @@ async function autenticar(env, request, ruta, ahora, responder) {
     const codigo=typeof datos.codigo==='string'?datos.codigo.toLowerCase().trim():'';
     const nuevaSal=aleatorio();
     const nuevo=await verificar(datos.credencial,nuevaSal);
-    if(!actual) return fallo();
+    if(!actual || actual.verificador==='!') return fallo();
     if(/^[a-f0-9]{32}$/.test(codigo)) {
       const recuperacion=await db.prepare("DELETE FROM progreso WHERE cuenta=? AND clave='respaldo' AND valor=? RETURNING cuenta")
         .bind(actual.id,await resumen(codigo)).first();
@@ -116,7 +118,11 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,env,hue
   if(!await permitido(db,request.headers.get('CF-Connecting-IP')||'local',correo,ahora))
     return responder({error:'Espera 15 minutos antes de volver a intentarlo.'},429);
   const fila=await db.prepare('SELECT id,sal,verificador FROM cuentas WHERE id=?').bind(id).first();
-  if(!fila || !valida(datos?.actual) || !iguales(await verificar(datos.actual,fila.sal),fila.verificador))
+  if(fila?.verificador==='!') {
+    if(!['eliminar','salir-otras'].includes(ruta) || !datos)return responder({error:'Acción no disponible.'},400);
+    if(usuaria.metodo!=='muestra' && usuaria.vence-ahora<duracion-600)
+      return responder({error:'Por seguridad, cierra sesión y vuelve a entrar antes de continuar.'},400);
+  } else if(!fila || !valida(datos?.actual) || !iguales(await verificar(datos.actual,fila.sal),fila.verificador))
     return responder({error:'Comprueba tu contraseña actual.'},400);
   if(ruta==='salir-otras') {
     await db.prepare('DELETE FROM sesiones WHERE cuenta=? AND huella<>?').bind(id,huella).run();
@@ -174,9 +180,14 @@ export async function cuentas(request, env, privado) {
     const token = request.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(nombreCookie+'='))?.slice(nombreCookie.length+1);
     const huella = /^[a-f0-9]{64}$/.test(token || '') ? await resumen(token) : null;
     const usuaria = huella ? await db.prepare(
-      'SELECT id,nombre,correo FROM cuentas JOIN sesiones ON cuentas.id=sesiones.cuenta WHERE huella=? AND vence>?'
+      `SELECT id,nombre,correo,vence,(SELECT valor FROM progreso WHERE cuenta=cuentas.id AND clave='metodo') AS metodo
+       FROM cuentas JOIN sesiones ON cuentas.id=sesiones.cuenta WHERE huella=? AND vence>?`
     ).bind(huella,ahora).first() : null;
-    if (ruta==='sesion' && metodo==='GET') return responder({usuaria,correoDisponible:hayCorreo(env)});
+    if (ruta==='sesion' && metodo==='GET') return responder({usuaria,correoDisponible:hayCorreo(env),metodos:metodos(env)});
+    if (['iniciar','confirmar'].includes(ruta) && metodo==='POST') {
+      if(usuaria)return responder({error:'Ya hay una sesión abierta. Ciérrala antes de cambiar de cuenta.'},409);
+      return await sinClave({request,env,ruta,ahora,responder,permitido,aleatorio,resumen,cookie,cuentaValida});
+    }
     if (['registro','acceso','codigo','recuperar'].includes(ruta) && metodo==='POST') {
       if (usuaria) return responder({error:'Ya hay una sesión abierta. Recarga la página.'},409);
       return await autenticar(env,request,ruta,ahora,responder);

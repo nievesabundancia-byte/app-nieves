@@ -499,6 +499,13 @@
           #cuentaExtra .link,#olvido {display:block;margin:10px auto}
           #codigoCampo .link {display:block;margin:4px auto;font-size:15px}
           #errorCuenta { color:#98312f; font-size:15px; }
+          .intro .metodos{display:grid;gap:10px;margin:20px auto 10px;width:100%}
+          .intro .metodos .cta{margin:0;gap:9px;min-height:48px}
+          .metodos .cta[disabled]{color:#49607e;background:#f7fbff;border-color:#ccdeef;cursor:default}
+          .metodos small{font-size:12px;font-weight:500}
+          #avisoProveedor{font-size:14px}
+          #ejemploEnlace{padding:14px}
+          #enlace{background:linear-gradient(#fff,#eaf7ff 45%,#fff)}
           #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
         </style>
         <main>
@@ -507,9 +514,31 @@
         <div class="intro">
         <h1 id="saludo"><span>Bienvenida a</span>Manifiesta con Nieves</h1>
         <p class="sub">Te acompaño paso a paso a crear la vida que deseas.</p>
-        <button class="cta" data-go="registro">Crear mi cuenta</button><button class="cta secondary" data-go="acceso">Iniciar sesión</button><button class="link" data-go="invitada">Continuar sin registrarme</button>
+        <div class="metodos">
+          <button class="cta secondary" data-proveedor="apple">Continuar con Apple</button>
+          <button class="cta secondary" data-proveedor="google">Continuar con Google</button>
+          <button class="cta" data-go="enlace" data-i="mail">Continuar con correo</button>
+        </div>
+        <p id="avisoProveedor" role="status" hidden></p>
+        <button class="link" data-go="acceso">Ya tengo una cuenta con contraseña</button>
+        <button class="link" data-go="invitada">Continuar sin registrarme</button>
         <p class="note">Entorno de pruebas · Usa datos ficticios</p>
         </div></section>
+        <section id="enlace" hidden aria-labelledby="tituloEnlace">
+          <header><button data-go="bienvenida" data-i="back" aria-label="Volver"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"></header>
+          <div class="registerBody">
+            <img class="geometry" src="./assets/logo-geometria.png" alt="">
+            <h1 id="tituloEnlace">Continúa con tu correo</h1>
+            <p class="sub" id="explicarEnlace">Te enviaremos un enlace para entrar o crear tu cuenta. Ábrelo en este navegador en los próximos 10 minutos.</p>
+            <form id="solicitarEnlace" class="form">
+              <div class="field"><label for="nombreEnlace">Tu nombre (opcional)</label><span data-i="person"><input id="nombreEnlace" autocomplete="given-name" maxlength="28" placeholder="¿Cómo te llamo?"></span></div>
+              <div class="field" id="destinoEnlace"><label for="emailEnlace">Correo electrónico</label><span data-i="mail"><input id="emailEnlace" type="email" placeholder="Tu correo" autocomplete="email" maxlength="254" required></span></div>
+              <button type="submit" class="cta">Enviarme el enlace</button>
+            </form>
+            <p class="sub" id="estadoEnlace" role="status"></p>
+            <a class="link" hidden id="ejemploEnlace">Abrir enlace de prueba</a>
+          </div>
+        </section>
         <section id="registro" hidden aria-labelledby="regTitle">
         <header><button data-go="bienvenida" data-i="back" aria-label="Volver"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"></header>
         <div class="registerBody">
@@ -541,7 +570,7 @@
         <button data-i="audio" data-pop="Mis meditaciones favoritas">Mis meditaciones favoritas</button>
         <button data-i="sun" data-pop="Mis manifestaciones">Mis manifestaciones</button>
         </div></div>
-        <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="registro">Crear mi cuenta</button></div></div>
+        <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="bienvenida">Crear mi cuenta</button></div></div>
         <button class="about" data-pop="Conoce a Nieves"><span><b>Conoce a Nieves</b>Descubre mi historia<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><img src="./assets/nieves-garcia-porcel.webp" alt=""></button>
         <p class="note" id="estadoCuenta"></p>
         </section></main>

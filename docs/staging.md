@@ -24,7 +24,17 @@ Antes de admitir datos reales, comprobar el envío de correo de extremo a extrem
 
 ## Cuentas personales en pruebas
 
-Entra con la clave del entorno. Para probar sin enviar mensajes, usa una dirección exclusiva terminada en @example.invalid. Estas cuentas quedan limitadas a staging y nunca acreditan un correo real. El acceso a las cuentas de prueba anteriores se conserva.
+La clave general protege el entorno. En Perfil, el primer acceso confirmado crea la cuenta y los siguientes recuperan sus datos. Los botones de Apple y Google se habilitan cuando hay configuración, lo que por sí solo no garantiza que las credenciales funcionen. Las cuentas antiguas conservan el acceso por contraseña y la recuperación anterior. Las altas con contraseña se han cerrado en la web de pruebas.
+
+En Cloudflare Pages → manifiesta-con-nieves-prueba → Settings → Variables and Secrets → Preview, configurar solo los métodos que se vayan a probar. Usar proyectos de prueba y guardar claves privadas y secretos cifrados. No incluirlos en Git, mensajes o capturas. Limitar los despliegues de vista previa a ramas de confianza antes de añadir credenciales.
+
+- [Google](https://developers.google.com/identity/openid-connect/reference) requiere un cliente OAuth web, GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET. Registrar exactamente `https://staging.manifiesta-con-nieves-prueba.pages.dev/auth/google` como URL de retorno.
+- [Apple](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web) requiere un Services ID asociado a una app habilitada, APPLE_SERVICES_ID, APPLE_TEAM_ID, APPLE_KEY_ID y APPLE_PRIVATE_KEY (contenido de la clave .p8). Registrar el dominio de staging y `https://staging.manifiesta-con-nieves-prueba.pages.dev/auth/apple` como URL de retorno.
+- [Resend](https://resend.com/docs/dashboard/api-keys/permissions) requiere RESEND_STAGING_KEY restringida a envío y REMITENTE_STAGING en un dominio verificado. El enlace caduca en diez minutos, funciona una vez y se abre en el navegador que lo pidió. Mientras no haya configuración de correo se ofrece una cuenta ficticia nueva sin posibilidad de recuperar la sesión tras salir. Eliminarla al terminar la prueba.
+
+Volver a desplegar staging después de configurar. Probar cada método con una cuenta autorizada, guardar un deseo y comprobarlo desde otro navegador. Para el segundo navegador solicitar allí su propio enlace. Apple y Google se identifican por proveedor e identificador estable. No se fusionan por coincidencia de correo. Si ya hay cuenta, usar el método de origen. Se conserva el acceso por enlace para cuentas antiguas con correo confirmado.
+
+Para cuentas sin contraseña, eliminar la cuenta o cerrar las demás sesiones requiere haber entrado en los últimos diez minutos, salvo en la cuenta de ejemplo. Para cuentas antiguas con contraseña se aplican las opciones siguientes.
 
 En Perfil → Ajustes → Privacidad y seguridad se puede generar una clave de recuperación de un solo uso, cambiar la contraseña, cerrar todas las sesiones o borrar la cuenta. Guarda la clave fuera de la aplicación. La recuperación y el cambio de contraseña anulan las sesiones y la clave anterior. Las operaciones sensibles piden la contraseña actual. Una sesión revocada no puede hacer nuevas lecturas ni escrituras. La pantalla se actualiza al volver a la app o en la siguiente comprobación con conexión.
 
@@ -32,11 +42,11 @@ Para direcciones reales, configura RESEND_STAGING_KEY como secreto y REMITENTE_S
 
 Las favoritas y el punto de reproducción de los audios publicados se guardan por identificador en D1 sin almacenar enlaces de escucha. El reproductor guarda al pausar, saltar, cerrar, ocultar la página o avanzar unos quince segundos. Reabrir una sección o recargar permite leer los datos del otro dispositivo. Se rechazan escrituras con una versión antigua.
 
-Ejecuta node pruebas/cuentas.mjs con Node 24. Los correos de esta prueba se interceptan en memoria.
+Ejecuta npm ci --ignore-scripts y node pruebas/cuentas.mjs con Node 24. Los correos de esta prueba se interceptan en memoria.
 
 ## Comprobación por usuaria
 
-Mientras el envío de códigos esté desactivado se puede entrar con un alias de prueba de 3 a 63 caracteres (letras latinas sin acentos, números, punto, guion y guion bajo, empezando por letra o número). Es un atajo para el mismo identificador terminado en @example.invalid. Las direcciones ficticias completas anteriores siguen siendo válidas. Este acceso no confirma la propiedad de una dirección de correo. Usar solo datos ficticios. La clave general de staging sigue siendo independiente de cada cuenta.
+Para cuentas antiguas, mientras el envío de códigos esté desactivado se puede entrar con un alias de prueba de 3 a 63 caracteres (letras latinas sin acentos, números, punto, guion y guion bajo, empezando por letra o número). Es un atajo para el mismo identificador terminado en @example.invalid. Las direcciones ficticias completas anteriores siguen siendo válidas. Este acceso no confirma la propiedad de una dirección de correo. Usar solo datos ficticios. La clave general de staging sigue siendo independiente de cada cuenta.
 
 En Perfil → Ver qué tengo guardado se consulta el servidor. El resumen muestra los datos existentes y el número de sesiones activas. No incluye el texto de las entradas ni las fotos. En Privacidad y seguridad se pueden cerrar las demás sesiones con la contraseña actual y conservar la de este dispositivo.
 

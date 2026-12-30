@@ -1,5 +1,11 @@
 import { seguridad, salirCuenta, resumenCuenta, usuaria, usuarioVisible } from '../cuenta.js';
 
+function ayuda(){
+  if(usuaria?.metodo==='muestra')return 'Esta cuenta de ejemplo solo está disponible durante esta sesión. Elimínala al terminar la prueba.';
+  if(usuaria?.metodo)return 'Para volver a entrar, utiliza '+({apple:'Apple',google:'Google',correo:'tu correo'})[usuaria.metodo]+'.';
+  return 'Para recuperar tu cuenta sin correo, genera una clave en Privacidad y seguridad.';
+}
+
 function elemento(tipo,texto,clase) {
   const el=document.createElement(tipo);
   if(texto)el.textContent=texto;
@@ -25,8 +31,11 @@ export function opcionesSeguridad(caja,volver) {
       ['salir-otras','Cerrar las demás sesiones'],
       ['todas','Cerrar todas las sesiones'],
       ['eliminar','Eliminar mi cuenta']
-    ])lista.append(boton(titulo,()=>formulario(accion,titulo),''));
-    zona.replaceChildren(elemento('p','Tus datos se guardan en tu cuenta de pruebas. Guarda una clave de recuperación antes de cerrar sesión.'),lista,boton('Volver a ajustes',volver));
+    ]){
+      if(usuaria.metodo && ['respaldo','cambiar'].includes(accion))continue;
+      lista.append(boton(titulo,()=>formulario(accion,titulo),''));
+    }
+    zona.replaceChildren(elemento('p',ayuda()),lista,boton('Volver a ajustes',volver));
   };
   function formulario(accion,titulo) {
     const form=elemento('form');
@@ -51,7 +60,7 @@ export function opcionesSeguridad(caja,volver) {
       form.append(label);
       return input;
     }
-    const actual=accion!=='todas' && campo('Contraseña actual','password','current-password');
+    const actual=!usuaria.metodo && accion!=='todas' && campo('Contraseña actual','password','current-password');
     const nueva=accion==='cambiar' && campo('Nueva contraseña','password','new-password');
     const confirmar=accion==='eliminar' && campo('Escribe ELIMINAR','text','off');
     const enviar=elemento('button',titulo,'cta'+(confirmar?' peligro':''));
@@ -68,7 +77,7 @@ export function opcionesSeguridad(caja,volver) {
       aviso.textContent='Un momento…';
       try{
         if(accion==='todas')return await salirCuenta(true);
-        const codigo=await seguridad(accion,actual.value,nueva?.value,confirmar?.value);
+        const codigo=await seguridad(accion,actual?.value,nueva?.value,confirmar?.value);
         if(accion==='salir-otras'){
           menu();
           zona.prepend(elemento('p','Se han cerrado las demás sesiones.'));
@@ -105,8 +114,7 @@ export async function mostrarDatos(caja,abrir) {
       ['Audios guardados',d.audios],['Preferencias de avisos',d.avisos?'Guardadas':'Sin guardar'],
       ['Sesiones abiertas',d.sesiones]
     ]) lista.append(elemento('dt',titulo),elemento('dd',String(valor)));
-    zona.append(lista,elemento('p',d.respaldo?'Tienes una clave de recuperación activa.':
-      'Para recuperar tu cuenta sin correo, genera una clave en Privacidad y seguridad.'),
+    zona.append(lista,elemento('p',d.respaldo?'Tienes una clave de recuperación activa.':ayuda()),
       boton('Privacidad y seguridad',()=>abrir('Privacidad y seguridad'),'cta'));
   }catch(error){estado.textContent=error.message;}
   zona.append(boton('Actualizar',()=>mostrarDatos(caja,abrir)),boton('Volver a ajustes',()=>abrir('Ajustes')));

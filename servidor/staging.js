@@ -1,3 +1,4 @@
+import { volver } from './proveedores.js';
 import { contenido } from './contenido.js';
 import { archivoValido, servirArchivo } from './archivos.js';
 const huellaEditor = '73baed2ae7213d3edb03b3815b5ddcd73f52d213dfe0060a98db7429af5d670d';
@@ -27,7 +28,7 @@ label{display:block;text-align:left;font-weight:600}input,button{box-sizing:bord
 input{margin:.4rem 0 1rem;border:1px solid #93aec8;border-radius:12px}
 button{border:none;border-radius:2rem;font-weight:600;background:linear-gradient(110deg,#c9a85f,#e5cf96,#f3e4bc);cursor:pointer}
 </style><main><img src="/assets/logo-nieves-app.webp" alt="Nieves" width="118">
-<h1>${editor?'Contenido · Pruebas':'Entorno de pruebas'}</h1><p>Usa datos ficticios y una contraseña exclusiva para las pruebas.</p>
+<h1>${editor?'Contenido · Pruebas':'Entorno de pruebas'}</h1><p>La clave de pruebas te permite entrar en este entorno. Utiliza solo datos ficticios.</p>
 <form action="${editor?'/taller':'/entrar'}"  method="post"><label for="clave">${editor?'Clave de administración':'Clave de pruebas'}</label>
 <input id="clave" type="password" name="clave" autocomplete="off" required>
 ${error ? '<p role="alert">La clave no es correcta. Vuelve a intentarlo.</p>' : ''}
@@ -54,6 +55,8 @@ export function accesoPruebas(huella) {
     if (origin === web) return next();
     // Las URL de despliegues antiguos no deben aceptar claves anteriores.
     if (origin !== pruebas) return denegar();
+
+    if (pathname==='/auth/apple' || pathname==='/auth/google') return volver(request,privado);
 
     if (pathname === '/entrar' && request.method === 'POST') {
       const tipo = request.headers.get('Content-Type')?.split(';')[0];
@@ -119,6 +122,8 @@ export function accesoPruebas(huella) {
       if(!archivoValido(clave,'audio') && !archivoValido(clave,'portada')) return denegar();
       return servirArchivo(request,env.PERSONAL_STAGING,'publicados/'+clave);
     }
+    // Las cuentas anteriores conservan el acceso, las nuevas se crean al confirmar.
+    if (pathname==='/api/cuenta/registro') return denegar();
     if (pathname.startsWith('/api/cuenta/')) return cuentas(request, env, privado);
     if (!['GET', 'HEAD'].includes(request.method)) return denegar();
     // Las rutas de administración y el catálogo de producción siguen aislados.

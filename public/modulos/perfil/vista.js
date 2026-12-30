@@ -1,6 +1,6 @@
 import { opcionesSeguridad, mostrarDatos } from './seguridad.js';
 import { abrirReproductor } from '../contenido/reproductor.js';
-import { favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar, usuarioVisible } from '../cuenta.js';
+import { metodos, empezarAcceso, favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar, usuarioVisible } from '../cuenta.js';
 import { navegar, seccionActiva } from '../navegacion.js';
 import { editarDeseo } from '../inicio/vista.js';
 
@@ -17,6 +17,60 @@ function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(name=
 all('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
 all('.rows button').forEach(el=>el.insertAdjacentHTML('beforeend',icon('next')));
 const dlg=$('dialog');
+const opciones=$('.metodos');
+for (const b of all('[data-proveedor]')) {
+  const marca=b.dataset.proveedor;
+  if(!metodos[marca]) {
+    b.disabled=true;
+    const aviso=document.createElement('small');
+    aviso.textContent='Pendiente';
+    b.append(aviso);
+    continue;
+  }
+  b.onclick=async()=>{
+    if(opciones.inert)return;
+    const aviso=$('#avisoProveedor');
+    opciones.inert=true;
+    aviso.hidden=false;
+    aviso.textContent='Preparando el acceso…';
+    try{
+      const {url}=await empezarAcceso(marca);
+      location.assign(url);
+    }catch(error){
+      aviso.textContent=error.message;
+      opciones.inert=false;
+    }
+  };
+}
+const solicitud=$('#solicitarEnlace');
+const pedirEnlace=solicitud.querySelector('button');
+const ejemplo=$('#ejemploEnlace');
+if(!metodos.correo) {
+  $('#tituloEnlace').textContent='Prueba el acceso sin contraseña';
+  $('#explicarEnlace').textContent='El envío de correo está pendiente. Puedes probar el recorrido con una cuenta ficticia nueva que solo usarás en esta sesión.';
+  $('#destinoEnlace').hidden=$('#emailEnlace').disabled=true;
+  pedirEnlace.textContent='Generar enlace de prueba';
+}
+solicitud.onsubmit=async evento=>{
+  evento.preventDefault();
+  if(pedirEnlace.disabled)return;
+  pedirEnlace.disabled=true;
+  const estado=$('#estadoEnlace');
+  estado.textContent='Preparando el enlace…';
+  ejemplo.hidden=true;
+  try {
+    const respuesta=await empezarAcceso(metodos.correo?'correo':'muestra',$('#emailEnlace').value,$('#nombreEnlace').value);
+    if(respuesta.ejemplo){
+      ejemplo.href=respuesta.ejemplo;
+      ejemplo.hidden=false;
+      estado.textContent='En tu correo verías este enlace de un solo uso. Caduca en 10 minutos.';
+    }else{
+      estado.textContent='Revisa tu correo. Abre el último enlace en este mismo navegador.';
+      pedirEnlace.textContent='Volver a enviar';
+    }
+  }catch(error){estado.textContent=error.message;}
+  finally{pedirEnlace.disabled=false;}
+};
 const form=$('#form-cuenta'), nombre=$('#nombre'), correo=$('#correo'), clave=$('#clave');
 function reveal(on){
  clave.type=on?'text':'password';
@@ -111,7 +165,7 @@ let modo=usuaria ? 'perfil' : null, anterior='inicio';
 if (usuaria) {
   nombre.value=usuaria.nombre;
   correo.value=usuaria.correo;
-  document.getElementById('titulo-inicio').textContent='Hola, '+usuaria.nombre;
+  document.getElementById('titulo-inicio').textContent=usuaria.nombre==='Bienvenida'?'Bienvenida':'Hola, '+usuaria.nombre;
 } else {
   try { if (sessionStorage.getItem(claveVista)==='invitada') modo='invitada'; } catch {}
 }
@@ -138,7 +192,15 @@ function mostrar(destino) {
     salirCuenta().catch(error=>{ $('#estadoCuenta').textContent=error.message; });
     return;
   }
-  if (destino === 'bienvenida') form.reset();
+  if (destino === 'bienvenida') {
+    form.reset();
+    solicitud.reset();
+    ejemplo.hidden=true;
+    ejemplo.removeAttribute('href');
+    $('#estadoEnlace').textContent='';
+    $('#avisoProveedor').hidden=true;
+    opciones.inert=false;
+  }
   const acceso = destino === 'acceso';
   restablecer=destino==='recuperar';
   const vista = acceso || restablecer ? 'registro' : destino;
@@ -156,7 +218,7 @@ function mostrar(destino) {
     $('#crear').textContent = acceso ? 'Iniciar sesión' : 'Crear mi cuenta';
     $('#question').textContent = acceso ? '¿Es tu primera vez aquí?' : '¿Ya tienes cuenta?';
     $('#alternate').textContent = acceso ? 'Crea tu cuenta' : 'Inicia sesión';
-    $('#alternate').dataset.go = acceso ? 'registro' : 'acceso';
+    $('#alternate').dataset.go = acceso ? 'bienvenida' : 'acceso';
     $('#registro header button').dataset.go = modo ? 'perfil' : 'bienvenida';
     const nota=$('#registro .note');
     nota.lastChild.textContent=correoDisponible?'Usa una contraseña exclusiva para las pruebas.':'Elige un usuario de prueba y una contraseña exclusiva. Los datos de invitada se quedan en este navegador.';
@@ -174,11 +236,11 @@ function mostrar(destino) {
   if (vista === 'perfil') {
     const invitada = modo === 'invitada';
     $('#datos').hidden = invitada;
-    $('#greet').textContent=invitada?'Qué bien que estés aquí.':'Tu espacio personal';
+    $('#greet').textContent=invitada?'Qué bien que estés aquí.':usuaria.metodo==='muestra'?'Cuenta de ejemplo · Solo para esta sesión':'Tu espacio personal';
     $('#verGuardado').hidden=invitada;
     $('#guest').hidden = !invitada;
     $('#estadoCuenta').textContent = invitada ? 'Modo invitada · Los datos de este navegador son compartidos.' : 'Cuenta de pruebas · '+usuarioVisible();
-    $('#hello').textContent = nombre.value.trim() ? 'Hola, ' + nombre.value.trim() : 'Bienvenida';
+    $('#hello').textContent = nombre.value.trim() && nombre.value!=='Bienvenida' ? 'Hola, ' + nombre.value.trim() : 'Bienvenida';
     $('[data-pop="Mi deseo"] small').textContent = document.getElementById('mi-deseo').textContent || 'Escribir mi deseo';
   }
   window.scrollTo(0, 0);
@@ -242,7 +304,7 @@ function detalles(opcion) {
     }
     const salir = document.createElement('button');
     salir.className = 'cta secondary';
-    salir.dataset.go = modo === 'perfil' ? 'salir' : 'acceso';
+    salir.dataset.go = modo === 'perfil' ? 'salir' : 'bienvenida';
     salir.textContent = modo === 'perfil' ? 'Cerrar sesión' : 'Iniciar sesión';
     caja.append(salir);
   } else {
