@@ -1,7 +1,7 @@
 import './retos.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { combinarCambios } from '../public/modulos/sincronizar.js';
 import { cuentas } from '../servidor/cuentas.js';
@@ -245,6 +245,8 @@ try {
       assert.equal(config.get('redirect_uri'),origen+'/auth/'+proveedor);
       if(google){
         assert.equal(config.get('code_challenge_method'),'S256');
+        const pruebaPKCE=createHash('sha256').update(inicio.cookie.split('=')[1]).digest('base64url');
+        assert.equal(config.get('code_challenge'),pruebaPKCE);
         assert.equal(config.get('scope'),'openid email profile');
         assert.equal(config.get('access_type'),null);
         assert.equal(config.has('client_secret'),false);

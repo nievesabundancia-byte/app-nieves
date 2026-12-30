@@ -34,7 +34,7 @@ export async function redireccion(env,proveedor,state,nonce,vinculo) {
   const apple=proveedor==='apple';
   const opciones=apple ? {response_mode:'form_post',scope:'email'} : {
     scope:'openid email profile',prompt:'select_account',code_challenge_method:'S256',
-    code_challenge:base64url.encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(vinculo)))
+    code_challenge:base64url.encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(vinculo))))
   };
   url.search=new URLSearchParams({...parametros(env,proveedor),response_type:'code',state,nonce,...opciones});
   return url.href;
