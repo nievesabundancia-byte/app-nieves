@@ -1,3 +1,5 @@
+import { origen } from './traspaso.js';
+import { enviar } from './enviar.js';
 import { actividades, ficha, calendario, portadaReto } from '../modulos/contenido/programa.js';
 import { encuadres } from './encuadres.js';
 import { areas } from '../modulos/inicio/contenido.js';
@@ -114,6 +116,9 @@ function listar() {
           await refrescar();
           porId('aviso-panel').textContent = 'Copia guardada como borrador.';
         })));
+      }
+      if (location.origin === origen && item.estado === 'publicado') {
+        acciones.append(boton('Pasar a producción', () => enviar(item, biblioteca, porId('aviso-panel'))));
       }
       tarjeta.append(acciones);
       lista.append(tarjeta);
