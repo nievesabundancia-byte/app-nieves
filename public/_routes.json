@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/contenido", "/contenido/*", "/api/contenido", "/api/contenido/*", "/api/paneles"],
+  "exclude": []
+}

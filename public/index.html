@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Elige tu Carta de Bendiciones del día con Nieves García Porcel.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icono-180.png">
+  <link rel="icon" href="./assets/icono-192.png">
+  <link rel="preload" href="./assets/outfit/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/cartas/reverso.webp" as="image">
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="stylesheet" href="./modulos/vision/vision.css">
+  <link rel="stylesheet" href="./modulos/avisos/avisos.css">
+  <link rel="stylesheet" href="./modulos/contenido/retos.css">
+  <link rel="stylesheet" href="./modulos/diario/diario.css">
+  <title>Manifiesta con Nieves</title>
+</head>
+<body>
+  <svg class="definiciones" aria-hidden="true"><symbol id="icono-compartir" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2"/></symbol></svg>
+  <svg class="definiciones" aria-hidden="true">
+    <defs>
+      <linearGradient id="diario-marco" x2=".6" y2="1">
+        <stop stop-color="#b18339"/><stop offset=".33" stop-color="#ecd396"/>
+        <stop offset=".67" stop-color="#bd9142"/><stop offset="1" stop-color="#dfc17c"/>
+      </linearGradient>
+      <linearGradient id="diario-oro">
+        <stop stop-color="#9a6824"/><stop offset=".25" stop-color="#f1cb7d"/>
+        <stop offset=".5" stop-color="#fff1bd"/><stop offset=".75" stop-color="#c49b4e"/><stop offset="1" stop-color="#916022"/>
+      </linearGradient>
+      <linearGradient id="diario-pluma">
+        <stop stop-color="#0e2347"/><stop offset=".33" stop-color="#42679a"/>
+        <stop offset=".67" stop-color="#152f59"/><stop offset="1" stop-color="#081d3e"/>
+      </linearGradient>
+      <linearGradient id="diario-papel">
+        <stop stop-color="#b39052"/><stop offset=".33" stop-color="#fff7df"/>
+        <stop offset=".67" stop-color="#fffef9"/><stop offset="1" stop-color="#dab670"/>
+      </linearGradient>
+      <linearGradient id="diario-tapa" x2=".45" y2="1">
+        <stop stop-color="#f7f5ef"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f1eb"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  <header id="cabecera">
+    <a class="icono" href="#perfil" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
+    <button class="icono" id="volver" type="button" aria-label="Cerrar carta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <img class="marca" src="./assets/logo-nieves-app.webp" width="1995" height="461" alt="Nieves" fetchpriority="high">
+    <a class="icono" href="#notificaciones" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></a>
+  </header>
+  <main id="contenido">
+    <section id="cartas" data-seccion="cartas" aria-labelledby="pregunta">
+      <div class="intro">
+        <div class="encabezado-cartas">
+          <button class="icono" id="ayuda" aria-label="Cómo elegir tu carta" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3.5v.1"/></svg>
+          </button>
+          <button class="icono" id="compartir-mazo" aria-label="Compartir la app">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icono-compartir"/></svg>
+          </button>
+        </div>
+        <h1 id="pregunta">¿Necesitas una señal?</h1>
+        <p class="bajada" id="invitacion">Saca una carta y descubre <span>el mensaje que te espera hoy.</span></p>
+        <time id="fecha" hidden></time>
+      </div>
+      <section aria-label="Carta del día" class="experiencia">
+        <div id="mazo" role="group" aria-label="Elige una carta" hidden></div>
+        <article id="elegida" tabindex="-1" aria-labelledby="titulo" aria-describedby="mensaje" hidden>
+          <div class="giro">
+            <div class="dorso" aria-hidden="true"></div>
+            <img class="frente" id="ilustracion" alt="">
+          </div>
+          <h2 id="titulo" class="solo-lectura"></h2>
+          <p id="mensaje" class="solo-lectura"></p>
+        </article>
+        <p id="estado" role="status">Preparando el mazo…</p>
+        <div id="controles" hidden>
+          <button id="anterior" class="icono" aria-label="Carta anterior" aria-controls="mazo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button id="barajar" class="accion">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/></svg>
+            Barajar cartas
+          </button>
+          <button id="siguiente" class="icono" aria-label="Carta siguiente" aria-controls="mazo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div id="acciones-carta" role="group" aria-label="Acciones de la carta" hidden>
+          <button id="volver-mazo" class="icono" type="button" aria-label="Volver a las cartas">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          <button id="escuchar" class="icono" aria-label="Reproducir mensaje">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="simbolo" fill="currentColor" d="M7 4v16l13-8z"/></svg>
+          </button>
+          <button class="icono" id="compartir" aria-label="Compartir esta carta">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icono-compartir"/></svg>
+          </button>
+        </div>
+        <button id="reintentar" class="accion" hidden>Volver a intentar</button>
+      </section>
+    </section>
+    <section id="inicio" data-seccion="inicio" aria-labelledby="titulo-inicio" hidden>
+      <h1 id="titulo-inicio">Inicio</h1>
+      <p id="aviso-inicio" role="status" hidden></p>
+      <div id="bienvenida-inicio" hidden>
+        <section class="panel-inicio portada-deseo">
+          <h2 tabindex="-1">¿Qué quieres manifestar?</h2>
+          <p>Escribe un deseo y encuentra una práctica para dedicarle tiempo hoy.</p>
+          <button id="aprender" class="accion" type="button">Quiero aprender a manifestar</button>
+        </section>
+        <section id="practica-bienvenida" class="panel-inicio practica-inicio" hidden>
+          <div><h2>Tu práctica de hoy</h2><h3></h3><p class="duracion"></p></div>
+        </section>
+      </div>
+      <form id="formulario-deseo" class="pasos-deseo" aria-label="Mi deseo" hidden>
+        <div class="barra-deseo">
+          <button id="atras-deseo" class="icono" type="button" aria-label="Volver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          <div class="progreso-deseo">
+            <span id="paso-deseo">Paso 1 de 2</span>
+            <progress id="barra-progreso-deseo" max="2" value="1" aria-label="Progreso del deseo"></progress>
+          </div>
+        </div>
+        <fieldset id="elegir-area">
+          <legend id="titulo-area" tabindex="-1">¿Qué quieres manifestar?</legend>
+          <div id="opciones-deseo"></div>
+        </fieldset>
+        <div id="escribir-deseo" hidden>
+          <p id="area-elegida"></p>
+          <label id="titulo-texto-deseo" for="texto-deseo" tabindex="-1">Escribe tu deseo con tus propias palabras</label>
+          <textarea id="texto-deseo" rows="5" maxlength="1000" required></textarea>
+          <button type="submit" class="accion">Guardar mi deseo</button>
+          <button id="cambiar-area" class="enlace-inicio" type="button">Cambiar de área</button>
+        </div>
+      </form>
+      <div id="resumen-inicio" hidden>
+        <section class="panel-inicio practica-inicio" id="tarjeta-practica">
+          <img id="foto-practica" alt="Nieves García Porcel" hidden>
+          <div class="texto-practica">
+            <h2 tabindex="-1">Tu práctica de hoy</h2>
+            <h3 id="titulo-practica"></h3>
+            <p id="duracion-practica" class="duracion"></p>
+            <p id="mi-practica"></p>
+            <div id="controles-practica"></div>
+            <ul id="entrenamientos-inicio" aria-label="Entrenamientos del área" hidden></ul>
+          </div>
+        </section>
+        <section class="panel-inicio deseo-compacto" aria-labelledby="titulo-deseo">
+          <div class="cabecera-deseo">
+            <h2 id="titulo-deseo" tabindex="-1">Mi deseo</h2>
+            <button id="editar-deseo" class="enlace-inicio" type="button">Editar<span class="solo-lectura"> deseo o área</span></button>
+          </div>
+          <p id="mi-area"></p>
+          <p id="mi-deseo"></p>
+        </section>
+        <section class="panel-inicio" id="tarjeta-camino">
+          <h2 id="titulo-camino" tabindex="-1">Tu camino de 10 días</h2>
+          <p id="deseo-camino" hidden></p>
+          <p id="progreso-inicio"></p>
+          <button id="abrir-camino" class="accion" type="button">Empieza tu camino</button>
+        </section>
+        <section id="meditaciones-inicio" hidden>
+          <h2>Meditaciones destacadas</h2>
+          <div id="lista-meditaciones"></div>
+        </section>
+        <a class="carta-inicio" href="#cartas" data-navegar>
+          <span>
+            <strong>Tu carta de hoy</strong>
+            <span class="carta-inicio-accion">Recibe tu carta <span aria-hidden="true">→</span></span>
+          </span>
+          <img src="./assets/cartas/reverso.webp" alt="" width="1024" height="1536">
+        </a>
+        <a class="carta-inicio retos-inicio" href="#retos" data-navegar>
+          <span>
+            <strong>Retos</strong>
+            <span class="carta-inicio-accion">Ver retos <span aria-hidden="true">→</span></span>
+          </span>
+          <svg class="calendario-inicio" viewBox="0 0 130 110" aria-hidden="true">
+            <g transform="rotate(-9 64 54)">
+              <rect x="25" y="20" width="74" height="78" rx="7" fill="#ddd5c3"/>
+              <rect x="25" y="18" width="74" height="78" rx="7" fill="url(#diario-papel)"/>
+              <rect x="25" y="16" width="74" height="78" rx="7" fill="#fffdf8" stroke="#dac399" stroke-width=".65"/>
+              <rect x="25" y="13" width="74" height="78" rx="7" fill="url(#diario-tapa)" stroke="#fffcf5" stroke-width=".9"/>
+              <rect x="29" y="17" width="66" height="70" rx="4" stroke="url(#diario-marco)" stroke-width=".85"/>
+              <g fill="#c6b89a" stroke="#fdf9f2" stroke-width=".8">
+                <circle cx="38" cy="21" r="3"/><circle cx="54" cy="21" r="3"/>
+                <circle cx="70" cy="21" r="3"/><circle cx="86" cy="21" r="3"/>
+              </g>
+              <g fill="url(#diario-oro)">
+                <rect x="36" y="7" width="4" height="15" rx="2"/>
+                <rect x="52" y="7" width="4" height="15" rx="2"/>
+                <rect x="68" y="7" width="4" height="15" rx="2"/>
+                <rect x="84" y="7" width="4" height="15" rx="2"/>
+              </g>
+              <text x="62" y="35" text-anchor="middle" fill="var(--oro-texto)" font-size="7" font-weight="500" letter-spacing="1.1">RETOS</text>
+              <path d="M34 40H90" stroke="#dcc28a" stroke-width=".75"/>
+              <path d="M40 51H85M40 64H85M40 77H85" stroke="#e1e9ee" stroke-width="7" stroke-dasharray=".1 14.5"/>
+              <path d="M37 50l2.5 2.5 5-6m7 3.5 2.5 2.5 5-6m7 3.5 2.5 2.5 5-6" stroke="#33557a" stroke-width="1.65"/>
+            </g>
+            <g transform="translate(91 78)" class="sello-reto">
+              <circle r="16.5" fill="url(#diario-marco)" stroke="#fffcf5" stroke-width=".8"/>
+              <circle r="14.6" fill="url(#diario-tapa)"/>
+              <circle r="12.6" stroke="url(#diario-marco)" stroke-width=".6"/>
+              <path d="M-6.7 0l4.6 4.5L7 -5" stroke="#bf9342" stroke-width="2.7"/>
+            </g>
+          </svg>
+        </a>
+        <a class="carta-inicio diario-inicio" href="#diario" data-navegar>
+          <span>
+            <strong>Mi Diario</strong>
+            <span class="carta-inicio-accion">Abrir diario <span aria-hidden="true">→</span></span>
+          </span>
+          <svg class="cuaderno-inicio" viewBox="0 0 130 110" aria-hidden="true">
+            <g transform="rotate(-10 59 55)">
+              <rect x="25" y="12" width="65" height="88" rx="5" fill="#e1dccf"/>
+              <rect x="29" y="12" width="59" height="86" rx="4" fill="url(#diario-papel)"/>
+              <path d="M31 96H86" stroke="#d3ba88" stroke-width=".7"/>
+              <path d="M46 91H53V106l-3.5-3-3.5 3Z" fill="url(#diario-oro)"/>
+              <rect x="24" y="8" width="65" height="86" rx="5" fill="url(#diario-tapa)"/>
+              <path d="M31 9V93" stroke="#d4cdba" stroke-width="1.3" opacity=".6"/>
+              <path d="M32.5 10V93" stroke="#ffffff" stroke-width=".6"/>
+              <rect x="36.5" y="13" width="47" height="76" rx="2.5" stroke="url(#diario-marco)" stroke-width=".85"/>
+              <image href="./assets/logo-geometria.png" x="48" y="26" width="24" height="27"/>
+              <text x="60" y="68" text-anchor="middle" fill="var(--oro-texto)" font-size="7" font-weight="500" letter-spacing="1">DIARIO</text>
+            </g>
+            <g transform="translate(94 59) rotate(19)" class="pluma-inicio">
+              <rect x="-3.5" y="-35" width="7" height="52" rx="3.5" fill="url(#diario-oro)"/>
+              <path d="M-3.5 -16h7V14h-7z" fill="url(#diario-pluma)"/>
+              <path d="M-2.8 17h5.6l.8 6L0 32l-3.6-9z" fill="url(#diario-oro)"/>
+              <path d="M0 24v8M-3.5 -17h7" stroke-width=".7" stroke="#674917"/>
+              <circle cy="23" r=".92" fill="#58401b"/>
+              <path d="M1 -32v12" stroke="#97672c" stroke-width="1"/>
+            </g>
+          </svg>
+        </a>
+        <a class="carta-inicio" href="#panel" data-navegar>
+          <span>
+            <strong>Mi Panel Visionario</strong>
+            <span class="carta-inicio-accion">Abrir panel <span aria-hidden="true">→</span></span>
+          </span>
+          <img src="./modulos/vision/equilibrio.webp" alt="" loading="lazy">
+        </a>
+        <a class="carta-inicio conoce-inicio" href="#descubre" data-navegar>
+          <span>
+            <strong>Conoce a Nieves</strong>
+            <span class="carta-inicio-accion">Descubre mi historia <span aria-hidden="true">→</span></span>
+          </span>
+          <img class="nieves-inicio" src="./assets/nieves-garcia-porcel.webp" alt="" loading="lazy">
+        </a>
+        <section class="panel-inicio" id="decreto-inicio" hidden>
+          <h2>Tu decreto de la semana</h2>
+          <p id="mi-decreto"></p>
+        </section>
+      </div>
+      <section id="camino-inicio" class="panel-inicio" hidden>
+        <h2 id="titulo-dia" tabindex="-1"></h2>
+        <p id="paso-dia"></p>
+        <p id="practica-dia"></p>
+        <button id="completar-dia" class="accion" type="button">Completar día</button>
+        <button id="cerrar-camino" class="enlace-inicio" type="button">Volver a mi deseo</button>
+      </section>
+    </section>
+    <section class="pagina-retos" id="retos" data-seccion="retos" aria-labelledby="titulo-retos" hidden>
+      <h1 id="titulo-retos">Retos</h1>
+      <div id="retos-catalogo"></div>
+      <div id="reto-lectura" hidden></div>
+    </section>
+    <section id="diario" data-seccion="diario" aria-labelledby="titulo-diario" hidden>
+      <h1 id="titulo-diario">Mi Diario de<br>Manifestación</h1>
+      <div id="diario-vista"></div>
+      <p role="status" id="diario-aviso"></p>
+    </section>
+    <section id="panel" data-seccion="panel" aria-labelledby="titulo-panel" hidden>
+      <h1 id="titulo-panel">Mi Panel Visionario</h1>
+      <div id="vision"></div>
+      <p id="vision-estado" role="status"></p>
+    </section>
+    <section id="descubre" data-seccion="descubre" aria-labelledby="titulo-descubre" hidden>
+      <img class="retrato-nieves" src="./assets/nieves-garcia-porcel.webp" width="1440" height="900"
+        alt="Nieves García Porcel" loading="lazy" decoding="async">
+      <h1 id="titulo-descubre">Nieves García Porcel</h1>
+      <div class="biografia-nieves">
+        <p><strong>Soy manifestadora</strong>, porque amo la ciencia ficción, la fantasía, el poder enorme de la imaginación, y además soy capricornio.</p>
+        <p>Por si no conoces la astrología... es el horóscopo de tener los pies en la tierra, es el principio de realidad... Así que me gusta hacer realidad todos los sueños... Y como buena capricornio, amo el dinero y amo vivir bien.</p>
+        <p>Si la vida fuera una película, mi vida sería una Tragicomedia.</p>
+        <p>Crecí en una familia de superdotados e ingenieros, gente de ciencia y no de fe. <strong>Yo soy la oveja negra...</strong> pero de ellos tengo que se me da bien bajar a la tierra lo que es del mundo invisible, energético, emocional. Y profundizar en toda la ciencia que avala la magia de la vida. Como la neurociencia contemplativa, la psicología sistémica, y la física cuántica.</p>
+        <p>¡Gracias a Dios! Me formé en todo esto y más.</p>
+        <p><strong>20 años acompañando y formando a directivos y equipos de empresas a conseguir sus objetivos</strong>, y guiando en consulta a cientos de personas a romper con lo que les limitaba y a reconstruir su vida, a recuperar su soberanía, y materializar nuevas oportunidades.</p>
+        <p><strong>30 años investigando y experimentando el poder de la mente</strong>, de la energía, gracias a mi maestro espiritual. Y así fue como descubrí cómo manifestar los deseos de forma voluntaria.</p>
+      </div>
+      <section class="programas-nieves" aria-labelledby="titulo-programas">
+        <h2 id="titulo-programas">Descubre más</h2>
+        <svg class="definiciones" aria-hidden="true">
+          <symbol id="icono-externo" viewBox="0 0 24 24">
+            <path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M14 3h7v7m0-7L10 14"/>
+          </symbol>
+        </svg>
+        <a href="https://nievesgarciaporcel.com/products/manifiesta-tu-mejor-vida" target="_blank" rel="noopener noreferrer"
+          style="--portada:url('./assets/programas/manifiesta-tu-mejor-vida.webp');--formato:600/750">
+          <strong>Manifiesta Tu Mejor Vida&nbsp;<svg aria-hidden="true"><use href="#icono-externo"/></svg></strong>
+          <span>Un diario y prácticas guiadas para explorar quién quieres ser.</span>
+          <span class="solo-lectura">Se abre en una pestaña nueva.</span>
+        </a>
+        <a href="https://nievesgarciaporcel.com/products/activa-abundancia" target="_blank" rel="noopener noreferrer"
+          style="--portada:url('./assets/programas/activa-abundancia.webp');--formato:600/900">
+          <strong>Activa Abundancia&nbsp;<svg aria-hidden="true"><use href="#icono-externo"/></svg></strong>
+          <span>Cuatro meditaciones y cuatro vídeos sobre tu relación con el dinero.</span>
+          <span class="solo-lectura">Se abre en una pestaña nueva.</span>
+        </a>
+        <a href="https://nievesgarciaporcel.com/products/alineate-con-la-manifestacion" target="_blank" rel="noopener noreferrer"
+          style="--portada:url('./assets/programas/alineate-con-la-manifestacion.webp')">
+          <strong>Alinéate con la Energía de la Manifestación&nbsp;<svg aria-hidden="true"><use href="#icono-externo"/></svg></strong>
+          <span>Conecta con tu intención al despertar y antes de dormir.</span>
+          <span class="solo-lectura">Se abre en una pestaña nueva.</span>
+        </a>
+        <a href="https://nievesgarciaporcel.com/products/coherencia-cardiaca" target="_blank" rel="noopener noreferrer"
+          style="--portada:url('./assets/programas/coherencia-cardiaca.webp')">
+          <strong>Coherencia Cardiaca&nbsp;<svg aria-hidden="true"><use href="#icono-externo"/></svg></strong>
+          <span>Tres prácticas de meditación para distintos momentos del día.</span>
+          <span class="solo-lectura">Se abre en una pestaña nueva.</span>
+        </a>
+        <a href="https://nievesgarciaporcel.com/products/manifiesta-tus-deseos-con-facilidad" target="_blank" rel="noopener noreferrer"
+          style="--portada:url('./assets/programas/manifiesta-tus-deseos-con-facilidad.webp');--formato:600/729">
+          <strong>Manifiesta tus Deseos con facilidad&nbsp;<svg aria-hidden="true"><use href="#icono-externo"/></svg></strong>
+          <span>Tres pasos para trabajar las creencias que te frenan.</span>
+          <span class="solo-lectura">Se abre en una pestaña nueva.</span>
+        </a>
+      </section>
+    </section>
+    <section id="perfil" data-seccion="perfil" aria-labelledby="titulo-perfil" hidden>
+      <h1 class="solo-lectura" id="titulo-perfil">Perfil</h1>
+      <div id="cuenta"></div>
+      <template id="plantilla-perfil">
+        <!-- Estilos incluidos en la plantilla para que el perfil se pinte completo al montarlo. -->
+        <style>
+          :host{--ink:var(--azul-profundo);--text:#344e73;--gold:#ab7515;--pale:#eddbb6;--champagne:var(--champan-satinado);--sky:var(--cielo-nieves);font:16px/1.45 var(--fuente-app);color:var(--ink);background:#eff6fc}
+          *{box-sizing:border-box}
+          h1,h2,p{margin:0}
+          button,input{font:inherit;color:inherit}
+          button{border:0;background:none;cursor:pointer;padding:0;min-height:44px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:transform .16s,background-color .2s;-webkit-tap-highlight-color:transparent}
+          button:active{transform:scale(.976)}
+          button:focus-visible,input:focus-visible{outline:3px solid #337dbf;outline-offset:3px}
+          svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+          img{display:block;max-width:100%}
+          [hidden]{display:none!important}
+          main{width:min(100%,460px);min-height:100svh;margin:auto;background:white;box-shadow:0 6px 50px #19395512;overflow:hidden}
+          section{min-height:100svh;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-left),env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;text-align:center;align-items:stretch}
+          h1{font-size:clamp(28px,8.2vw,34px);line-height:1.1;letter-spacing:-.034em;font-weight:700;overflow-wrap:anywhere}
+          h2{font-size:21px;letter-spacing:-.022em;line-height:1.2}
+          p{color:var(--text);text-wrap:pretty}
+          .sub{line-height:1.44;font-size:17px;text-wrap:balance;margin:13px auto 0;max-width:330px}
+          header{height:66px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -10px;flex-shrink:0}
+          header img{grid-column:2;width:111px;height:auto}
+          header button{width:44px;color:var(--gold);border-radius:50%}
+          header button:last-child{justify-self:end}
+          header button:hover,.eye:hover{background:#ffffffa8}
+          .cta{min-height:52px;padding:10px 15px;border-radius:32px;font-size:17px;width:100%;font-weight:600;background:var(--champagne);box-shadow:0 6px 14px #9f742113}
+          .cta:hover{filter:brightness(1.03)}
+          .secondary{background:white;border:1px solid #dcbf80;box-shadow:none}
+          .link{color:var(--ink);font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#c5a35b}
+          .link:hover{text-decoration-color:var(--ink)}
+          #bienvenida{padding-inline:0;background:linear-gradient(#fff 0%,#e8f6ff 20%,#fff 54%)}
+          .hero{position:relative;flex:auto;min-height:245px;max-height:62svh;background:radial-gradient(ellipse at 50% 68%,#fff 9%,#d4eeff 61%,#f7fcff 92%,white);mask-image:linear-gradient(black 74%,transparent 100%);overflow:hidden}
+          .hero .logo{width:131px;margin:clamp(21px,4svh,40px) auto 0}
+          .face{left:0;width:100%;height:calc(100% - clamp(61px,9svh,90px));position:absolute;bottom:0;object-fit:cover;object-position:50% 6%}
+          .intro{padding:0 25px;margin:-21px auto 0;position:relative;width:min(100%,420px);display:flex;flex-direction:column}
+          .intro h1 span{display:block;font-size:.81em;font-weight:500;letter-spacing:-.024em;line-height:1.35;margin-bottom:1px}
+          .intro h1{font-size:clamp(26px,7.85vw,33px)}
+          .intro .sub{max-width:310px}
+          .intro .cta:first-of-type{margin-top:clamp(19px,4svh,36px)}
+          .intro .secondary{margin:12px auto 7px}
+          .intro .link{color:#365175;text-decoration:none}
+          #registro{background:radial-gradient(ellipse 86% 28% at 50% 19%,#d8f0ff 0%,#eef9ff 60%,transparent 100%),linear-gradient(white 74%,#f6fbff);padding-inline:26px}
+          .registerBody{margin:auto 0;display:flex;flex-direction:column;padding:14px 0 18px}
+          .geometry{width:clamp(61px,10.8svh,94px);margin:0 auto clamp(16px,3svh,26px)}
+          .form{margin-top:clamp(18px,4svh,36px);text-align:left;display:grid;gap:17px}
+          .field{display:grid;gap:7px;font-size:15px;font-weight:600}
+          .field span{background:white;border:1px solid #d5e0ee;border-radius:15px;display:flex;align-items:center;min-height:52px;padding:0 14px;gap:12px;color:var(--gold)}
+          .field input{width:100%;min-width:0;background:none;padding:0;border:none;color:var(--ink);font-size:16px;font-weight:400}
+          .field input:focus-visible{outline:0}
+          .field span:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px #f3e4bc66}
+          .field input::placeholder{color:#66768b}
+          .form .cta{margin-top:6px}
+          .under{font-size:15px;margin-top:8px}
+          .under button{margin-left:4px}
+          .note{font-size:13px;color:#516587;line-height:1.45}
+          .note svg{vertical-align:-3px;width:16px;height:16px;margin-right:4px}
+          #perfil{background:linear-gradient(#fff,#f8fcff 35%,#fff 72%);text-align:left;padding-inline:18px}
+          #perfil h1{text-align:center;margin:14px 0 7px}
+          #perfil .sub{text-align:center;margin:0 auto;font-size:16px}
+          .week{margin:23px 0 0;background:var(--sky);border-radius:22px;border:1px solid #d8ecfa;padding:18px 17px 19px}
+          .weekTitle{display:flex;align-items:center;justify-content:space-between}
+          .weekTitle h2{font-size:18px}
+          .weekTitle span{font-size:14px;color:var(--text);font-weight:500}
+          .days{display:flex;justify-content:space-between;margin:16px 0 18px}
+          .day{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:500}
+          .day i{border-radius:50%;width:clamp(26px,8vw,34px);aspect-ratio:1;border:1px solid #bfd9ee;background:#ffffffa3;display:grid;place-items:center}
+          .day i.done{background:var(--champagne);border:1px solid #d5b568}
+          .day svg{width:18px;height:18px;stroke-width:2.4}
+          .stats{border-top:1px solid #0929671c;padding-top:16px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+          .stats b{font-size:27px;font-weight:650;line-height:1.2;display:block;letter-spacing:-.025em}
+          .stats div{font-size:14px;font-weight:400;line-height:1.35}
+          .stats div+div{border-left:1px solid #09296720}
+          .space{margin:23px 0 12px 3px}
+          .rows{border:1px solid #ebeff5;border-radius:20px;box-shadow:0 6px 22px #143d6e0c;background:white;padding:0 15px}
+          .rows button{width:100%;gap:13px;text-align:left;min-height:56px;justify-content:flex-start}
+          .rows button+button{border-top:1px solid #edf1f6}
+          .rows button svg{color:var(--gold);width:23px;height:23px}
+          .rows button svg:last-child{color:#5d7390;width:17px;margin-left:auto}
+          .rows button:hover{color:#285a90}
+          .rows small{display:block;color:var(--text);font-weight:400;font-size:14px}
+          .rows button:first-child{min-height:69px}
+          .board{width:22px;transform:rotate(6deg);border-radius:2px;margin:0 -4px 0 auto;box-shadow:0 3px 6px #09296718}
+          .rows .board+svg:last-child{margin-left:0}
+          .about{display:flex;justify-content:space-between;border-radius:19px;overflow:hidden;position:relative;background:var(--sky);text-align:left;width:100%;min-height:112px;padding:17px 0 17px 19px;margin:21px 0 12px}
+          .about img{position:absolute;height:97%;bottom:0;right:-6%;width:50%;object-fit:cover;object-position:center top}
+          .about b{font-weight:650;font-size:19px;letter-spacing:-.02em;display:block;margin-bottom:5px}
+          .about span{font-size:14px;line-height:1.35;position:relative;z-index:1}
+          .about svg{vertical-align:-4px;width:18px;height:18px;margin-left:4px}
+          #perfil>.note{text-align:center;margin-top:auto}
+          dialog{background:white;border:none;width:min(92%,398px);padding:20px 21px 24px;border-radius:24px;color:var(--ink);box-shadow:0 16px 48px #0929672b}
+          dialog::backdrop{background:#0b285355}
+          dialog h2{padding-right:36px;margin:8px 0 18px}
+          dialog #cerrar{position:absolute;top:10px;right:9px;width:44px}
+          dialog p{margin:12px 0;white-space:pre-line}
+          dialog img{max-width:100%;max-height:32svh;border-radius:12px;margin:12px auto}
+          dialog .cta{margin-top:12px}
+          dialog .rows{box-shadow:none;padding-inline:4px;border:none}
+          dialog .rows button{min-height:51px!important}
+          @media(min-height:870px){.week{margin-top:30px}
+          .space{margin-top:30px}
+          .rows button{min-height:62px}
+          .about{min-height:132px}
+          }
+          @media(max-height:745px){header{height:55px}
+          .registerBody{padding-block:5px}
+          .geometry{width:58px}
+          .form{gap:12px}
+          .about{min-height:96px;margin-top:14px}
+          .week{margin-top:15px;padding-block:14px}
+          .days{margin-block:10px}
+          .rows button{min-height:49px}
+          .space{margin:15px 0 9px}
+          .stats{padding-top:10px}
+          .cta{min-height:48px}
+          .intro .cta:first-of-type{margin-top:20px}
+          .intro .secondary{margin-block:9px 3px}
+          .intro .sub{margin-top:9px;font-size:16px}
+          #perfil h1{margin-top:8px}
+          }
+          @media(max-width:359px){#registro,#perfil,.intro{padding-inline:15px}
+          .rows button{font-size:15px;gap:9px}
+          .week{padding-inline:12px}
+          .about b{font-size:17px}
+          .about span{font-size:13px}
+          .stats div{font-size:13px}
+          .sub{font-size:16px}
+          }
+          @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:appear .24s ease-out}
+          @keyframes appear{from{opacity:0;transform:translateY(4px)}
+          }
+          }
+          @media(max-height:869px){#perfil{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+          #perfil .week{margin-top:16px}
+          #perfil .space{margin:18px 0 10px 3px}
+          #perfil .about{margin:15px 0 8px}
+          #perfil h1{margin-top:8px}
+          }
+          @media(max-height:745px){#perfil .week{margin-top:11px}
+          #perfil .space{margin:12px 0 8px 3px}
+          #perfil .about{margin:12px 0 6px}
+          }
+          @media (prefers-reduced-motion:reduce){button{transition:none}
+          }
+          .field input{min-height:46px;flex:1}
+          .field .eye{width:44px;margin-right:-10px;border-radius:50%;flex:none}
+          .eye[aria-pressed=false] path:last-child{display:none}
+          .field small{color:#a73530;font-size:14px;font-weight:500}
+          .field span:has([aria-invalid=true]){border-color:#b14a41}
+          #registro .note{margin:14px auto 0;color:#365175;font-size:14px;text-wrap:balance}
+          .form{margin-top:22px;gap:14px;grid-template-columns:minmax(0,1fr)}
+          #detail p{overflow-wrap:anywhere}
+
+          :host { display:block; min-width:0; text-align:left }
+          .rows small { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+          #bienvenida .note { margin:8px 0 0; font-size:14px; color:var(--text) }
+        </style>
+        <main>
+        <section id="bienvenida" aria-labelledby="saludo">
+        <div class="hero"><img class="logo" src="./assets/logo-nieves-app.webp" alt="Nieves"><img class="face" alt="Nieves García Porcel" src="./assets/nieves-garcia-porcel.webp"></div>
+        <div class="intro">
+        <h1 id="saludo"><span>Bienvenida a</span>Manifiesta con Nieves</h1>
+        <p class="sub">Te acompaño paso a paso a crear la vida que deseas.</p>
+        <button class="cta" data-go="registro">Crear mi cuenta</button><button class="cta secondary" data-go="acceso">Iniciar sesión</button><button class="link" data-go="invitada">Continuar sin registrarme</button>
+        <p class="note">Vista previa del registro · Usa datos ficticios</p>
+        </div></section>
+        <section id="registro" hidden aria-labelledby="regTitle">
+        <header><button data-go="bienvenida" data-i="back" aria-label="Volver"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"></header>
+        <div class="registerBody">
+        <img class="geometry" src="./assets/logo-geometria.png" alt="">
+        <h1 id="regTitle">Crea tu cuenta</h1><p class="sub" id="regText">Guarda tus deseos, tu diario y tus avances en un mismo lugar.</p>
+        <p class="note" data-i="lock">Prueba con datos ficticios. No se crea una cuenta ni se envían tu correo o contraseña. Los datos de la app se comparten en este navegador.</p>
+        <form id="prueba" class="form" autocomplete="off" novalidate>
+        <div class="field" id="nombreCampo"><label for="nombre">¿Cómo quieres que te llame?</label><span data-i="person"><input id="nombre" autocomplete="off" placeholder="Tu nombre" maxlength="28" required aria-describedby="nombreError"></span><small id="nombreError" hidden></small></div>
+        <div class="field"><label for="correo">Correo electrónico</label><span data-i="mail"><input type="email" inputmode="email" id="correo" placeholder="nombre@example.com" maxlength="254" autocapitalize="none" spellcheck="false" autocomplete="off" required aria-describedby="correoError"></span><small id="correoError" hidden></small></div>
+        <div class="field"><label for="clave">Contraseña</label><span data-i="lock"><input id="clave" type="password" placeholder="Contraseña de prueba" autocomplete="new-password" autocapitalize="none" spellcheck="false" required aria-describedby="claveError"><button type="button" class="eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4L20 20"/></svg></button></span><small id="claveError" hidden></small></div>
+        <button type="submit" class="cta" id="crear">Crear mi cuenta</button>
+        </form>
+        <p class="under"><span id="question">¿Ya tienes cuenta?</span> <button class="link" id="alternate" data-go="acceso">Inicia sesión</button></p></div>
+        </section>
+        <section id="perfil" hidden aria-labelledby="hello">
+        <header><button data-go="volver" data-i="close" aria-label="Cerrar perfil"></button><img src="./assets/logo-nieves-app.webp" alt="Nieves"><button data-pop="Ajustes" data-i="settings" aria-label="Ajustes"></button></header>
+        <h1 id="hello">Hola, Lucía</h1><p class="sub" id="greet">Qué bien que estés aquí.</p>
+        <div id="datos">
+        <div class="week">
+        <div class="weekTitle"><h2>Tu semana</h2><span>4 días de práctica</span></div>
+        <div class="days" aria-label="Has practicado lunes, martes, jueves y viernes"></div>
+        <div class="stats"><div><b>145</b>Minutos</div><div><b>8</b>Cartas</div><div><b>6</b>Entradas</div></div>
+        </div>
+        <h2 class="space">Mi espacio</h2>
+        <div class="rows">
+        <button data-i="heart" data-pop="Mi deseo"><span>Mi deseo<small>Escribir mi deseo</small></span></button>
+        <button data-i="panel" data-pop="Mi Panel Visionario">Mi Panel Visionario<img class="board" src="./modulos/vision/equilibrio.webp" alt=""></button>
+        <button data-i="audio" data-pop="Mis meditaciones favoritas">Mis meditaciones favoritas</button>
+        <button data-i="sun" data-pop="Mis manifestaciones">Mis manifestaciones</button>
+        </div></div>
+        <div id="guest" hidden><div class="week"><h2>Explora a tu ritmo</h2><p style="margin:12px 0 20px">Puedes entrar en Cartas, escuchar una práctica y empezar tu diario sin crear una cuenta.</p><button class="cta" data-go="registro">Crear mi cuenta</button></div></div>
+        <div id="historial-retos"></div>
+        <button class="about" data-pop="Conoce a Nieves"><span><b>Conoce a Nieves</b>Descubre mi historia<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><img src="./assets/nieves-garcia-porcel.webp" alt=""></button>
+        <p class="note">Vista previa · Estadísticas y favoritos de ejemplo</p>
+        </section></main>
+        <dialog aria-labelledby="modalHeading"><button id="cerrar" data-i="close" aria-label="Cerrar"></button><h2 id="modalHeading"></h2><div id="detail"></div></dialog>
+      </template>
+    </section>
+    <section id="notificaciones" data-seccion="notificaciones" aria-labelledby="titulo-notificaciones" hidden>
+      <header>
+        <a href="#inicio" data-navegar aria-label="Volver a Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <h1 id="titulo-notificaciones">Mis notificaciones</h1>
+      </header>
+      <form id="avisos">
+        <h2>Recordatorios diarios</h2>
+        <p>Elige qué quieres recibir y a qué hora.</p>
+        <div class="grupo-avisos" id="avisos-diarios"></div>
+        <h2>Novedades</h2>
+        <div class="grupo-avisos" id="avisos-nuevos"></div>
+        <p id="aviso-permiso"></p>
+        <button class="accion" type="submit">Guardar preferencias</button>
+        <p role="status" id="estado-avisos"></p>
+      </form>
+    </section>
+  </main>
+  <nav id="menu-principal" aria-label="Navegación principal">
+    <a href="#inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 10.7 10.6 3a2.1 2.1 0 0 1 2.8 0l8.6 7.7M4.6 9v9.8A2.2 2.2 0 0 0 6.8 21h10.4a2.2 2.2 0 0 0 2.2-2.2V9"/>
+        <path d="M12 16.7l-3.1-3.1c-2.1-2.4 1.2-5 3.1-2.6 1.9-2.4 5.2.2 3.1 2.6Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Inicio</span>
+    </a>
+    <a href="#cartas" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8.4 3.5 4 4.8Q2 5.4 2.5 7.3L5.5 18Q5.9 19.5 8.5 20"/>
+        <rect x="8" y="3.8" width="12.7" height="17" rx="2.4" transform="rotate(10 14 12)"/>
+        <path d="M14.4 8.2q.7 3.6 3.6 4.1-3 .5-3.6 4.1-.6-3.5-3.6-4.1 3-.6 3.6-4.1Z"/>
+      </svg>
+      <span>Cartas</span>
+    </a>
+    <a href="#retos">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10.4 20.6H5.5a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3h11.1a3 3 0 0 1 3 3v2.6"/>
+        <path d="M3 9.7h16.3M7 2.5v4m8-4v4"/>
+        <circle cx="17" cy="17" r="5.3"/>
+        <path d="m14.7 17 1.6 1.5 3-3.2"/>
+      </svg>
+      <span>Retos</span>
+    </a>
+    <a href="#diario">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.2 6.2v-.9a2.4 2.4 0 0 0-2.4-2.4H6.2a2.4 2.4 0 0 0-2.4 2.4v13.5a2.4 2.4 0 0 0 2.4 2.4h9.6a2.4 2.4 0 0 0 2.4-2.4v-2"/>
+        <path d="M7.2 3v18M10 7.3h5"/>
+        <path d="m12 18 .8-3.2 7.3-8.2c1.4-1.5 3.4.3 2 1.9L15 17Z"/>
+      </svg>
+      <span>Diario</span>
+    </a>
+    <a href="#panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2.5" y="3" width="19" height="18" rx="2.7"/>
+        <path d="M11 3v18M2.5 14H11m0-4h10.3"/>
+        <path d="M13.5 14h5v4.5h-5Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Visión</span>
+    </a>
+    <a href="#descubre">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/>
+        <path d="M16.5 7.5 13.8 14l-6.3 2.5 2.6-6.4Z"/>
+        <path d="m10.1 10.1 6.4-2.6-2.7 6.5Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Descubre</span>
+    </a>
+  </nav>
+  <dialog id="guia" aria-labelledby="titulo-guia">
+    <h2 id="titulo-guia">Tu carta del día</h2>
+    <p>Desliza las cartas a izquierda o derecha. También puedes tocar una carta lateral o usar las flechas. Cuando quieras abrir una carta, toca la del centro.</p>
+    <p id="regla">Tu carta queda guardada en este navegador. Vuelve cuando quieras a leerla. A medianoche podrás elegir otra.</p>
+    <form method="dialog"><button class="accion">Entendido</button></form>
+  </dialog>
+  <dialog id="enlace" aria-labelledby="titulo-enlace">
+    <h2 id="titulo-enlace">Compartir la app</h2>
+    <input type="text" aria-label="Enlace a la app" readonly>
+    <form method="dialog"><button class="accion">Cerrar</button></form>
+  </dialog>
+  <p id="aviso" role="status"></p>
+  <script type="module" src="./modulos/contenido/retos.js"></script>
+  <script type="module" src="./modulos/diario/vista.js"></script>
+  <script type="module" src="./modulos/avisos/vista.js"></script>
+  <script type="module" src="./modulos/vision/vista.js"></script>
+  <noscript>Activa JavaScript para elegir tu carta.</noscript>
+  <script type="module" src="./modulos/cartas/vista.js"></script>
+  <script type="module" src="./modulos/inicio/vista.js"></script>
+  <script type="module" src="./modulos/perfil/vista.js"></script>
+</body>
+</html>

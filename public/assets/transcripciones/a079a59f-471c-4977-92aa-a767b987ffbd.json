@@ -1,0 +1,617 @@
+[
+  {
+    "inicio": 0.0,
+    "fin": 6.88,
+    "texto": "Ahora, vas a tensar y soltar parte por parte del cuerpo, conforme mi voz te vaya indicando."
+  },
+  {
+    "inicio": 11.38,
+    "fin": 16.8,
+    "texto": "Comienza apretando la mano derecha. Empuña tu mano derecha todo lo que puedas."
+  },
+  {
+    "inicio": 18.14,
+    "fin": 21.68,
+    "texto": "Inspira profundamente mientras aprietas con todas tus fuerzas."
+  },
+  {
+    "inicio": 21.7,
+    "fin": 26.5,
+    "texto": "Aprieta más, más."
+  },
+  {
+    "inicio": 26.5,
+    "fin": 35,
+    "texto": "Suelta el aire, suelta tu mano derecha. Afloja, relaja."
+  },
+  {
+    "inicio": 35,
+    "fin": 41.9,
+    "texto": "Deja que tu mano vuelva a abrirse relajada, floja."
+  },
+  {
+    "inicio": 41.9,
+    "fin": 46.6,
+    "texto": "Sé consciente del proceso de distensión muscular en tu mano derecha."
+  },
+  {
+    "inicio": 52.1,
+    "fin": 57.3,
+    "texto": "Ahora aprieta tu mano izquierda, inspirando."
+  },
+  {
+    "inicio": 57.3,
+    "fin": 70.6,
+    "texto": "Y aprieta más, más, todo lo que puedas. Exhala el aire, suelta tu mano izquierda."
+  },
+  {
+    "inicio": 72,
+    "fin": 78.7,
+    "texto": "Ahora flexiona ambos brazos y lleva las manos empuñadas hacia los hombros."
+  },
+  {
+    "inicio": 78.7,
+    "fin": 89.7,
+    "texto": "Contrae los bíceps. Inspira profundamente. Aprieta, contrae, más. Aprieta más."
+  },
+  {
+    "inicio": 89.7,
+    "fin": 94.4,
+    "texto": "Y ya suelta, exhala, relaja."
+  },
+  {
+    "inicio": 98.28,
+    "fin": 102.72,
+    "texto": "Vuelve a dejar tus brazos relajados junto al cuerpo."
+  },
+  {
+    "inicio": 106.44,
+    "fin": 116.1,
+    "texto": "Ahora encójete de hombros. Toma aire profundamente y contrae los hombros al máximo. Aprieta."
+  },
+  {
+    "inicio": 118.3,
+    "fin": 123.12,
+    "texto": "Y ya suelta el aire. Relaja tus hombros."
+  },
+  {
+    "inicio": 127.6,
+    "fin": 135.7,
+    "texto": "Lleva ahora los hombros hacia atrás arqueando la espalda, como si tus omóplatos quisieran juntarse."
+  },
+  {
+    "inicio": 135.7,
+    "fin": 144.4,
+    "texto": "Inspira hondo, arquea al máximo, más, más."
+  },
+  {
+    "inicio": 144.4,
+    "fin": 152.6,
+    "texto": "Y ya ve soltando, acomodando. Relaja."
+  },
+  {
+    "inicio": 158,
+    "fin": 166.4,
+    "texto": "Lleva los hombros hacia adelante. Ahora es el pecho el que se hunde. Nota cómo se estira la espalda."
+  },
+  {
+    "inicio": 166.4,
+    "fin": 175.5,
+    "texto": "Inspira profundamente, hunde aún más el pecho. Siente el estiramiento en la parte alta de tu espalda."
+  },
+  {
+    "inicio": 175.5,
+    "fin": 185.5,
+    "texto": "Y ya, exhala, suelta, acomoda, relaja."
+  },
+  {
+    "inicio": 193.84,
+    "fin": 198.02,
+    "texto": "Ahora vas a girar suavemente la cabeza hacia el lado derecho."
+  },
+  {
+    "inicio": 199.98,
+    "fin": 201.68,
+    "texto": "Rota todo lo posible el cuello."
+  },
+  {
+    "inicio": 203.14,
+    "fin": 204.2,
+    "texto": "Inspira hondo."
+  },
+  {
+    "inicio": 205.68,
+    "fin": 206.18,
+    "texto": "Mantén."
+  },
+  {
+    "inicio": 209.22,
+    "fin": 215.44,
+    "texto": "Y ya gira suavemente la cabeza hacia el lado izquierdo."
+  },
+  {
+    "inicio": 218.1,
+    "fin": 228.44,
+    "texto": "Inspira, inspira, rota todo lo posible y ya relaja."
+  },
+  {
+    "inicio": 230.78,
+    "fin": 233.42,
+    "texto": "Vuelve a centrar el cuello y la cabeza."
+  },
+  {
+    "inicio": 239.6,
+    "fin": 254.6,
+    "texto": "Ahora eleva la cabeza todo lo que puedas, mantenla en el aire. Haz una respiración profunda, aguanta."
+  },
+  {
+    "inicio": 258,
+    "fin": 264.5,
+    "texto": "Y ya suelta, acomoda."
+  },
+  {
+    "inicio": 266.2,
+    "fin": 275,
+    "texto": "Siente la cabeza centrada, el mentón recogido, el cuello cómodo, relajado."
+  },
+  {
+    "inicio": 279.44,
+    "fin": 286.84,
+    "texto": "Nota la relajación en la nuca, el cuero cabelludo, la cabeza."
+  },
+  {
+    "inicio": 296.22,
+    "fin": 300.94,
+    "texto": "Ahora vas a arrugar la frente, para ello eleva las cejas."
+  },
+  {
+    "inicio": 302.68,
+    "fin": 310.76,
+    "texto": "Inspira profundamente, siente la tensión que se genera en tu frente, tensa aún más."
+  },
+  {
+    "inicio": 310.8,
+    "fin": 320.6,
+    "texto": "Y ya, exhalando, distiendes, alisas la frente."
+  },
+  {
+    "inicio": 320.6,
+    "fin": 331.4,
+    "texto": "Nota cómo al aflojar la mente, tus pensamientos, tus emociones, caen, se disuelven."
+  },
+  {
+    "inicio": 333.62,
+    "fin": 343.98,
+    "texto": "Y así vas sumergiéndote en un estado de cada vez mayor relajación, profunda relajación."
+  },
+  {
+    "inicio": 353.52,
+    "fin": 361.64,
+    "texto": "Ahora vas a fruncir el ceño. Contrae el entrecejo todo lo que puedas."
+  },
+  {
+    "inicio": 361.64,
+    "fin": 364.94,
+    "texto": "Centra tu energía en tu entrecejo."
+  },
+  {
+    "inicio": 367.84,
+    "fin": 376.26,
+    "texto": "Inspira profundo apretando al máximo y ya suelta, relaja, afloja."
+  },
+  {
+    "inicio": 386.3,
+    "fin": 396.6,
+    "texto": "Ahora abre los ojos al máximo. Fija la mirada en un punto en el techo y date cuenta de todo lo que abarcas con la vista fija en un solo punto."
+  },
+  {
+    "inicio": 399.4,
+    "fin": 405.8,
+    "texto": "Inspira hondo. Tensa los globos oculares."
+  },
+  {
+    "inicio": 409.3,
+    "fin": 415.6,
+    "texto": "Inspira hondo. Genera tensión en los globos oculares y en los párpados."
+  },
+  {
+    "inicio": 416,
+    "fin": 422,
+    "texto": "Más tensión, más abiertos. Aguanta."
+  },
+  {
+    "inicio": 426.6,
+    "fin": 434,
+    "texto": "Y ahora, lo más lento que puedas, ve cerrándolos, muy despacio."
+  },
+  {
+    "inicio": 434,
+    "fin": 443.9,
+    "texto": "Ve sintiendo cómo los párpados van cayendo flojos, relajados."
+  },
+  {
+    "inicio": 453.4,
+    "fin": 469.6,
+    "texto": "Ahora aprieta los ojos hacia adentro. Contrae los párpados, contrae los ojos. Aprieta con todas tus fuerzas."
+  },
+  {
+    "inicio": 469.6,
+    "fin": 482,
+    "texto": "Inspira profundo intensificando esa tensión y ya en la exhalación suelta, relaja, afloja."
+  },
+  {
+    "inicio": 492.98,
+    "fin": 504.0,
+    "texto": "Ahora arruga la nariz, inspira profundo, intensifica ese gesto, aprieta con más fuerza tu nariz."
+  },
+  {
+    "inicio": 504.0,
+    "fin": 511.54,
+    "texto": "Y ya exhala, suelta, relaja."
+  },
+  {
+    "inicio": 523.5,
+    "fin": 525.88,
+    "texto": "Abre las aletas nasales."
+  },
+  {
+    "inicio": 527.7,
+    "fin": 533.4,
+    "texto": "Ábrelas todo cuanto puedas, inspira profundo, abre un poquito más."
+  },
+  {
+    "inicio": 533.4,
+    "fin": 542,
+    "texto": "Y ya relaja tus aletas nasales. Relaja toda la nariz."
+  },
+  {
+    "inicio": 548.8,
+    "fin": 555.7,
+    "texto": "Ahora contrae los labios hacia afuera, saca morro, inspira."
+  },
+  {
+    "inicio": 555.71,
+    "fin": 567.65,
+    "texto": "Y aprieta más. Intensifica ahí y ya exhalando sueltas. Relajas."
+  },
+  {
+    "inicio": 573.83,
+    "fin": 581.71,
+    "texto": "Ahora vas a inflar los mofletes y para ello llena los mofletes de aire y mantén ese gesto."
+  },
+  {
+    "inicio": 586.61,
+    "fin": 597.95,
+    "texto": "Inspiras profundamente y ya suelta el aire de tus pulmones, suelta el aire de la boca, relaja."
+  },
+  {
+    "inicio": 609.13,
+    "fin": 613.63,
+    "texto": "Dibujas ahora una sonrisa muy exagerada, muy forzada."
+  },
+  {
+    "inicio": 615.3,
+    "fin": 623.2,
+    "texto": "Nota cómo se estiran los labios, las mejillas hacia arriba, incluso hacia la zona de las orejas."
+  },
+  {
+    "inicio": 631.1,
+    "fin": 642.3,
+    "texto": "Dibujas ahora una sonrisa muy exagerada, muy forzada. Nota cómo se estiran los labios hacia las orejas."
+  },
+  {
+    "inicio": 642.3,
+    "fin": 653.5,
+    "texto": "Inspira profundo intensificando este gesto y ya suelta el aire, afloja."
+  },
+  {
+    "inicio": 653.5,
+    "fin": 658.6,
+    "texto": "Relaja las mejillas, relaja los labios."
+  },
+  {
+    "inicio": 665.8,
+    "fin": 673.4,
+    "texto": "Ahora lleva los labios hacia adentro, presiona los labios ligeramente entre sí."
+  },
+  {
+    "inicio": 673.4,
+    "fin": 683,
+    "texto": "Inspira a fondo, aprieta como si te mordieses los labios y exhalando afloja."
+  },
+  {
+    "inicio": 690.59,
+    "fin": 698.51,
+    "texto": "Ahora vas a pasar la lengua por las encías presionando ligeramente masajeando tus encías."
+  },
+  {
+    "inicio": 700.91,
+    "fin": 705.75,
+    "texto": "Haz primero una vuelta de derecha a izquierda, de arriba a abajo."
+  },
+  {
+    "inicio": 708.01,
+    "fin": 711.41,
+    "texto": "Haz ahora otra vuelta en sentido contrario."
+  },
+  {
+    "inicio": 716.97,
+    "fin": 726.59,
+    "texto": "Y ahora lleva la punta de la lengua presionando en el paladar y desde ahí dibujas círculos en un sentido y en otro."
+  },
+  {
+    "inicio": 730.83,
+    "fin": 734.81,
+    "texto": "Presiona con tu lengua en el paladar dibujando estos círculos."
+  },
+  {
+    "inicio": 739.91,
+    "fin": 741.43,
+    "texto": "Centra la lengua."
+  },
+  {
+    "inicio": 749.81,
+    "fin": 753.49,
+    "texto": "Presiona con la punta de la lengua en el centro del paladar."
+  },
+  {
+    "inicio": 753.5,
+    "fin": 760.5,
+    "texto": "Inspira hondo, presiona con fuerza todo lo que puedas."
+  },
+  {
+    "inicio": 760.5,
+    "fin": 771.7,
+    "texto": "Y ya suelta, relaja, deja que caiga la lengua completamente relajada."
+  },
+  {
+    "inicio": 771.7,
+    "fin": 781.9,
+    "texto": "Siente la relajación en toda la boca, profunda relajación en toda la cara."
+  },
+  {
+    "inicio": 791.27,
+    "fin": 798.23,
+    "texto": "Ahora vas a abrir la boca todo lo que puedas dibujando una A bien abierta."
+  },
+  {
+    "inicio": 801.6,
+    "fin": 807.5,
+    "texto": "Separa los labios, las encías, los dientes."
+  },
+  {
+    "inicio": 807.5,
+    "fin": 821.6,
+    "texto": "Siente esa separación, ese estiramiento y apertura de toda la boca, de toda la mandíbula. Separa al máximo. Tu boca completamente abierta."
+  },
+  {
+    "inicio": 824.13,
+    "fin": 828.79,
+    "texto": "Tensa ahí un poquito más. Eso es."
+  },
+  {
+    "inicio": 831.05,
+    "fin": 832.87,
+    "texto": "Aguanta un poquito más."
+  },
+  {
+    "inicio": 838.9,
+    "fin": 848,
+    "texto": "Y ahora vas a ir cerrando muy lentamente. Hazlo muy despacio, lo más lento que puedas,"
+  },
+  {
+    "inicio": 848,
+    "fin": 855.4,
+    "texto": "con un movimiento casi imperceptible desde fuera. Más despacio aún."
+  },
+  {
+    "inicio": 857.2,
+    "fin": 858.4,
+    "texto": "Relaja."
+  },
+  {
+    "inicio": 866.8,
+    "fin": 882.5,
+    "texto": "Sientes el rostro, cabeza, cuello, hombros, brazos, manos completamente relajados."
+  },
+  {
+    "inicio": 889.1,
+    "fin": 896.7,
+    "texto": "Ahora lleva el aire a la parte media del pecho. Para ello, haz una inspiración torácica,"
+  },
+  {
+    "inicio": 896.7,
+    "fin": 902.6,
+    "texto": "sintiendo cómo se expande el pecho, las costillas, y retén el aire dentro."
+  },
+  {
+    "inicio": 907.6,
+    "fin": 917.5,
+    "texto": "Ahora lleva el aire a la parte media del pecho. Haz una inspiración torácica sintiendo cómo se expanden las costillas."
+  },
+  {
+    "inicio": 917.5,
+    "fin": 921.4,
+    "texto": "Retén el aire dentro unos instantes."
+  },
+  {
+    "inicio": 924.21,
+    "fin": 925.23,
+    "texto": "Aguanta la respiración."
+  },
+  {
+    "inicio": 930,
+    "fin": 931.8,
+    "texto": "Suelta."
+  },
+  {
+    "inicio": 936,
+    "fin": 937.7,
+    "texto": "Suelta."
+  },
+  {
+    "inicio": 941,
+    "fin": 947.4,
+    "texto": "Suelta, suelta el aire."
+  },
+  {
+    "inicio": 956.29,
+    "fin": 962.47,
+    "texto": "Ahora, vas a contraer el ombligo hacia adentro expulsando el aire que haya en los pulmones."
+  },
+  {
+    "inicio": 963.43,
+    "fin": 964.95,
+    "texto": "Vacíalos por completo."
+  },
+  {
+    "inicio": 966.79,
+    "fin": 971.59,
+    "texto": "Aprieta el ombligo hacia adentro y mantén esa retención sin aire unos instantes."
+  },
+  {
+    "inicio": 977.15,
+    "fin": 980.85,
+    "texto": "Aguanta la respiración y la contracción abdominal."
+  },
+  {
+    "inicio": 989.19,
+    "fin": 999.35,
+    "texto": "Y ya inspira, relaja, expande."
+  },
+  {
+    "inicio": 1004.3,
+    "fin": 1016.2,
+    "texto": "Ahora haz una respiración abdominal. Llena la parte baja de los pulmones, notando la expansión del diafragma, del abdomen."
+  },
+  {
+    "inicio": 1017,
+    "fin": 1031.4,
+    "texto": "Ahora haz una respiración abdominal, llenando la parte baja de los pulmones, notando cómo se expande el abdomen. Retén el aire dentro."
+  },
+  {
+    "inicio": 1033.07,
+    "fin": 1037.87,
+    "texto": "Aguanta la respiración. Aguanta la respiración."
+  },
+  {
+    "inicio": 1044.63,
+    "fin": 1047.67,
+    "texto": "Exhala. Suelta."
+  },
+  {
+    "inicio": 1047.7,
+    "fin": 1054.6,
+    "texto": "Relaja, relaja. Eso es."
+  },
+  {
+    "inicio": 1054.6,
+    "fin": 1066.1,
+    "texto": "Siente cómo tus pulmones vuelven a respirar amplia y suavemente, armoniosamente."
+  },
+  {
+    "inicio": 1073.8,
+    "fin": 1087.2,
+    "texto": "Nota tu espalda, tu columna vertebral y siente cómo se relajan, por fin libre de cargas."
+  },
+  {
+    "inicio": 1087.2,
+    "fin": 1100.3,
+    "texto": "Se acomodan, descansan. Relaja, relaja."
+  },
+  {
+    "inicio": 1106.87,
+    "fin": 1111.19,
+    "texto": "Y ahora te centras en contraer los glúteos."
+  },
+  {
+    "inicio": 1113.61,
+    "fin": 1124.11,
+    "texto": "Inspira y aprieta más, más, más aún, y ya exhala, suelta, afloja."
+  },
+  {
+    "inicio": 1134.4,
+    "fin": 1146,
+    "texto": "Ahora contrae el suelo pélvico. Contrae toda la zona genital. Toma aire mientras aprietas con todas tus fuerzas."
+  },
+  {
+    "inicio": 1146,
+    "fin": 1154.3,
+    "texto": "Es una contracción intensa y profunda. Aprieta más, más."
+  },
+  {
+    "inicio": 1154.3,
+    "fin": 1161,
+    "texto": "Y ya exhala, suelta."
+  },
+  {
+    "inicio": 1161,
+    "fin": 1171.9,
+    "texto": "Nota cómo la zona genital se distiende, se afloja, se afloja, se relaja."
+  },
+  {
+    "inicio": 1181.65,
+    "fin": 1189.41,
+    "texto": "Ahora contrae los muslos, aprieta los cuadríceps, inspira y contrae al máximo."
+  },
+  {
+    "inicio": 1189.41,
+    "fin": 1202.53,
+    "texto": "Y exhalando, suelta, afloja, siente la sensación de flojidad en las piernas."
+  },
+  {
+    "inicio": 1213.03,
+    "fin": 1221.31,
+    "texto": "Ahora alarga las puntas de los pies, inspira mientras estiras al máximo las piernas,"
+  },
+  {
+    "inicio": 1221.31,
+    "fin": 1229.57,
+    "texto": "estira los empeines, los dedos. Estira más, más aún."
+  },
+  {
+    "inicio": 1231.37,
+    "fin": 1239.75,
+    "texto": "Estira más, más aún. Y ya suelta. Relaja."
+  },
+  {
+    "inicio": 1250.8,
+    "fin": 1255.8,
+    "texto": "Llevas las puntas de los dedos hacia ti contrayendo los empeines."
+  },
+  {
+    "inicio": 1255.8,
+    "fin": 1263.4,
+    "texto": "Nota el estiramiento en la parte posterior de las piernas. Inspira hondo."
+  },
+  {
+    "inicio": 1263.4,
+    "fin": 1274.2,
+    "texto": "Mantén el estiramiento y ya, exhalando, suelta. Relaja."
+  },
+  {
+    "inicio": 1275.89,
+    "fin": 1282.29,
+    "texto": "Acomoda tus pies y tus piernas. Sientes tus piernas y pies."
+  },
+  {
+    "inicio": 1290.27,
+    "fin": 1300.75,
+    "texto": "Siente la relajación en las piernas. Sientes tus piernas y tus pies relajados."
+  },
+  {
+    "inicio": 1302.35,
+    "fin": 1314.59,
+    "texto": "Todo el cuerpo relajado, cómodo, suelto, profundamente relajado."
+  },
+  {
+    "inicio": 1321.8,
+    "fin": 1331,
+    "texto": "Profundamente relajado, ampliamente relajado."
+  },
+  {
+    "inicio": 1332,
+    "fin": 1342.7,
+    "texto": "Descansa, disfruta, paz."
+  }
+]

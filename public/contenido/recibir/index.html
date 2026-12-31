@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Revisar publicación · NIEVES</title>
+  <link rel="stylesheet" href="../../estilo.css">
+  <link rel="stylesheet" href="../panel.css">
+  <script type="module" src="./recibir.js"></script>
+</head>
+<body class="panel-privado">
+<header class="cabecera-panel"><img src="../../assets/logo-nieves-app.webp" alt="Nieves" width="130" height="30"><strong>Producción</strong></header>
+<main>
+  <h1>Revisar publicación</h1>
+  <p id="aviso" role="status">Conectando con el panel de pruebas…</p>
+  <section id="resumen" hidden>
+    <h2 id="titulo"></h2>
+    <p id="descripcion"></p>
+    <ol id="lista"></ol>
+    <details id="programa" hidden><summary>Revisar los días del reto</summary><ol></ol></details>
+    <p>Al confirmar, las fichas nuevas quedarán visibles para las usuarias según su acceso. Los audios vinculados también se publicarán en la biblioteca. Mantén abiertas las dos pestañas hasta terminar.</p>
+    <div class="acciones-panel">
+      <button id="cancelar" type="button">Cancelar</button>
+      <button id="confirmar" class="accion" type="button">Publicar en producción</button>
+    </div>
+  </section>
+  <a id="volver" href="../" hidden>Ver contenido de producción →</a>
+</main>
+</body></html>

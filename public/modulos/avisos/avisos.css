@@ -1,0 +1,49 @@
+body:has(#notificaciones:not([hidden]))::before { display:none }
+#notificaciones {
+  width:min(100%,520px);
+  margin:0 auto;
+  padding:12px max(16px,var(--margen-lateral)) 24px;
+  text-align:left;
+}
+#notificaciones header { display:grid; grid-template-columns:44px 1fr 44px; align-items:center }
+#notificaciones h1 { font-size:clamp(21px,5.8vw,27px); text-align:center }
+#notificaciones header a {
+  display:grid; place-items:center; height:44px; border-radius:50%;
+  border:1px solid var(--oro-medio); color:var(--oro-texto)
+}
+#avisos h2 { font-size:19px; margin:15px 0 4px }
+#avisos p { margin:4px 0 14px; line-height:1.45; color:var(--azul-oscuro); font-size:15px }
+.grupo-avisos {
+  margin:8px 0 12px; padding:0 12px; background:white;
+  border:1px solid #09296710; border-radius:20px; box-shadow:0 5px 22px #0929670e
+}
+.fila-aviso { display:flex; align-items:center; min-height:56px; gap:8px; padding:6px 0 }
+.fila-aviso + .fila-aviso { border-top:1px solid #09296710 }
+.fila-aviso label { flex:1; display:flex; align-items:center; gap:8px; font-weight:550; min-height:44px; cursor:pointer }
+.fila-aviso svg { flex:none; color:var(--oro-oscuro); stroke-width:1.55 }
+.fila-aviso input[type=time] {
+  width:90px; min-width:0; height:44px; background:var(--perla); border:1px solid #cba34d66;
+  border-radius:12px; padding:3px; font-size:16px; text-align:center; font-variant-numeric:tabular-nums
+}
+.fila-aviso input[type=time]:disabled { opacity:.63 }
+.fila-aviso input[type=checkbox] {
+  appearance:none; cursor:pointer; display:grid; align-items:center;
+  width:44px; height:44px; margin:0; flex:none
+}
+.fila-aviso input[type=checkbox]::before,.fila-aviso input[type=checkbox]::after {
+  content:""; grid-area:1/1; border-radius:30px
+}
+.fila-aviso input[type=checkbox]::before { background:#d6dfed; height:26px }
+.fila-aviso input[type=checkbox]::after { width:20px; height:20px; margin-left:3px; background:white; box-shadow:0 1px 4px #09296738 }
+.fila-aviso input:checked::before { background:var(--champan-satinado) }
+.fila-aviso input:checked::after { transform:translateX(18px); background:var(--azul-profundo) }
+#avisos .accion { display:flex; margin:10px auto 6px; background:var(--champan-satinado); color:var(--azul-profundo); width:min(100%,320px); min-height:48px }
+#avisos #estado-avisos { text-align:center; font-weight:600 }
+@media(max-width:360px) {
+  .fila-aviso svg { display:none }
+  .fila-aviso { gap:5px }
+  .grupo-avisos { padding:0 9px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .fila-aviso input[type=checkbox]::after { transition:transform .18s ease }
+}
