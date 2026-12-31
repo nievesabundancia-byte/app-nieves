@@ -321,7 +321,7 @@ function detalles(opcion) {
     const textos = {
       'Privacidad y seguridad': usuaria ? 'Tus datos se guardan en tu cuenta de pruebas. Cierra sesión al terminar en un dispositivo compartido.' : 'Los datos de invitada se guardan en este navegador. Quien use este perfil podrá verlos.',
       'Mis manifestaciones': 'Próximamente podrás registrar aquí tus manifestaciones.',
-      'Mi suscripción': 'Vista previa gratuita',
+      'Mi suscripción': usuaria?.premium ? 'Premium de pruebas activo · Sin coste ni renovación. Solo en staging.' : 'Vista previa gratuita',
       'Ayuda y contacto': 'Próximamente podrás consultar las preguntas frecuentes y contactar con el equipo de Nieves.'
     };
     const texto = document.createElement('p');

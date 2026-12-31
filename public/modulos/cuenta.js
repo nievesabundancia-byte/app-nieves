@@ -165,6 +165,8 @@ export async function salirCuenta(todas=false) {
 }
 
 // Cada vista conserva la versión que realmente abrió. Un dispositivo desactualizado recibe un conflicto.
+export const abrirListado = () => pedir('vision');
+
 export async function abrirRegistro(ruta) {
   const lectura = await pedir(ruta);
   const fusionable=['diario','retos','camino'].includes(ruta);

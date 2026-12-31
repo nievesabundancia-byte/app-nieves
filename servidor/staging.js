@@ -3,7 +3,7 @@ import { contenido } from './contenido.js';
 import { archivoValido, servirArchivo } from './archivos.js';
 const huellaEditor = '73baed2ae7213d3edb03b3815b5ddcd73f52d213dfe0060a98db7429af5d670d';
 const editorCookie = '__Host-nieves-editor';
-import { cuentas } from './cuentas.js';
+import { cuentas, sesionPruebas } from './cuentas.js';
 import { recursos } from './vision.js';
 
 const web = 'https://manifiesta-con-nieves-prueba.pages.dev';
@@ -112,7 +112,9 @@ export function accesoPruebas(huella) {
         put:(k,...args)=>bucket.put('publicados/'+k,...args),
         delete:ks=>bucket.delete(ks.map(k=>'publicados/'+k))
       };
-      const respuesta=await contenido({request,env:{CONTENIDO_DB:db,MEDIA_PRIVADA:bucket,MEDIA_PUBLICA:publico,
+      const premium=ver && pathname.startsWith('/api/contenido/catalogo/') &&
+        (await sesionPruebas(request,env)).usuaria?.premium===true;
+      const respuesta=await contenido({request,env:{premiumPruebas:premium,CONTENIDO_DB:db,MEDIA_PRIVADA:bucket,MEDIA_PUBLICA:publico,
         MEDIA_BASE_URL:pruebas+'/muestras/'},params:{ruta:pathname.slice('/api/contenido/'.length).split('/')}},autorizado);
       for(const [k,v] of Object.entries(privado)) respuesta.headers.set(k,v);
       return respuesta;
@@ -127,7 +129,11 @@ export function accesoPruebas(huella) {
     if (pathname.startsWith('/api/cuenta/')) return cuentas(request, env, privado);
     if (!['GET', 'HEAD'].includes(request.method)) return denegar();
     // Las rutas de administración y el catálogo de producción siguen aislados.
-    if (pathname === '/api/paneles' && !search) return datos({ local: true, premium: false, recursos: recursos(false, {}) });
+    if (pathname === '/api/paneles' && (!search || search==='?descarga=1')) {
+      const premium=(await sesionPruebas(request,env)).usuaria?.premium===true;
+      if(search)return premium ? datos({premium}) : denegar();
+      return datos({local:true,premium,recursos:recursos(premium,{})});
+    }
     if (pathname==='/api/contenido/preguntas') return datos([]);
     if ((!autorizado && /^\/(api|contenido)(\/|$)/.test(pathname)) || pathname === '/sw.js') return denegar();
 

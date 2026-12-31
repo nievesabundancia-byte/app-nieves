@@ -1,4 +1,5 @@
 import './retos.mjs';
+import { accesoPruebas } from '../servidor/staging.js';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -23,6 +24,7 @@ const db = {
 };
 const objetos = new Map();
 const bucket = {
+  list:({prefix})=>({objects:[...objetos].filter(([k])=>k.startsWith(prefix)).map(([key,o])=>({key,size:o.size}))}),
   head:k=>objetos.get(k),
   get:k=>objetos.get(k),
   delete:ks=>[ks].flat().forEach(k=>objetos.delete(k)),
@@ -336,6 +338,37 @@ try {
     assert.equal((await pedir('deseo',regreso)).valor.texto,'Mi ejemplo');
     await pedir('deseo',{...regreso,id:nuevaCuenta.id},undefined,401);
     await entrar(409,{sub:'otra'});
+    assert.ok(!alta.premium);
+    env.PREMIUM_PRUEBAS_SHA256=createHash('sha256').update(alta.correo).digest('hex');
+    assert.equal(!!(await pedir('sesion',regreso)).usuaria.premium,google);
+    if(google) {
+      const llave=randomBytes(24).toString('base64url');
+      const api=accesoPruebas(createHash('sha256').update(llave).digest('hex'));
+      const ver=(ruta,cuenta)=>api({env,request:new Request(origen+'/api/'+ruta,{
+        headers:{Cookie:'__Host-nieves-pruebas='+llave+'; '+cuenta.cookie}})});
+      sql.exec(readFileSync(new URL('../migrations/0001_contenido.sql',import.meta.url),'utf8'));
+      const reto=crypto.randomUUID();
+      sql.prepare("INSERT INTO contenido VALUES (?,'reto','publicado','premium',?,1,'hoy')").run(reto,JSON.stringify({dias:[{titulo:'Solo Premium'}]}));
+      const recurso='contenido/catalogo/'+reto;
+      assert.equal((await ver(recurso,repetida)).status,403);
+      assert.equal((await (await ver(recurso,alta)).json()).dias[0].titulo,'Solo Premium');
+      assert.equal((await ver('paneles?descarga=1',repetida)).status,403);
+      assert.equal((await ver('paneles?descarga=1',alta)).status,200);
+      assert.equal((await (await ver('paneles',alta)).json()).premium,true);
+      const valor={propietario:alta.id,id:crypto.randomUUID(),formato:'ordenador',elementos:[]};
+      const ruta='panel/'+valor.id;
+      await pedir(ruta,alta,{valor,version:null});
+      await pedir('borrador/'+valor.id,alta,{valor:{...valor,formato:'a4'},version:null});
+      assert.equal((await pedir('vision',regreso)).rutas.length,2);
+      assert.deepEqual((await pedir(ruta,regreso)).valor,valor);
+      await pedir(ruta,repetida,undefined,400);
+      await pedir(ruta,alta,{valor,version:null},409);
+      await pedir('panel/'+crypto.randomUUID(),alta,{valor,version:null},400);
+      await pedir('salir',regreso,{});
+      assert.equal((await ver(recurso,regreso)).status,403);
+      console.log('Premium de staging, reto, descarga, paneles, borradores y cierre de sesión verificados.');
+    }
+    delete env.PREMIUM_PRUEBAS_SHA256;
     await pedir('eliminar',alta,{confirmar:'ELIMINAR'});
     assert.equal(sql.prepare('SELECT cuenta FROM identidades WHERE proveedor=?').get(proveedor),undefined);
     console.log(proveedor,'simulado con firma, identidad estable y rechazo de vinculación incorrecta.');

@@ -1,4 +1,4 @@
-import { usuaria, abrirRegistro } from '../cuenta.js';
+import { usuaria, abrirRegistro, abrirListado } from '../cuenta.js';
 import { abrirDatos } from '../datos.js';
 
 export const categorias = {
@@ -31,6 +31,7 @@ function clave(cuenta) {
 }
 
 export async function borradores(cuenta,panel,eliminar=false) {
+  if (cuenta.borradoresCuenta) return cuenta.borradoresCuenta(panel,eliminar);
   if (cuenta.borrador) {
     if (!panel) return cuenta.borrador.valor ? [cuenta.borrador.valor] : [];
     await cuenta.borrador.escribir(eliminar ? null : panel);
@@ -80,6 +81,30 @@ export async function biblioteca() {
   const cuenta = await api();
   if (usuaria) {
     const [guardado,borrador] = await Promise.all([abrirRegistro('panel'),abrirRegistro('borrador')]);
+    if (cuenta.premium && usuaria.premium) {
+      const registros = new Map([['panel',guardado],['borrador',borrador]]);
+      async function registro(ruta) {
+        if (!registros.has(ruta)) registros.set(ruta,await abrirRegistro(ruta));
+        return registros.get(ruta);
+      }
+      const ruta = (tipo,id) => id==='principal' ? tipo : tipo+'/'+id;
+      const {rutas}=await abrirListado();
+      for(const clave of rutas) await registro(clave);
+      const listar = tipo => [...registros].filter(([k,r])=>k.split('/')[0]===tipo && r.valor)
+        .map(([,r])=>tipo==='panel'?{...r.valor,version:r.version}:r.valor);
+      return {...cuenta,local:false,propietario:usuaria.id,
+        paneles:listar('panel').sort((a,b)=>b.modificado.localeCompare(a.modificado)),
+        async borradoresCuenta(panel,eliminar) {
+          if (!panel) return listar('borrador');
+          const dato=await registro(ruta('borrador',panel.id));
+          return dato.escribir(eliminar?null:panel);
+        },
+        async guardar(panel) {
+          const dato=await registro(ruta('panel',panel.id));
+          if ((panel.version??null)!==dato.version) throw new Error('El panel ha cambiado. Vuelve a abrirlo.');
+          return dato.escribir({...panel,modificado:new Date().toISOString()});
+        }};
+    }
     return {...cuenta,local:false,propietario:usuaria.id,borrador,
       paneles:guardado.valor ? [{...guardado.valor,version:guardado.version}] : [],
       async guardar(panel) {

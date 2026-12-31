@@ -16,7 +16,10 @@ function nota(n,id) {
 
 const esCarta = ruta => ruta.startsWith('carta/') && fecha(ruta.slice(6));
 const esAudio = ruta => /^audio\/[a-zA-Z0-9_-]{1,80}$/.test(ruta);
-function valido(ruta,valor,id) {
+const adicional = /^(panel|borrador)\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
+function valido(ruta,valor,id,premium=false) {
+  const extra=adicional.exec(ruta);
+  if(extra)ruta=extra[1];
   if (ruta==='borrador' && valor===null) return true;
   if (esCarta(ruta)) return typeof valor==='string' && /^geo-(0[1-9]|[1-5]\d|6[0-4])$/.test(valor);
   if (!objeto(valor)) return false;
@@ -40,12 +43,13 @@ function valido(ruta,valor,id) {
       valor.entradas.every(n=>nota(n,id)) && new Set(valor.entradas.map(n=>n.id)).size===valor.entradas.length &&
       objeto(valor.borradores) && Object.values(valor.borradores).every(n=>nota(n,id));
     case 'panel':
-    case 'borrador': return valor.propietario===id && valor.id==='principal' && valor.formato==='movil' &&
+    case 'borrador': return valor.propietario===id && valor.id===(extra?.[2] || 'principal') &&
+      (valor.formato==='movil' || premium && ['ordenador','a4'].includes(valor.formato)) &&
       Array.isArray(valor.elementos) && valor.elementos.every(e=>e && (!e.foto || /^data:image\/(webp|png|jpeg);base64,/.test(e.foto)));
   }
 }
 
-export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
+export async function datosPersonales({db,bucket,id,ruta,request,responder,premium=false}) {
   const invalido = () => responder({error:'Datos no válidos.'},400);
   const conflicto = () => responder({error:'Hay cambios más recientes en tu cuenta. Recarga antes de continuar.'},409);
   const lectura = request.method==='GET';
@@ -55,22 +59,37 @@ export async function datosPersonales({db,bucket,id,ruta,request,responder}) {
     const favoritos=results.map(r=>({id:r.clave.slice(6),...JSON.parse(r.valor)})).filter(a=>a.favorito);
     return responder({favoritos});
   }
+  if(lectura && ruta==='vision' && premium) {
+    const prefix='cuentas/'+id+'/vision/';
+    const rutas=[];
+    let cursor;
+    do {
+      const pagina=await bucket.list({prefix,cursor});
+      for(const obj of pagina.objects){
+        const nombre=obj.key.slice(prefix.length);
+        if(obj.size>4 && adicional.test(nombre))rutas.push(nombre);
+      }
+      cursor=pagina.truncated ? pagina.cursor : undefined;
+    } while(cursor);
+    return responder({rutas});
+  }
+  const extra=premium && adicional.test(ruta);
   const copias=ruta.startsWith('copias/');
   if(copias)ruta=ruta.slice(7);
-  const ctx={db,bucket,id,ruta,responder,conflicto,invalido,valido};
+  const ctx={db,bucket,id,ruta,responder,conflicto,invalido,valido:(ruta,valor,id)=>valido(ruta,valor,id,premium)};
   let cambio=lectura ? undefined : await request.json().catch(()=>null);
   if(copias){
     cambio=await gestionarCopias(ctx,cambio);
     if(cambio instanceof Response)return cambio;
   }
-  if (![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta) && !esAudio(ruta)) return invalido();
+  if (!extra && ![...grande,'deseo','camino','avisos'].includes(ruta) && !esCarta(ruta) && !esAudio(ruta)) return invalido();
 
-  if (!lectura && (!objeto(cambio) || !Object.hasOwn(cambio,'valor') || !valido(ruta,cambio.valor,id) ||
+  if (!lectura && (!objeto(cambio) || !Object.hasOwn(cambio,'valor') || !valido(ruta,cambio.valor,id,premium) ||
       !(cambio.version===null || typeof cambio.version==='string' && /^[a-f0-9-]{32,64}$/.test(cambio.version)))) return invalido();
 
   if(!lectura && !copias && !await proteger(ctx,cambio.version))return conflicto();
-  if (grande.includes(ruta)) {
-    const clave = 'cuentas/'+id+'/'+ruta;
+  if (extra || grande.includes(ruta)) {
+    const clave = 'cuentas/'+id+'/'+(extra?'vision/':'')+ruta;
     if (lectura) {
       const objeto = await bucket.get(clave);
       return responder(objeto ? {valor:await objeto.json(),version:objeto.etag} : {valor:null,version:null});

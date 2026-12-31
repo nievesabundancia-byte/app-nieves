@@ -75,10 +75,14 @@ async function atender(request, env, [grupo, id, accion, archivo],adminPruebas) 
     return servirArchivo(request, env.MEDIA_PRIVADA, item.archivo);
   }
   if (grupo !== 'catalogo' || metodo !== 'GET') return error('Operación no disponible.', 405);
-  if (item.acceso === 'premium' && !await tienePremium(request, env)) return error('Este contenido requiere acceso Premium.', 403);
+  if (item.acceso === 'premium' && env.premiumPruebas !== true && !await tienePremium(request, env)) return error('Este contenido requiere acceso Premium.', 403);
   if (item.tipo === 'audio' && accion === 'reproducir') {
+    if (env.premiumPruebas === true && item.acceso==='premium')
+      return Response.json({url:'/api/contenido/catalogo/'+item.id+'/escuchar'});
     const datos = vistaPublica(item, env.MEDIA_BASE_URL);
     return Response.json({ url: datos.audio || await enlaceTemporal(id, env, item.duracion) });
   }
+  if (env.premiumPruebas === true && item.tipo==='audio' && accion==='escuchar' && item.acceso==='premium')
+    return servirArchivo(request,env.MEDIA_PRIVADA,item.archivo);
   return Response.json(vistaPublica(item, env.MEDIA_BASE_URL, true));
 }

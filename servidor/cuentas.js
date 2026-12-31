@@ -1,6 +1,6 @@
 import { archivosCuenta } from './copias.js';
 import { sinClave } from './sin-clave.js';
-import { metodos } from './proveedores.js';
+import { metodos, sitio } from './proveedores.js';
 import { consumirCodigo, enviarCodigo, ficticio, hayCorreo } from './correo.js';
 import { datosPersonales } from './personales.js';
 
@@ -154,7 +154,33 @@ async function gestionar({db,bucket,request,usuaria,ruta,ahora,responder,huella}
   await db.batch([...await revocarEnlaces(db,correo),db.prepare('DELETE FROM cuentas WHERE id=?').bind(id)]);
   // Una segunda limpieza cubre escrituras que estuvieran en curso al revocar la cuenta.
   await bucket.delete(archivos);
+  if(bucket.list) {
+    for (;;) {
+      const pagina=await bucket.list({prefix:'cuentas/'+id+'/vision/',limit:500});
+      if(!pagina.objects.length)break;
+      await bucket.delete(pagina.objects.map(o=>o.key));
+      if(!pagina.truncated)break;
+    }
+  }
   return responder({ok:true},200,cookie());
+}
+
+// El permiso de pruebas exige sesión vigente y una identidad de Google verificada.
+const cuentaPiloto = '856baa134dd697ae894f8d4c74160815605563e670d1df8842da6158fe6eaa26';
+export async function sesionPruebas(request,env,ahora=Math.floor(Date.now()/1000)) {
+    const db=env.CUENTAS_STAGING;
+    if(!db || new URL(request.url).origin!==sitio) return {usuaria:null};
+    const token = request.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(nombreCookie+'='))?.slice(nombreCookie.length+1);
+    const huella = /^[a-f0-9]{64}$/.test(token || '') ? await resumen(token) : null;
+    const usuaria = huella ? await db.prepare(
+      `SELECT id,nombre,correo,vence,(SELECT valor FROM progreso WHERE cuenta=cuentas.id AND clave='metodo') AS metodo
+       FROM cuentas JOIN sesiones ON cuentas.id=sesiones.cuenta WHERE huella=? AND vence>?`
+    ).bind(huella,ahora).first() : null;
+    if(usuaria?.metodo==='google' && await resumen(usuaria.correo) === (env.PREMIUM_PRUEBAS_SHA256 || cuentaPiloto)) {
+      const identidad=await db.prepare("SELECT cuenta FROM identidades WHERE proveedor='google' AND cuenta=?").bind(usuaria.id).first();
+      if(identidad) usuaria.premium=true;
+    }
+    return {usuaria,huella};
 }
 
 export async function cuentas(request, env, privado) {
@@ -171,7 +197,7 @@ export async function cuentas(request, env, privado) {
       request.headers.get('Content-Type')?.split(';')[0] !== 'application/json'))) return denegar();
   if (metodo !== 'GET') {
     const n = Number(request.headers.get('Content-Length'));
-    const max = ['panel','borrador'].includes(ruta) ? 16000000 : ruta==='retos' ? 256000 : ruta==='diario' ? 4000000 : 16384;
+    const max = (['panel','borrador'].includes(ruta) || /^(panel|borrador)\//.test(ruta)) ? 16000000 : ruta==='retos' ? 256000 : ruta==='diario' ? 4000000 : 16384;
     if (!Number.isInteger(n) || n<=0 || n>max) return responder({error:'Tamaño de archivo no admitido.'},413);
   }
   const db = env.CUENTAS_STAGING;
@@ -180,12 +206,7 @@ export async function cuentas(request, env, privado) {
   const indisponible = () => responder({error:'No podemos conectar con tu cuenta. Inténtalo más tarde.'},503);
   if (!db || !privadoR2) return indisponible();
   try {
-    const token = request.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(nombreCookie+'='))?.slice(nombreCookie.length+1);
-    const huella = /^[a-f0-9]{64}$/.test(token || '') ? await resumen(token) : null;
-    const usuaria = huella ? await db.prepare(
-      `SELECT id,nombre,correo,vence,(SELECT valor FROM progreso WHERE cuenta=cuentas.id AND clave='metodo') AS metodo
-       FROM cuentas JOIN sesiones ON cuentas.id=sesiones.cuenta WHERE huella=? AND vence>?`
-    ).bind(huella,ahora).first() : null;
+    const {usuaria,huella} = await sesionPruebas(request,env,ahora);
     if (ruta==='sesion' && metodo==='GET') return responder({usuaria,correoDisponible:hayCorreo(env),metodos:metodos(env)});
     if (['iniciar','confirmar'].includes(ruta) && metodo==='POST') {
       if(usuaria)return responder({error:'Ya hay una sesión abierta. Ciérrala antes de cambiar de cuenta.'},409);
@@ -241,7 +262,7 @@ export async function cuentas(request, env, privado) {
     }
     if(metodo==='POST' && ['respaldo','eliminar','cambiar','salir-otras'].includes(ruta))
       return await gestionar({db,bucket:privadoR2,request,usuaria,ruta,ahora,responder,huella});
-    return await datosPersonales({db,bucket:privadoR2,id:usuaria.id,ruta,request,responder});
+    return await datosPersonales({db,bucket:privadoR2,id:usuaria.id,ruta,request,responder,premium:usuaria.premium===true});
   } catch {
     return indisponible();
   }
