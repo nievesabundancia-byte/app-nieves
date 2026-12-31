@@ -1,7 +1,7 @@
 import { origen, destino, preparar, necesarios, archivoParaDestino, consultar } from './traspaso.js';
 
 // Activar solo tras desplegar la página privada de recepción en producción.
-const receptorActivo = false;
+const receptorActivo = true;
 
 export function enviar(item, biblioteca, aviso) {
   if (receptorActivo) return abrir(item,aviso);
