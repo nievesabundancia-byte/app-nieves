@@ -97,6 +97,8 @@ button {
   justify-content: center;
   min-height: 44px;
 }
+/* El foco anuncia el cambio de vista sin enmarcar texto estático. */
+#contenido :is(h1,h2,h3,legend,label,article)[tabindex="-1"]:focus { outline: none; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--azul-profundo); outline-offset: 4px; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #cabecera {
@@ -237,6 +239,17 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
   height: var(--alto-menu);
   background: var(--champan-satinado);
+}
+/* Continuidad durante la transición de las barras del navegador en iOS. */
+@supports (-webkit-touch-callout: none) {
+  #menu-principal::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 100px;
+    background: var(--champan-satinado);
+    pointer-events: none;
+  }
 }
 #menu-principal a {
   display: flex;

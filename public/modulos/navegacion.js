@@ -7,6 +7,27 @@ const enlaces = menu.querySelectorAll('a');
 const desplazamientos = new Map();
 let activa;
 
+// Al plegarse las barras de iOS, el borde fijo puede quedar por encima del visible.
+// Corregir solo ese hueco, sin sumar de nuevo el área segura ni seguir el teclado.
+const ventana = window.visualViewport;
+let ajuste = 0, pendiente = false;
+function alinearMenu() {
+  if (!ventana || pendiente || !matchMedia('(pointer: coarse)').matches) return;
+  pendiente = true;
+  requestAnimationFrame(() => {
+    pendiente = false;
+    const rect = menu.getBoundingClientRect();
+    const hueco = Math.round(ventana.height - rect.bottom + ajuste);
+    const nuevo = rect.height && !ventana.offsetTop && ventana.scale === 1 && hueco > 1 && hueco <= 100 ? hueco : 0;
+    if (nuevo === ajuste) return;
+    ajuste = nuevo;
+    menu.style.transform = ajuste ? 'translateY(' + ajuste + 'px)' : '';
+  });
+}
+ventana?.addEventListener('resize', alinearMenu);
+window.addEventListener('pageshow', alinearMenu);
+window.addEventListener('scrollend', alinearMenu);
+
 // Las rutas directas y el modo de prueba de las cartas conservan su destino.
 if (!location.hash && new URLSearchParams(location.search).get('prueba') !== '1') {
   history.replaceState(null, '', '#perfil');
@@ -27,6 +48,7 @@ export function vistaInmersiva(visible) {
   document.body.classList.toggle('lectura', visible);
   configurarCabecera(visible);
   menu.hidden = visible;
+  alinearMenu();
   if (visible) window.scrollTo(0, 0);
 }
 
