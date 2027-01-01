@@ -46,7 +46,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  --alto-menu: calc(60px + env(safe-area-inset-bottom));
+  --margen-menu: env(safe-area-inset-bottom, 0px);
+  --alto-menu: calc(60px + var(--margen-menu));
   --reserva-inferior: var(--alto-menu);
   --extra-mazo: clamp(16px, 16px + (var(--alto-util) - 620px) * .22, 54px);
   --alto-util: calc(100svh - env(safe-area-inset-top) - var(--reserva-inferior));
@@ -62,6 +63,11 @@ body {
   flex-direction: column;
   text-align: center;
   background: var(--blanco);
+}
+/* En el navegador, al plegarse las barras, basta un margen bajo los textos.
+   La aplicación instalada conserva toda el área segura del sistema. */
+@media (display-mode: browser) and (pointer: coarse) and (orientation: portrait) {
+  body { --margen-menu: min(12px, env(safe-area-inset-bottom, 0px)); }
 }
 /* El degradado permanece fijo. Solo cambia su opacidad sobre el blanco. */
 body::before {
@@ -236,7 +242,7 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   justify-content: center;
-  padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) env(safe-area-inset-bottom);
+  padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) var(--margen-menu);
   height: var(--alto-menu);
   background: var(--champan-satinado);
 }
