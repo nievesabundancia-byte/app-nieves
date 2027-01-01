@@ -21,10 +21,12 @@ const activos=()=>retos.filter(r=>progreso(r) && !progreso(r).fin);
 const diaActual=(r,p)=>!r.progresivo && r.dias[p.dia] ? p.dia : siguiente(r,p);
 let retos=[],catalogo=[],estado={},registro,ocupado=false,primero=true,vista='lista',pendiente;
 const elegidos=new Map();
+let premium=usuaria?.premium;
 async function pedir(ruta='') {
   const res=await fetch(api+ruta,{cache:'no-store',redirect:'error'});
   const data=await res.json();
   if(!res.ok) throw Object.assign(Error(data.error||'No se pudo abrir el reto.'),{status:res.status});
+  if(!ruta && res.headers.has('X-Nieves-Premium')) premium=res.headers.get('X-Nieves-Premium')==='1';
   return data;
 }
 function error(e) {
@@ -162,12 +164,11 @@ function unirse(r,i=0,reinicio=false) {
       try { Object.assign(r,await pedir('/'+r.id)); }
       catch(e) {
         if(e.status!==403)throw e;
-        const acciones=lista.querySelector('.r-acciones');
-        acciones.querySelector('.r-acceso')?.remove();
-        const mensaje=nodo('p','Puedes consultar el plan de cada día. Las prácticas de este reto requieren acceso Premium.','r-acceso');
-        mensaje.setAttribute('role','status');
-        acciones.prepend(mensaje);
-        mensaje.scrollIntoView({block:'center'});
+        if(r.acceso!=='premium') throw e;
+        if(premium || usuaria?.premium) throw Error('No hemos podido confirmar tu acceso Premium. Vuelve a iniciar sesión para comprobarlo.');
+        premium=false;
+        presentar(r);
+        lista.querySelector('.r-acciones').scrollIntoView({block:'center'});
         return;
       }
     }
@@ -191,6 +192,34 @@ async function compartir(r,logro=false) {
     else {await navigator.clipboard.writeText(text+' '+url);alert('Enlace copiado');}
   } catch(e) { if(e.name!=='AbortError') prompt('Copia este enlace',url); }
 }
+function ofrecerPremium(r) {
+  const panel=nodo('dialog','','r-premium');
+  panel.setAttribute('aria-labelledby','titulo-premium');
+  const titulo=nodo('h2','Manifiesta con Nieves Premium');
+  titulo.id='titulo-premium';
+  const volver=boton('Volver al reto',()=>panel.close(),'');
+  panel.append(titulo,nodo('p','Disfruta de todos los días de «'+r.titulo+'», los demás retos Premium y las meditaciones exclusivas.'),
+    nodo('p','Crea varios paneles visionarios y descárgalos cuando quieras.'),
+    nodo('small','Vista previa · Sin cobros'),
+    boton('Sí, quiero ser Premium',()=>{
+      panel.replaceChildren(titulo,nodo('p','La suscripción todavía no está disponible.'),
+        nodo('p','No se ha realizado ningún cobro ni se ha cambiado tu cuenta.','r-acceso'),volver);
+      volver.focus();
+    }),volver);
+  document.querySelector('#retos').append(panel);
+  panel.addEventListener('close',()=>panel.remove(),{once:true});
+  panel.showModal();
+}
+function invitar(r) {
+  const b=boton('Invitar a una amiga',()=>compartir(r),'r-invitar');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const uso=document.createElementNS(svg.namespaceURI,'use');
+  uso.setAttribute('href','#icono-compartir');
+  svg.setAttribute('aria-hidden','true');
+  svg.append(uso);
+  b.prepend(svg);
+  return b;
+}
 function presentar(r) {
   let elegido=0;
   const previo=progreso(r);
@@ -199,13 +228,18 @@ function presentar(r) {
   const a=c.querySelector('.r-acciones');
   const p=progreso(r);
   if(p?.fin) {
-    a.append(boton('Volver a hacerlo',()=>reiniciar(r)),boton('Compartir mi logro',()=>compartir(r,true),''));
+    a.append(boton('Volver a disfrutar del reto',()=>reiniciar(r)),boton('Compartir mi logro',()=>compartir(r,true),''));
     c.querySelectorAll('li').forEach((li,i)=>li.append(boton('Repasar',()=>plan(r,i),'')));
   } else if(p) a.append(boton('Continuar mi reto',()=>unirse(r,elegido)));
   else if(proximamente(r)||r.fin && r.fin<hoy()) a.append(nodo('b',proximamente(r)?'Empieza el '+fecha(r.inicio):'Inscripción cerrada'));
+  else if(r.acceso==='premium' && premium===false) {
+    if(usuaria?.premium) a.append(nodo('p','Vuelve a iniciar sesión para confirmar tu acceso Premium.','r-acceso'),boton('Ir a mi perfil',()=>navegar('perfil')));
+    else a.append(nodo('p','Este reto forma parte de Manifiesta con Nieves Premium.','r-acceso'),
+      boton('Desbloquear con Premium',()=>ofrecerPremium(r)));
+  }
   else a.append(boton('Unirme al reto',()=>unirse(r,elegido)));
   if(fechas(r)) a.prepend(nodo('p',fechas(r)));
-  a.append(boton('Invitar a una amiga',()=>compartir(r),''));
+  a.append(invitar(r));
   mostrar('ficha',boton('‹ Volver a Retos',principal,''),c);
 }
 function diario(r,i,pregunta) {

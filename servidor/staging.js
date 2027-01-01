@@ -112,10 +112,12 @@ export function accesoPruebas(huella) {
         put:(k,...args)=>bucket.put('publicados/'+k,...args),
         delete:ks=>bucket.delete(ks.map(k=>'publicados/'+k))
       };
-      const premium=ver && pathname.startsWith('/api/contenido/catalogo/') &&
+      const catalogo=pathname==='/api/contenido/catalogo';
+      const premium=ver && (catalogo || pathname.startsWith('/api/contenido/catalogo/')) &&
         (await sesionPruebas(request,env)).usuaria?.premium===true;
       const respuesta=await contenido({request,env:{premiumPruebas:premium,CONTENIDO_DB:db,MEDIA_PRIVADA:bucket,MEDIA_PUBLICA:publico,
         MEDIA_BASE_URL:pruebas+'/muestras/'},params:{ruta:pathname.slice('/api/contenido/'.length).split('/')}},autorizado);
+      if(catalogo) respuesta.headers.set("X-Nieves-Premium",premium?"1":"0");
       for(const [k,v] of Object.entries(privado)) respuesta.headers.set(k,v);
       return respuesta;
     }

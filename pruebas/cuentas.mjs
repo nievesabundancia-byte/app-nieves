@@ -350,6 +350,10 @@ try {
       const reto=crypto.randomUUID();
       sql.prepare("INSERT INTO contenido VALUES (?,'reto','publicado','premium',?,1,'hoy')").run(reto,JSON.stringify({dias:[{titulo:'Solo Premium'}]}));
       const recurso='contenido/catalogo/'+reto;
+      const listado=await ver('contenido/catalogo',alta);
+      assert.equal(listado.headers.get('X-Nieves-Premium'),'1');
+      assert.equal((await ver('contenido/catalogo',repetida)).headers.get('X-Nieves-Premium'),'0');
+      assert.ok(!(await listado.json()).some(item=>item.dias));
       assert.equal((await ver(recurso,repetida)).status,403);
       assert.equal((await (await ver(recurso,alta)).json()).dias[0].titulo,'Solo Premium');
       assert.equal((await ver('paneles?descarga=1',repetida)).status,403);
