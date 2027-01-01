@@ -64,10 +64,10 @@ body {
   text-align: center;
   background: var(--blanco);
 }
-/* En el navegador, al plegarse las barras, basta un margen bajo los textos.
+/* Margen constante aunque se plieguen las barras del navegador móvil.
    La aplicación instalada conserva toda el área segura del sistema. */
-@media (display-mode: browser) and (pointer: coarse) and (orientation: portrait) {
-  body { --margen-menu: min(12px, env(safe-area-inset-bottom, 0px)); }
+@media (display-mode: browser) and (pointer: coarse) {
+  body { --margen-menu: 12px; }
 }
 /* El degradado permanece fijo. Solo cambia su opacidad sobre el blanco. */
 body::before {
@@ -245,17 +245,6 @@ body:has(#descubre:not([hidden]))::before { display: none; }
   padding: 0 max(var(--margen-lateral), (100% - 720px) / 2) var(--margen-menu);
   height: var(--alto-menu);
   background: var(--champan-satinado);
-}
-/* Continuidad durante la transición de las barras del navegador en iOS. */
-@supports (-webkit-touch-callout: none) {
-  #menu-principal::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 100px;
-    background: var(--champan-satinado);
-    pointer-events: none;
-  }
 }
 #menu-principal a {
   display: flex;
