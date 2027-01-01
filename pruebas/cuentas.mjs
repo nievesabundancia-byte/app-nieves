@@ -75,7 +75,7 @@ await pedir('deseo',a,{},401,'https://otro.invalid');
     assert.equal(new URL(url).origin,'https://api.stripe.com');
     assert.equal(op.headers.Authorization,'Bearer '+env.STRIPE_TEST_SECRET_KEY);
     if(url.endsWith('/checkout/sessions')) {
-      const datos=op.body;
+      const datos=new URLSearchParams(op.body);
       const intento=datos.get('client_reference_id');
       const anual=creadas===1;
       assert.equal(datos.get('subscription_data[metadata][intento]'),intento);
