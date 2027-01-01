@@ -1,3 +1,4 @@
+import { stripe, pagoStripe } from '../cuenta.js';
 import { opcionesSeguridad, mostrarDatos } from './seguridad.js';
 import { abrirReproductor } from '../contenido/reproductor.js';
 import { metodos, empezarAcceso, favoritos, usuaria, identificar, salirCuenta, solicitarCodigo, correoDisponible, recuperar, usuarioVisible } from '../cuenta.js';
@@ -284,7 +285,7 @@ async function verFavoritas(caja) {
     }
   }catch(e){lista.textContent=e.message;}
 }
-function detalles(opcion) {
+function detalles(opcion,regreso) {
   if (opcion === 'Mi deseo') {
     navegar('inicio');
     return editarDeseo();
@@ -294,7 +295,9 @@ function detalles(opcion) {
   const caja = $('#detail');
   caja.replaceChildren();
   $('#modalHeading').textContent = opcion;
-  if(opcion==='Mis meditaciones favoritas' && usuaria) {
+  if(opcion==='Mi suscripción' && usuaria && stripe) {
+    suscripcion(caja,regreso);
+  } else if(opcion==='Mis meditaciones favoritas' && usuaria) {
     verFavoritas(caja);
   } else if (opcion==='Mis datos' && usuaria) {
     mostrarDatos(caja,detalles);
@@ -352,3 +355,65 @@ function actualizar() {
 }
 document.getElementById('contenido').addEventListener('cambioseccion', actualizar);
 actualizar();
+
+function suscripcion(caja,regreso) {
+  function texto(valor) {
+    const p=document.createElement('p');
+    p.textContent=valor;
+    caja.append(p);
+    return p;
+  }
+  if(regreso==='cancelado') texto('Has vuelto sin terminar el pago.');
+  if(regreso==='volver' && !usuaria.planStripe) texto('Aún no hemos confirmado el pago. Actualiza la página en unos instantes.');
+  if(usuaria.stripeIndisponible) {
+    texto('No hemos podido comprobar tu suscripción. Inténtalo más tarde.');
+    return;
+  }
+  const estado=texto(usuaria.planStripe?'Suscripción '+usuaria.planStripe+' de prueba activa en Stripe.':
+    usuaria.premium?'Premium de pruebas activo. Puedes ensayar el pago sin perder tu acceso.':'Elige tu plan Premium de prueba.');
+  estado.setAttribute('role','status');
+  texto('Solo en staging · Sin cobros reales');
+  function opcion(plan,etiqueta,accion='iniciar') {
+    const b=document.createElement('button');
+    b.className=accion==='iniciar'?'cta':'link';
+    b.textContent=etiqueta;
+    b.disabled=!stripe.disponible;
+    b.onclick=async()=>{
+      if(accion==='cancelar' && !confirm('¿Cancelar ahora la suscripción ficticia de Stripe?'))return;
+      const botones=caja.querySelectorAll('button');
+      botones.forEach(el=>el.disabled=true);
+      estado.textContent=accion==='iniciar'?'Abriendo Stripe de prueba…':'Cancelando…';
+      try {
+        const res=await pagoStripe(plan,accion);
+        if(accion==='cancelar' && res.cancelada) return location.reload();
+        const url=new URL(res.url);
+        if(url.origin!=='https://checkout.stripe.com')throw Error('Destino de pago incorrecto.');
+        location.assign(url.href);
+      } catch(e) {
+        estado.textContent=e.message;
+        botones.forEach(el=>el.disabled=false);
+      }
+    };
+    caja.append(b);
+  }
+  if(usuaria.planStripe) {
+    opcion(usuaria.planStripe,'Cancelar suscripción de prueba','cancelar');
+    return;
+  }
+  for(const [plan,precio] of Object.entries(stripe.planes)) {
+    const importe=(precio.centimos/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+    opcion(plan,(plan==='mensual'?'Mensual':'Anual')+' · '+importe);
+  }
+  texto(stripe.disponible?'Usa solo la tarjeta ficticia 4242 4242 4242 4242, una fecha futura y tres cifras de prueba.':'Falta conectar Stripe de prueba. Los precios son de ejemplo.');
+}
+document.addEventListener('abrir-premium',()=>{
+  if(usuaria) detalles('Mi suscripción');
+  else mostrar('bienvenida');
+});
+const regresoStripe=new URLSearchParams(location.search).get('pago');
+if(['volver','cancelado'].includes(regresoStripe) && seccionActiva()==='perfil') {
+  history.replaceState(null,'','/#perfil');
+  if(usuaria && stripe) {
+    detalles('Mi suscripción',regresoStripe);
+  }
+}

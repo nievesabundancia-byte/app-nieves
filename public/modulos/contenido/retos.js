@@ -200,11 +200,11 @@ function ofrecerPremium(r) {
   const volver=boton('Volver al reto',()=>panel.close(),'');
   panel.append(titulo,nodo('p','Disfruta de todos los días de «'+r.titulo+'», los demás retos Premium y las meditaciones exclusivas.'),
     nodo('p','Crea varios paneles visionarios y descárgalos cuando quieras.'),
-    nodo('small','Vista previa · Sin cobros'),
+    nodo('small','Solo pruebas · Sin cobros reales'),
     boton('Sí, quiero ser Premium',()=>{
-      panel.replaceChildren(titulo,nodo('p','La suscripción todavía no está disponible.'),
-        nodo('p','No se ha realizado ningún cobro ni se ha cambiado tu cuenta.','r-acceso'),volver);
-      volver.focus();
+      panel.close();
+      navegar('perfil');
+      document.dispatchEvent(new Event('abrir-premium'));
     }),volver);
   document.querySelector('#retos').append(panel);
   panel.addEventListener('close',()=>panel.remove(),{once:true});

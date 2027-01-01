@@ -2,6 +2,8 @@ import { combinarCambios } from './sincronizar.js';
 const activa = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-pruebas');
 const canal = activa && 'BroadcastChannel' in window ? new BroadcastChannel('nieves-sesion') : null;
 let actual;
+export let stripe;
+export const pagoStripe=(plan,accion)=>pedir('stripe','POST',{plan,accion});
 export let correoDisponible=false, metodos={};
 export const empezarAcceso=(proveedor,correo,nombre)=>pedir('iniciar','POST',{proveedor,correo,nombre});
 const pendientes = new Set();
@@ -36,6 +38,7 @@ function reiniciar(ruta) {
 
 async function pedir(ruta, metodo='GET', cuerpo) {
   const headers = {};
+  if(ruta==='sesion' && new URLSearchParams(location.search).get('pago')==='volver') headers['X-Volver-Stripe']='1';
   if (actual) headers['X-Cuenta'] = actual.id;
   if (cuerpo) headers['Content-Type'] = 'application/json';
   let respuesta, datos;
@@ -59,6 +62,7 @@ if (activa) {
   try {
     const sesion=await pedir('sesion');
     actual=sesion.usuaria;
+    stripe=sesion.stripe;
     correoDisponible=sesion.correoDisponible;
     metodos=sesion.metodos||{};
   }
@@ -81,7 +85,12 @@ if (activa) {
       const anterior=actual?.nombre;
       const datos = await pedir('sesion');
       if (datos.usuaria?.id !== actual?.id) reiniciar('#perfil');
-      else if(actual && anterior===actual.nombre) mostrarNombre(datos.usuaria.nombre);
+      else if(actual) {
+        if(anterior===actual.nombre) mostrarNombre(datos.usuaria.nombre);
+        actual.premium=datos.usuaria.premium;
+        actual.planStripe=datos.usuaria.planStripe;
+        actual.stripeIndisponible=datos.usuaria.stripeIndisponible;
+      }
     } catch { /* No descartar borradores por una interrupción de red. */ }
   }
   document.addEventListener('visibilitychange',comprobarSesion);

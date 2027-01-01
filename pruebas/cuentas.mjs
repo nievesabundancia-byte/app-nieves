@@ -41,7 +41,7 @@ async function pedir(ruta, cuenta={}, datos, status=200, origin=origen) {
   const body=JSON.stringify(datos);
   const headers={'Content-Type':'application/json',Origin:origin,Cookie:cuenta.cookie||'','X-Cuenta':cuenta.id||''};
   if(body) headers['Content-Length']=String(Buffer.byteLength(body));
-  const method=body ? ['iniciar','confirmar','acceso','registro','salir','respaldo','cambiar','recuperar','salir-todas','salir-otras','eliminar','codigo'].includes(ruta)?'POST':'PUT' : 'GET';
+  const method=body ? ['stripe','iniciar','confirmar','acceso','registro','salir','respaldo','cambiar','recuperar','salir-todas','salir-otras','eliminar','codigo'].includes(ruta)?'POST':'PUT' : 'GET';
   const request=new Request(origen+'/api/cuenta/'+ruta,{body,headers,method});
   const r=await cuentas(request,env,{});
   assert.equal(r.status,status,ruta);
@@ -64,6 +64,73 @@ await pedir('acceso',{}, {...ana,credencial:'0'.repeat(64)},400);
 await pedir('deseo',{},undefined,401);
 await pedir('deseo',{...a,id:b.id},undefined,401);
 await pedir('deseo',a,{},401,'https://otro.invalid');
+// Stripe simulado localmente. No se envían datos ni se accede a servicios externos.
+{
+  const original=globalThis.fetch;
+  const iniciar={plan:'mensual',accion:'iniciar'};
+  const cuenta={...a};
+  let c,creadas=0,peticiones=0;
+  globalThis.fetch=async (url,op)=>{
+    peticiones++;
+    assert.equal(new URL(url).origin,'https://api.stripe.com');
+    assert.equal(op.headers.Authorization,'Bearer '+env.STRIPE_TEST_SECRET_KEY);
+    if(url.endsWith('/checkout/sessions')) {
+      const datos=op.body;
+      const intento=datos.get('client_reference_id');
+      const anual=creadas===1;
+      assert.equal(datos.get('subscription_data[metadata][intento]'),intento);
+      assert.equal(datos.get('line_items[0][price_data][unit_amount]'),anual?'9999':'999');
+      assert.equal(datos.get('line_items[0][price_data][recurring][interval]'),anual?'year':'month');
+      assert.equal(datos.get('success_url'),origen+'/?pago=volver#perfil');
+      assert.ok(op.headers['Idempotency-Key']);
+      c={id:'cs_test_'+(++creadas),mode:'subscription',livemode:false,status:'open',payment_status:'unpaid',
+        url:'https://checkout.stripe.com/c/pay/cs_test_'+creadas,client_reference_id:intento};
+    }
+    if(url.endsWith('/expire'))return Response.json({...c,status:'expired'});
+    if(op.method==='DELETE'){
+      assert.ok(url.endsWith('/subscriptions/sub_test'));
+      return Response.json({status:'canceled',livemode:false});
+    }
+    return Response.json(c);
+  };
+  try {
+    env.STRIPE_TEST_SECRET_KEY='sk_live_invalida';
+    await pedir('stripe',cuenta,iniciar,503);
+    assert.equal(peticiones,0);
+    env.STRIPE_TEST_SECRET_KEY='sk_test_'+'x'.repeat(24);
+    await pedir('stripe',{},iniciar,401);
+    await pedir('stripe',{...a,id:b.id},iniciar,401);
+    await pedir('stripe',a,{...iniciar,plan:'otro'},400);
+    const primera=await pedir('stripe',a,{...iniciar,importe:1});
+    assert.equal((await pedir('stripe',a,iniciar)).url,primera.url);
+    assert.equal(creadas,1);
+    assert.ok(!(await pedir('sesion',a)).usuaria.premium);
+    await pedir('stripe',a,{...iniciar,plan:'anual'});
+    assert.equal(creadas,2);
+    const actualizar=async()=>{
+      sql.exec('UPDATE stripe_pruebas SET revisado=0');
+      return (await pedir('sesion',a)).usuaria;
+    };
+    c.status='complete';
+    c.subscription={id:'sub_test',livemode:false,status:'active',metadata:{intento:c.client_reference_id},
+      items:{data:[{price:{unit_amount:9999,currency:'eur',recurring:{interval:'year'}},current_period_end:Math.floor(Date.now()/1000)+3600}]}};
+    assert.ok(!(await actualizar()).premium);
+    c.payment_status='paid';
+    c.livemode=true;
+    assert.ok(!(await actualizar()).premium);
+    c.livemode=false;
+    assert.equal((await actualizar()).planStripe,'anual');
+    assert.equal((await pedir('sesion',a)).usuaria.premium,true);
+    assert.ok(!(await pedir('sesion',b)).usuaria.premium);
+    await pedir('stripe',a,iniciar,409);
+    c.subscription.status='past_due';
+    assert.ok(!(await actualizar()).premium);
+    c.subscription.status='active';
+    assert.ok((await pedir('stripe',a,{plan:'anual',accion:'cancelar'})).cancelada);
+    assert.ok(!(await actualizar()).premium);
+    console.log('Stripe simulado: sesión, planes, reintento, pago, impago, aislamiento y cancelación correctos.');
+  } finally { globalThis.fetch=original; delete env.STRIPE_TEST_SECRET_KEY; }
+}
 const nota={id:crypto.randomUUID(),tipo:'libre',fecha:'2026-12-30',creada:new Date().toISOString(),
   propietario:a.id,contenido:'Texto privado',respuestas:[{pregunta:'',valor:'Texto privado'}]};
 const diario={propietario:a.id,entradas:[nota],borradores:{}};

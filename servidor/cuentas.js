@@ -1,3 +1,4 @@
+import { configurado, planes, verificarStripe, pagoPruebas } from './stripe-pruebas.js';
 import { archivosCuenta } from './copias.js';
 import { sinClave } from './sin-clave.js';
 import { metodos, sitio } from './proveedores.js';
@@ -180,6 +181,7 @@ export async function sesionPruebas(request,env,ahora=Math.floor(Date.now()/1000
       const identidad=await db.prepare("SELECT cuenta FROM identidades WHERE proveedor='google' AND cuenta=?").bind(usuaria.id).first();
       if(identidad) usuaria.premium=true;
     }
+    if(usuaria) await verificarStripe(env,usuaria,ahora,request.headers.get('X-Volver-Stripe')==='1');
     return {usuaria,huella};
 }
 
@@ -207,7 +209,7 @@ export async function cuentas(request, env, privado) {
   if (!db || !privadoR2) return indisponible();
   try {
     const {usuaria,huella} = await sesionPruebas(request,env,ahora);
-    if (ruta==='sesion' && metodo==='GET') return responder({usuaria,correoDisponible:hayCorreo(env),metodos:metodos(env)});
+    if (ruta==='sesion' && metodo==='GET') return responder({usuaria,stripe:{disponible:configurado(env),planes},correoDisponible:hayCorreo(env),metodos:metodos(env)});
     if (['iniciar','confirmar'].includes(ruta) && metodo==='POST') {
       if(usuaria)return responder({error:'Ya hay una sesión abierta. Ciérrala antes de cambiar de cuenta.'},409);
       return await sinClave({request,env,ruta,ahora,responder,permitido,aleatorio,resumen,cookie,cuentaValida});
@@ -218,6 +220,11 @@ export async function cuentas(request, env, privado) {
     }
     // Impide que una pestaña abierta con otra cuenta escriba con una cookie nueva.
     if (!usuaria || request.headers.get('X-Cuenta') !== usuaria.id) return denegar();
+    if(ruta==='stripe' && metodo==='POST') {
+      if(!await permitido(db,request.headers.get('CF-Connecting-IP')||'local','stripe/'+usuaria.id,ahora))
+        return responder({error:'Demasiados intentos. Espera unos minutos.'},429);
+      return await pagoPruebas(request,env,usuaria,ahora,responder);
+    }
     if(ruta==='perfil' && metodo==='PUT'){
       const datos=await request.json().catch(()=>null);
       const nombre=typeof datos?.nombre==='string'?datos.nombre.normalize('NFC').trim().replace(/ +/g,' '):'';
