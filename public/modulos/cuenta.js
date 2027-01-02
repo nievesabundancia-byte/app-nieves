@@ -3,7 +3,7 @@ const activa = typeof document !== 'undefined' && document.documentElement.hasAt
 const canal = activa && 'BroadcastChannel' in window ? new BroadcastChannel('nieves-sesion') : null;
 let actual;
 export let stripe;
-export const pagoStripe=(plan,accion)=>pedir('stripe','POST',{plan,accion});
+export const pagoStripe=(plan,accion,hasta)=>pedir('stripe','POST',{plan,accion,hasta});
 export let correoDisponible=false, metodos={};
 export const empezarAcceso=(proveedor,correo,nombre)=>pedir('iniciar','POST',{proveedor,correo,nombre});
 const pendientes = new Set();

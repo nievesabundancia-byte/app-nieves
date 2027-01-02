@@ -83,27 +83,33 @@ function enlace(url,responder) {
 export async function pagoPruebas(request,env,usuario,ahora,responder) {
   if(new URL(request.url).origin!==sitio || !configurado(env))
     return responder({error:'Falta conectar Stripe en modo de prueba.'},503);
-  const {plan,accion}=await request.json().catch(()=>null)||{};
-  if(typeof plan!=='string' || !Object.hasOwn(planes,plan) || !['iniciar','cancelar'].includes(accion))
+  const {plan,accion,hasta}=await request.json().catch(()=>null)||{};
+  if(typeof plan!=='string' || !Object.hasOwn(planes,plan) || !['iniciar','cancelar','reactivar'].includes(accion))
     return responder({error:'Selecciona un plan de prueba.'},400);
   const db=env.CUENTAS_STAGING;
   let fase='registro';
   try {
     let f=await fila(db,usuario.id);
+    const reactivar=accion==='reactivar';
+    const vencida=()=>responder({error:'Este periodo ya no está disponible. Actualiza la página para ver tu plan.'},409);
+    if(reactivar && !f?.checkout) return vencida();
     if(f?.checkout) {
       fase='consulta';
       const actual=await consultar(env,f,ahora);
-      if(accion==='cancelar' && actual.estado==='activa') {
+      if(reactivar && (actual.estado!=='activa' || actual.hasta!==hasta)) return vencida();
+      if(accion!=='iniciar' && actual.estado==='activa') {
         if(plan!==f.plan) return responder({error:'El plan ha cambiado. Actualiza la página.'},409);
-        if(!actual.baja) {
+        const baja=accion==='cancelar';
+        if(actual.baja!==baja) {
+          // Una nueva baja tras reactivar debe llegar a Stripe incluso en el mismo periodo.
           const sub=await stripe(env,'subscriptions/'+encodeURIComponent(actual.sub),
-            {cancel_at_period_end:'true'},'baja-'+f.intento+'-'+actual.hasta);
-          if(sub.id!==actual.sub || sub.status!=='active' || sub.cancel_at_period_end!==true ||
-            sub.items?.data?.[0]?.current_period_end!==actual.hasta) throw Error('Baja sin confirmar');
-          await db.prepare('UPDATE stripe_pruebas SET baja=1 WHERE intento=? AND hasta=?')
-            .bind(f.intento,actual.hasta).run();
+            {cancel_at_period_end:String(baja)},crypto.randomUUID());
+          if(sub.id!==actual.sub || sub.status!=='active' || sub.cancel_at_period_end!==baja ||
+            sub.items?.data?.[0]?.current_period_end!==actual.hasta) throw Error('Cambio sin confirmar');
+          await db.prepare('UPDATE stripe_pruebas SET baja=? WHERE intento=? AND hasta=?')
+            .bind(Number(baja),f.intento,actual.hasta).run();
         }
-        return responder({cancelada:true,sinRenovacion:true,hasta:actual.hasta});
+        return responder({cancelada:baja,sinRenovacion:baja,hasta:actual.hasta});
       }
       if(actual.estado==='abierta') {
         if(accion==='iniciar' && f.plan===plan) return enlace(actual.url,responder);

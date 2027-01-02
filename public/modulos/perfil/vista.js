@@ -376,19 +376,25 @@ function suscripcion(caja,regreso) {
   texto('Solo en staging · Sin cobros reales');
   function opcion(plan,etiqueta,accion='iniciar') {
     const b=document.createElement('button');
-    b.className=accion==='iniciar'?'cta':'link';
+    b.className=accion==='cancelar'?'link':'cta';
     b.textContent=etiqueta;
     b.disabled=!stripe.disponible;
     b.onclick=async()=>{
       if(accion==='cancelar' && !confirm('¿Desactivar la renovación? Conservarás Premium hasta el '+fecha(usuaria.stripeHasta)+'. Después no se renovará.'))return;
+      const hasta=usuaria.stripeHasta;
+      if(accion==='reactivar') {
+        if(!hasta || hasta*1000<=Date.now()) return location.reload();
+        const precio=importe(stripe.planes[plan]);
+        if(!confirm('¿Reactivar la renovación automática? Hoy no se cobra nada. Tu plan '+plan+' se renovará el '+fecha(hasta)+' por '+precio+'.')) return;
+      }
       const botones=caja.querySelectorAll('button');
       botones.forEach(el=>el.disabled=true);
-      estado.textContent=accion==='iniciar'?'Abriendo Stripe de prueba…':'Cancelando…';
+      estado.textContent=accion==='iniciar'?'Abriendo Stripe de prueba…':'Actualizando la renovación…';
       try {
-        const res=await pagoStripe(plan,accion);
-        if(accion==='cancelar') {
-          if(!res.sinRenovacion) return location.reload();
-          usuaria.stripeSinRenovacion=true;
+        const res=await pagoStripe(plan,accion,hasta);
+        if(accion!=='iniciar') {
+          if(res.sinRenovacion!==(accion==='cancelar')) return location.reload();
+          usuaria.stripeSinRenovacion=res.sinRenovacion;
           usuaria.stripeHasta=res.hasta;
           if(caja.contains(b)) {
             caja.replaceChildren();
@@ -406,9 +412,11 @@ function suscripcion(caja,regreso) {
     };
     caja.append(b);
   }
+  const importe=precio=>(precio.centimos/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
   if(usuaria.planStripe) {
     if(usuaria.stripeSinRenovacion) {
       estado.textContent='Renovación desactivada. Tu plan '+usuaria.planStripe+' incluye Premium hasta el '+fecha(usuaria.stripeHasta)+'. No habrá más cobros.';
+      if(usuaria.stripeHasta*1000>Date.now()) opcion(usuaria.planStripe,'Reactivar renovación automática','reactivar');
     } else {
       texto('Próxima renovación automática el '+fecha(usuaria.stripeHasta)+'.');
       opcion(usuaria.planStripe,'Desactivar renovación automática','cancelar');
@@ -416,8 +424,7 @@ function suscripcion(caja,regreso) {
     return;
   }
   for(const [plan,precio] of Object.entries(stripe.planes)) {
-    const importe=(precio.centimos/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
-    opcion(plan,(plan==='mensual'?'Mensual':'Anual')+' · '+importe);
+    opcion(plan,(plan==='mensual'?'Mensual':'Anual')+' · '+importe(precio));
   }
   texto(stripe.disponible?'Usa solo la tarjeta ficticia 4242 4242 4242 4242, una fecha futura y tres cifras de prueba.':'Falta conectar Stripe de prueba. Los precios son de ejemplo.');
 }
