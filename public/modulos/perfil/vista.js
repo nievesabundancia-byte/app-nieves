@@ -369,6 +369,7 @@ function suscripcion(caja,regreso) {
     texto('No hemos podido comprobar tu suscripción. Inténtalo más tarde.');
     return;
   }
+  const fecha=segundos=>new Date(segundos*1000).toLocaleString('es-ES',{dateStyle:'long',timeStyle:'short'});
   const estado=texto(usuaria.planStripe?'Suscripción '+usuaria.planStripe+' de prueba activa en Stripe.':
     usuaria.premium?'Premium de pruebas activo. Puedes ensayar el pago sin perder tu acceso.':'Elige tu plan Premium de prueba.');
   estado.setAttribute('role','status');
@@ -379,13 +380,22 @@ function suscripcion(caja,regreso) {
     b.textContent=etiqueta;
     b.disabled=!stripe.disponible;
     b.onclick=async()=>{
-      if(accion==='cancelar' && !confirm('¿Cancelar ahora la suscripción ficticia de Stripe?'))return;
+      if(accion==='cancelar' && !confirm('¿Desactivar la renovación? Conservarás Premium hasta el '+fecha(usuaria.stripeHasta)+'. Después no se renovará.'))return;
       const botones=caja.querySelectorAll('button');
       botones.forEach(el=>el.disabled=true);
       estado.textContent=accion==='iniciar'?'Abriendo Stripe de prueba…':'Cancelando…';
       try {
         const res=await pagoStripe(plan,accion);
-        if(accion==='cancelar' && res.cancelada) return location.reload();
+        if(accion==='cancelar') {
+          if(!res.sinRenovacion) return location.reload();
+          usuaria.stripeSinRenovacion=true;
+          usuaria.stripeHasta=res.hasta;
+          if(caja.contains(b)) {
+            caja.replaceChildren();
+            suscripcion(caja);
+          }
+          return;
+        }
         const url=new URL(res.url);
         if(url.origin!=='https://checkout.stripe.com')throw Error('Destino de pago incorrecto.');
         location.assign(url.href);
@@ -397,7 +407,12 @@ function suscripcion(caja,regreso) {
     caja.append(b);
   }
   if(usuaria.planStripe) {
-    opcion(usuaria.planStripe,'Cancelar suscripción de prueba','cancelar');
+    if(usuaria.stripeSinRenovacion) {
+      estado.textContent='Renovación desactivada. Tu plan '+usuaria.planStripe+' incluye Premium hasta el '+fecha(usuaria.stripeHasta)+'. No habrá más cobros.';
+    } else {
+      texto('Próxima renovación automática el '+fecha(usuaria.stripeHasta)+'.');
+      opcion(usuaria.planStripe,'Desactivar renovación automática','cancelar');
+    }
     return;
   }
   for(const [plan,precio] of Object.entries(stripe.planes)) {

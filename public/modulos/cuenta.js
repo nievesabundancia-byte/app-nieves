@@ -89,6 +89,8 @@ if (activa) {
         if(anterior===actual.nombre) mostrarNombre(datos.usuaria.nombre);
         actual.premium=datos.usuaria.premium;
         actual.planStripe=datos.usuaria.planStripe;
+        actual.stripeHasta=datos.usuaria.stripeHasta;
+        actual.stripeSinRenovacion=datos.usuaria.stripeSinRenovacion;
         actual.stripeIndisponible=datos.usuaria.stripeIndisponible;
       }
     } catch { /* No descartar borradores por una interrupción de red. */ }

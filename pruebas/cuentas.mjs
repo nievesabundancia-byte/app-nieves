@@ -69,7 +69,7 @@ await pedir('deseo',a,{},401,'https://otro.invalid');
   const original=globalThis.fetch;
   const iniciar={plan:'mensual',accion:'iniciar'};
   const cuenta={...a};
-  let c,creadas=0,peticiones=0;
+  let c,creadas=0,peticiones=0,bajas=0;
   globalThis.fetch=async (url,op)=>{
     peticiones++;
     assert.equal(new URL(url).origin,'https://api.stripe.com');
@@ -87,9 +87,14 @@ await pedir('deseo',a,{},401,'https://otro.invalid');
         url:'https://checkout.stripe.com/c/pay/cs_test_'+creadas,client_reference_id:intento};
     }
     if(url.endsWith('/expire'))return Response.json({...c,status:'expired'});
-    if(op.method==='DELETE'){
-      assert.ok(url.endsWith('/subscriptions/sub_test'));
-      return Response.json({status:'canceled',livemode:false});
+    assert.notEqual(op.method,'DELETE');
+    if(url.endsWith('/subscriptions/sub_test')){
+      assert.equal(op.method,'POST');
+      assert.equal(op.body,'cancel_at_period_end=true');
+      assert.ok(op.headers['Idempotency-Key']);
+      bajas++;
+      c.subscription.cancel_at_period_end=true;
+      return Response.json(c.subscription);
     }
     return Response.json(c);
   };
@@ -126,8 +131,30 @@ await pedir('deseo',a,{},401,'https://otro.invalid');
     c.subscription.status='past_due';
     assert.ok(!(await actualizar()).premium);
     c.subscription.status='active';
-    assert.ok((await pedir('stripe',a,{plan:'anual',accion:'cancelar'})).cancelada);
+    const baja={plan:'anual',accion:'cancelar'};
+    const item=c.subscription.items.data[0];
+    const hasta=item.current_period_end;
+    // Simula la tabla de staging anterior y conserva su fila activa.
+    sql.exec('ALTER TABLE stripe_pruebas DROP COLUMN baja');
+    assert.equal((await actualizar()).stripeSinRenovacion,false);
+    const resultado=await pedir('stripe',a,baja);
+    assert.ok(resultado.cancelada && resultado.sinRenovacion);
+    assert.equal(resultado.hasta,hasta);
+    for(const u of [(await pedir('sesion',a)).usuaria,await actualizar()]){
+      assert.ok(u.premium && u.stripeSinRenovacion);
+      assert.equal(u.stripeHasta,hasta);
+    }
+    await pedir('stripe',a,baja);
+    assert.equal(bajas,1);
+    await pedir('stripe',a,iniciar,409);
+    assert.ok(!(await pedir('sesion',b)).usuaria.premium);
+    sql.exec('UPDATE stripe_pruebas SET hasta=1');
+    assert.ok(!(await pedir('sesion',a)).usuaria.premium);
+    item.current_period_end=1;
     assert.ok(!(await actualizar()).premium);
+    c.subscription.status='canceled';
+    assert.ok(!(await actualizar()).premium);
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM stripe_pruebas').get().n,0);
     console.log('Stripe simulado: sesión, planes, reintento, pago, impago, aislamiento y cancelación correctos.');
   } finally { globalThis.fetch=original; delete env.STRIPE_TEST_SECRET_KEY; }
 }

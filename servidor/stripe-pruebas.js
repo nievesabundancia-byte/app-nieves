@@ -3,13 +3,13 @@ import { sitio } from './proveedores.js';
 // Exclusivamente para staging. Ningún importe ni identificador de Stripe procede del navegador.
 export const planes = { mensual: { intervalo:'month', centimos:999 }, anual: { intervalo:'year', centimos:9999 } };
 export const configurado = env => /^sk_test_[A-Za-z0-9]{12,}$/.test(env.STRIPE_TEST_SECRET_KEY || '');
-async function stripe(env,ruta,datos,clave,metodo) {
+async function stripe(env,ruta,datos,clave) {
   if(!configurado(env)) throw Error('Stripe de pruebas sin configurar');
   const headers={Authorization:'Bearer '+env.STRIPE_TEST_SECRET_KEY,'Stripe-Version':'2025-03-31.basil'};
   if(clave) headers['Idempotency-Key']=clave;
   if(datos) headers['Content-Type']='application/x-www-form-urlencoded';
   const r=await fetch('https://api.stripe.com/v1/'+ruta,{
-    method:metodo || (datos?'POST':'GET'),headers,body:datos?new URLSearchParams(datos).toString():undefined,
+    method:datos?'POST':'GET',headers,body:datos?new URLSearchParams(datos).toString():undefined,
     redirect:'manual',signal:AbortSignal.timeout(7000)
   });
   if(!r.ok) {
@@ -25,8 +25,15 @@ async function fila(db,id) {
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='stripe_pruebas'").first()) await db.prepare(`CREATE TABLE IF NOT EXISTS stripe_pruebas (
     cuenta TEXT PRIMARY KEY REFERENCES cuentas(id) ON DELETE CASCADE,
     intento TEXT UNIQUE NOT NULL, plan TEXT NOT NULL, checkout TEXT UNIQUE,
-    hasta INTEGER DEFAULT 0, revisado INTEGER DEFAULT 0)`).run();
-  return db.prepare('SELECT * FROM stripe_pruebas WHERE cuenta=?').bind(id).first();
+    hasta INTEGER DEFAULT 0, revisado INTEGER DEFAULT 0, baja INTEGER NOT NULL DEFAULT 0)`).run();
+  const f=await db.prepare('SELECT * FROM stripe_pruebas WHERE cuenta=?').bind(id).first();
+  // Las cuentas de staging anteriores conservan su sesión y su fecha pagada.
+  if(f && f.baja===undefined) {
+    try { await db.prepare('ALTER TABLE stripe_pruebas ADD COLUMN baja INTEGER NOT NULL DEFAULT 0').run(); }
+    catch(e) { if(!/duplicate column name: baja/i.test(e.message)) throw e; }
+    return db.prepare('SELECT * FROM stripe_pruebas WHERE cuenta=?').bind(id).first();
+  }
+  return f;
 }
 const borrar=(db,f)=>db.prepare('DELETE FROM stripe_pruebas WHERE intento=?').bind(f.intento).run();
 function validar(c,f) {
@@ -48,9 +55,10 @@ async function consultar(env,f,ahora) {
     item.price.unit_amount===plan.centimos && item.price.recurring?.interval===plan.intervalo &&
     Number.isSafeInteger(item.current_period_end) && item.current_period_end>ahora;
   const hasta=pagado?item.current_period_end:0;
-  await db.prepare('UPDATE stripe_pruebas SET hasta=?, revisado=? WHERE intento=? AND revisado<=?')
-    .bind(hasta,ahora,f.intento,ahora).run();
-  return {estado:pagado?'activa':c.status==='open'?'abierta':'pendiente',hasta,plan:f.plan,url:c.url,sub:sub?.id};
+  const baja=sub?.cancel_at_period_end===true;
+  await db.prepare('UPDATE stripe_pruebas SET hasta=?, revisado=?, baja=? WHERE intento=? AND (revisado<? OR (revisado=? AND baja<=?))')
+    .bind(hasta,ahora,Number(baja),f.intento,ahora,ahora,Number(baja)).run();
+  return {estado:pagado?'activa':c.status==='open'?'abierta':'pendiente',hasta,baja,plan:f.plan,url:c.url,sub:sub?.id};
 }
 // Se consulta Stripe al volver y al usar la app. Sin URL pública de notificaciones
 // ni permisos basados en la redirección. Caducidad comprobada también en caché.
@@ -59,10 +67,12 @@ export async function verificarStripe(env,usuario,ahora,forzar=false) {
   try {
     const f=await fila(env.CUENTAS_STAGING,usuario.id);
     if(!f?.checkout) return;
-    const hasta=(!forzar && ahora-f.revisado<60) ? f.hasta : (await consultar(env,f,ahora)).hasta;
+    const {hasta,baja}=(!forzar && ahora-f.revisado<60 && f.baja!==undefined) ? f : await consultar(env,f,ahora);
     if(hasta>ahora) {
       usuario.premium=true;
       usuario.planStripe=f.plan;
+      usuario.stripeHasta=hasta;
+      usuario.stripeSinRenovacion=Boolean(baja);
     }
   } catch { usuario.stripeIndisponible=true; }
 }
@@ -84,10 +94,16 @@ export async function pagoPruebas(request,env,usuario,ahora,responder) {
       fase='consulta';
       const actual=await consultar(env,f,ahora);
       if(accion==='cancelar' && actual.estado==='activa') {
-        const cancelada=await stripe(env,'subscriptions/'+encodeURIComponent(actual.sub),null,null,'DELETE');
-        if(cancelada.status!=='canceled') throw Error('Cancelación pendiente');
-        await borrar(db,f);
-        return responder({cancelada:true});
+        if(plan!==f.plan) return responder({error:'El plan ha cambiado. Actualiza la página.'},409);
+        if(!actual.baja) {
+          const sub=await stripe(env,'subscriptions/'+encodeURIComponent(actual.sub),
+            {cancel_at_period_end:'true'},'baja-'+f.intento+'-'+actual.hasta);
+          if(sub.id!==actual.sub || sub.status!=='active' || sub.cancel_at_period_end!==true ||
+            sub.items?.data?.[0]?.current_period_end!==actual.hasta) throw Error('Baja sin confirmar');
+          await db.prepare('UPDATE stripe_pruebas SET baja=1 WHERE intento=? AND hasta=?')
+            .bind(f.intento,actual.hasta).run();
+        }
+        return responder({cancelada:true,sinRenovacion:true,hasta:actual.hasta});
       }
       if(actual.estado==='abierta') {
         if(accion==='iniciar' && f.plan===plan) return enlace(actual.url,responder);
